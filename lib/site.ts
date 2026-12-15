@@ -1,0 +1,153 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Globe,
+  AppWindow,
+  ShoppingCart,
+  TrendingUp,
+  PenLine,
+  Palette,
+  ShieldCheck,
+  Workflow,
+  Server,
+  Rocket,
+  Building2,
+  Users,
+  Store,
+  BookOpen,
+  LifeBuoy,
+  HelpCircle,
+  Handshake,
+  Route,
+} from "lucide-react";
+
+export const site = {
+  name: "Start50",
+  legalName: "Start50",
+  tagline: "From Idea to Income, Faster.",
+  pitch: "Your Business Website. $50. 30 Minutes.",
+  url: "https://start50.vercel.app",
+  contactEmail: "jb1232b@gmail.com",
+  whatsapp: "+65 8163 5074",
+  locale: "en",
+  currency: "USD",
+} as const;
+
+export type NavLeaf = {
+  title: string;
+  href: string;
+  description?: string;
+  icon?: LucideIcon;
+  badge?: string;
+};
+
+export type NavColumn = { heading: string; items: NavLeaf[] };
+
+export type NavEntry =
+  | { label: string; href: string }
+  | { label: string; columns: NavColumn[]; featured?: NavLeaf };
+
+/** Product categories — mirror of the catalogue top level. */
+export const productMenu: NavColumn[] = [
+  {
+    heading: "Build & launch",
+    items: [
+      { title: "Start50 Launch", href: "/marketplace/launch", description: "Websites & landing pages from $50", icon: Globe },
+      { title: "Start50 Apps", href: "/marketplace/apps", description: "Web apps & MVPs", icon: AppWindow },
+      { title: "Start50 Commerce", href: "/marketplace/commerce", description: "Online stores & payments", icon: ShoppingCart },
+    ],
+  },
+  {
+    heading: "Grow & create",
+    items: [
+      { title: "Start50 Growth", href: "/marketplace/growth", description: "SEO, GEO & AEO", icon: TrendingUp },
+      { title: "Start50 Content", href: "/marketplace/content", description: "Blogs & marketing content", icon: PenLine },
+      { title: "Start50 Design", href: "/marketplace/design", description: "Branding & creative", icon: Palette },
+    ],
+  },
+  {
+    heading: "Operate & automate",
+    items: [
+      { title: "Start50 Test", href: "/marketplace/test", description: "Testing, a11y & performance", icon: ShieldCheck },
+      { title: "Start50 Automate", href: "/marketplace/automate", description: "Workflows & integrations", icon: Workflow },
+      { title: "Domains, hosting & email", href: "/marketplace/domains", description: "Everything to go live", icon: Server },
+    ],
+  },
+];
+
+export const solutionsMenu: NavColumn[] = [
+  {
+    heading: "By who you are",
+    items: [
+      { title: "Entrepreneurs", href: "/solutions/entrepreneurs", description: "Go from idea to live fast", icon: Rocket },
+      { title: "Small businesses", href: "/solutions/sme", description: "Affordable, done-for-you", icon: Store },
+      { title: "Enterprises", href: "/solutions/enterprise", description: "Scale with governance", icon: Building2 },
+      { title: "Agencies & resellers", href: "/solutions/agencies", description: "White-label at wholesale", icon: Users },
+    ],
+  },
+];
+
+export const resourcesMenu: NavColumn[] = [
+  {
+    heading: "Learn",
+    items: [
+      { title: "How it works", href: "/how-it-works", description: "From order to live in minutes", icon: Route },
+      { title: "Blog", href: "/resources", description: "Guides & playbooks", icon: BookOpen },
+      { title: "Help centre", href: "/help", description: "Answers & support", icon: LifeBuoy },
+      { title: "FAQs", href: "/faq", description: "Common questions", icon: HelpCircle },
+    ],
+  },
+  {
+    heading: "Programmes",
+    items: [
+      { title: "Partner programme", href: "/partners", description: "Earn with Start50", icon: Handshake },
+    ],
+  },
+];
+
+export const mainNav: NavEntry[] = [
+  { label: "Products", columns: productMenu },
+  { label: "Solutions", columns: solutionsMenu },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Templates", href: "/templates" },
+  { label: "Resources", columns: resourcesMenu },
+];
+
+export const footerNav: NavColumn[] = [
+  {
+    heading: "Products",
+    items: [
+      { title: "Launch", href: "/marketplace/launch" },
+      { title: "Apps", href: "/marketplace/apps" },
+      { title: "Commerce", href: "/marketplace/commerce" },
+      { title: "Growth", href: "/marketplace/growth" },
+      { title: "All services", href: "/marketplace" },
+    ],
+  },
+  {
+    heading: "Solutions",
+    items: [
+      { title: "Entrepreneurs", href: "/solutions/entrepreneurs" },
+      { title: "Small business", href: "/solutions/sme" },
+      { title: "Enterprise", href: "/solutions/enterprise" },
+      { title: "Agencies", href: "/solutions/agencies" },
+    ],
+  },
+  {
+    heading: "Company",
+    items: [
+      { title: "About", href: "/about" },
+      { title: "How it works", href: "/how-it-works" },
+      { title: "Pricing", href: "/pricing" },
+      { title: "Contact", href: "/contact" },
+    ],
+  },
+  {
+    heading: "Legal",
+    items: [
+      { title: "Terms", href: "/legal/terms" },
+      { title: "Privacy", href: "/legal/privacy" },
+      { title: "Refund policy", href: "/legal/refunds" },
+      { title: "Acceptable use", href: "/legal/acceptable-use" },
+    ],
+  },
+];
