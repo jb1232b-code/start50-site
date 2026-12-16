@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
 import { posts } from "@/lib/content/posts";
+import { getCategories, getProductParams } from "@/lib/catalog";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url;
@@ -17,15 +18,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/partners",
     "/resources",
     "/marketplace",
-    "/marketplace/launch",
-    "/marketplace/apps",
-    "/marketplace/commerce",
-    "/marketplace/growth",
-    "/marketplace/content",
-    "/marketplace/design",
-    "/marketplace/test",
-    "/marketplace/automate",
-    "/marketplace/domains",
+    ...getCategories().map((c) => `/marketplace/${c.slug}`),
+    ...getProductParams().map((p) => `/marketplace/${p.category}/${p.slug}`),
     "/solutions/entrepreneurs",
     "/solutions/sme",
     "/solutions/enterprise",
