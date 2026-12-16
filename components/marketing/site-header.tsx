@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, Menu, X, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { CartButton } from "@/components/checkout/cart-button";
 import { cn } from "@/lib/utils";
 import { mainNav, type NavEntry, type NavColumn } from "@/lib/site";
 
@@ -89,6 +90,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <CartButton />
           <Link
             href="/login"
             className="hidden rounded-full px-3 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy sm:inline-flex"

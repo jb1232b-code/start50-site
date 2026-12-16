@@ -1,0 +1,66 @@
+/* =========================================================================
+   Checkout + order types. CLIENT-SAFE (no server-only import) — these flow
+   through client components and localStorage. Prices here are public figures
+   already stripped of internal economics.
+   ========================================================================= */
+
+import type { Cadence } from "@/lib/adapters/types";
+import type { OrderState } from "@/lib/catalog/order-states";
+
+export type { Cadence };
+
+export type LineAddOn = {
+  name: string;
+  price?: number;
+  cadence?: Cadence;
+};
+
+/** A single configured line in the cart / order. */
+export type CartItem = {
+  key: string; // unique line id
+  productId: string;
+  productSlug: string;
+  categorySlug: string;
+  productName: string;
+  icon: string;
+  packageId: string;
+  packageName: string;
+  price: number;
+  cadence: Cadence;
+  deliveryEstimate: string;
+  addOns: LineAddOn[];
+  /** Configurator answers (plain, serializable). */
+  config?: Record<string, string | string[]>;
+  /** Marks a Business Launch Kit (scope confirmed before work begins). */
+  isKit?: boolean;
+};
+
+export type Customer = {
+  name: string;
+  email: string;
+  company?: string;
+  phone?: string;
+};
+
+export type TimelineEntry = {
+  state: OrderState;
+  at: string;
+  note?: string;
+};
+
+export type Order = {
+  id: string;
+  createdAt: string;
+  customer: Customer;
+  items: CartItem[];
+  dueToday: number;
+  tax: number;
+  recurring: { name: string; price: number; cadence: Cadence }[];
+  currency: "USD";
+  state: OrderState;
+  timeline: TimelineEntry[];
+  paymentRef: string;
+  attribution?: Record<string, string>;
+  /** Phase 1 — always a sandbox order. */
+  sandbox: true;
+};

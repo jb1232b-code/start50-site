@@ -90,20 +90,5 @@ export const categorySchema = z.object({
 });
 export type Category = z.infer<typeof categorySchema>;
 
-/** Shared order lifecycle (used by later checkout/studio/admin stages). */
-export const ORDER_STATES = [
-  "draft",
-  "payment_pending",
-  "paid",
-  "queued",
-  "building",
-  "review",
-  "approved",
-  "publishing",
-  "live",
-  "failed",
-  "cancelled",
-  "refunded",
-  "action_required",
-] as const;
-export type OrderState = (typeof ORDER_STATES)[number];
+/** Shared order lifecycle — defined in a schema-free, client-safe module. */
+export { ORDER_STATES, type OrderState } from "./order-states";
