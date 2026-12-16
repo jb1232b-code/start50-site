@@ -1,5 +1,86 @@
-import { ComingSoon } from "@/components/marketing/coming-soon";
-export const metadata = { title: "Templates" };
-export default function Page() {
-  return <ComingSoon title="Website templates & example projects" eyebrow="Marketplace · building in Stage 3" />;
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Section, SectionHeading } from "@/components/marketing/section";
+import { CtaBand } from "@/components/marketing/cta-band";
+
+export const metadata: Metadata = {
+  title: "Templates",
+  description:
+    "Browse Start50 website styles by industry — restaurants, services, portfolios, stores and more. Pick a starting point and go live from $50.",
+};
+
+/** Industry starting points. Each routes into the builder pre-seeded. */
+const templates = [
+  { name: "Restaurant & café", desc: "Menu, hours, location and bookings.", grad: "from-orange to-magenta" },
+  { name: "Professional services", desc: "Credibility, services and enquiries.", grad: "from-violet to-cyan" },
+  { name: "Online store", desc: "Products, pricing and checkout.", grad: "from-magenta to-violet" },
+  { name: "Portfolio", desc: "Show your work and get hired.", grad: "from-cyan to-violet" },
+  { name: "Fitness & wellness", desc: "Classes, trainers and sign-ups.", grad: "from-gold to-orange" },
+  { name: "Events & tickets", desc: "Dates, details and registrations.", grad: "from-violet to-magenta" },
+  { name: "Real estate", desc: "Listings, agents and viewings.", grad: "from-navy to-violet" },
+  { name: "Personal brand", desc: "A sharp landing page for you.", grad: "from-magenta to-orange" },
+  { name: "Startup / SaaS", desc: "Pitch, features and sign-ups.", grad: "from-violet to-navy" },
+];
+
+export default function TemplatesPage() {
+  return (
+    <>
+      <section className="relative overflow-hidden bg-navy text-white">
+        <div className="pointer-events-none absolute inset-0 bg-navy-radial" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-50" aria-hidden />
+        <div className="container relative py-14 text-center md:py-16">
+          <h1 className="text-balance text-4xl text-white md:text-5xl">
+            Start from a <span className="text-gradient-brand">proven style</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-white/75">
+            Pick the starting point that fits your business. We tailor it to your content and brand —
+            then you&apos;re live from $50.
+          </p>
+        </div>
+        <div className="rule-brand" />
+      </section>
+
+      <Section tone="light">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {templates.map((t) => (
+            <Link
+              key={t.name}
+              href={`/start?idea=${encodeURIComponent(t.name)}`}
+              className="group overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5"
+            >
+              <div className={`relative h-40 bg-gradient-to-br ${t.grad}`}>
+                <div className="absolute inset-0 bg-dotgrid opacity-30" aria-hidden />
+                <span className="absolute bottom-3 left-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-navy">
+                  {t.name}
+                </span>
+              </div>
+              <div className="p-5">
+                <p className="text-sm text-muted-foreground">{t.desc}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-violet">
+                  Use this style <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        <div className="mt-10 rounded-2xl border border-border bg-softwhite p-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            A full, previewable template gallery is on the way. For now, pick a style above or just{" "}
+            <Link href="/start" className="font-semibold text-violet hover:underline">
+              describe your idea
+            </Link>{" "}
+            — we&apos;ll match you to the right starting point.
+          </p>
+        </div>
+      </Section>
+
+      <CtaBand
+        title={<>Found a style you like?</>}
+        subtitle="Describe your business and we'll tailor it — live from $50."
+      />
+    </>
+  );
 }

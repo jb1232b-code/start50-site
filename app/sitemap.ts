@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
+import { posts } from "@/lib/content/posts";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url;
@@ -12,6 +13,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/about",
     "/contact",
     "/faq",
+    "/help",
+    "/partners",
+    "/resources",
     "/marketplace",
     "/marketplace/launch",
     "/marketplace/apps",
@@ -30,6 +34,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/legal/privacy",
     "/legal/refunds",
     "/legal/acceptable-use",
+    "/legal/domain-terms",
+    "/legal/cookies",
+    ...posts.map((p) => `/resources/${p.slug}`),
   ];
   const now = new Date();
   return routes.map((path) => ({

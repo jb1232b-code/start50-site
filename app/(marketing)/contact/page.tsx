@@ -1,5 +1,106 @@
-import { ComingSoon } from "@/components/marketing/coming-soon";
-export const metadata = { title: "Contact" };
-export default function Page() {
-  return <ComingSoon title="Get in touch" eyebrow="Public website · building in Stage 2" />;
+import type { Metadata } from "next";
+import { Mail, MessageCircle, Clock, HelpCircle } from "lucide-react";
+import Link from "next/link";
+import { Section } from "@/components/marketing/section";
+import { ContactForm } from "@/components/marketing/contact-form";
+import { site } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Contact",
+  description:
+    "Get in touch with Start50. Start a project, ask about an order, or explore a partnership — we're happy to help.",
+};
+
+const whatsappHref = `https://wa.me/${site.whatsapp.replace(/[^0-9]/g, "")}`;
+
+export default function ContactPage() {
+  return (
+    <>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-navy text-white">
+        <div className="pointer-events-none absolute inset-0 bg-navy-radial" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-50" aria-hidden />
+        <div className="container relative py-14 text-center md:py-16">
+          <h1 className="text-balance text-4xl text-white md:text-5xl">
+            Let&apos;s <span className="text-gradient-brand">talk</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-white/75">
+            Whether you&apos;re ready to launch or just have a question, we&apos;d love to hear from you.
+          </p>
+        </div>
+        <div className="rule-brand" />
+      </section>
+
+      <Section tone="light">
+        <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+          {/* Form */}
+          <div className="rounded-3xl border border-border bg-white p-6 md:p-8">
+            <h2 className="text-xl text-navy">Send us a message</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              We usually reply within one business day.
+            </p>
+            <div className="mt-6">
+              <ContactForm />
+            </div>
+          </div>
+
+          {/* Direct channels */}
+          <div className="space-y-4">
+            <a
+              href={`mailto:${site.contactEmail}`}
+              className="flex items-start gap-4 rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
+            >
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
+                <Mail className="size-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-navy">Email</h3>
+                <p className="text-sm text-muted-foreground">{site.contactEmail}</p>
+              </div>
+            </a>
+
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-4 rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
+            >
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-navy text-gold">
+                <MessageCircle className="size-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-navy">WhatsApp</h3>
+                <p className="text-sm text-muted-foreground">{site.whatsapp}</p>
+              </div>
+            </a>
+
+            <div className="flex items-start gap-4 rounded-2xl border border-border bg-softwhite p-5">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-violet">
+                <Clock className="size-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-navy">Response time</h3>
+                <p className="text-sm text-muted-foreground">
+                  Typically within one business day, Monday to Friday.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/faq"
+              className="flex items-start gap-4 rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
+            >
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-violet/10 text-violet">
+                <HelpCircle className="size-5" />
+              </span>
+              <div>
+                <h3 className="font-semibold text-navy">Quick answers</h3>
+                <p className="text-sm text-muted-foreground">Check the FAQ — your question may already be answered.</p>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </Section>
+    </>
+  );
 }
