@@ -47,7 +47,7 @@ export default function TemplatesPage() {
           {templates.map((t) => (
             <Link
               key={t.name}
-              href={`/start?idea=${encodeURIComponent(t.name)}`}
+              href={`/build?industry=${encodeURIComponent(t.name)}`}
               className="group overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5"
             >
               <div className={`relative h-40 bg-gradient-to-br ${t.grad}`}>
@@ -69,7 +69,7 @@ export default function TemplatesPage() {
         <div className="mt-10 rounded-2xl border border-border bg-softwhite p-6 text-center">
           <p className="text-sm text-muted-foreground">
             A full, previewable template gallery is on the way. For now, pick a style above or just{" "}
-            <Link href="/start" className="font-semibold text-violet hover:underline">
+            <Link href="/build" className="font-semibold text-violet hover:underline">
               describe your idea
             </Link>{" "}
             — we&apos;ll match you to the right starting point.

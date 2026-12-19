@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   Circle,
@@ -17,8 +14,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrderSummary } from "./order-summary";
-import { useOrder, advanceOrder } from "@/lib/checkout/store";
 import type { OrderState } from "@/lib/catalog/types";
+import type { Order } from "@/lib/checkout/types";
 
 const HAPPY_PATH: OrderState[] = [
   "payment_pending",
@@ -42,20 +39,15 @@ const META: Record<string, { label: string; icon: typeof Circle }> = {
   live: { label: "Live", icon: PartyPopper },
 };
 
-export function OrderTracker({ id }: { id: string }) {
-  const order = useOrder(id);
-  const params = useSearchParams();
-  const isNew = params?.get("new") === "1";
-
+export function OrderTracker({ order, id, isNew }: { order: Order | null; id: string; isNew?: boolean }) {
   if (!order) {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-border bg-white p-10 text-center">
         <h2 className="text-xl text-navy">Order not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          We couldn’t find order <span className="font-mono">{id}</span> on this device. Guest orders are saved
-          locally — open the link on the device you ordered from, or{" "}
-          <Link href="/orders" className="font-semibold text-violet hover:underline">
-            see your orders
+          We couldn’t find order <span className="font-mono">{id}</span>. Check the link, or{" "}
+          <Link href="/portal" className="font-semibold text-violet hover:underline">
+            go to your dashboard
           </Link>
           .
         </p>
@@ -65,7 +57,6 @@ export function OrderTracker({ id }: { id: string }) {
 
   const currentIdx = HAPPY_PATH.indexOf(order.state);
   const eventAt = (s: OrderState) => order.timeline.find((t) => t.state === s)?.at;
-  const canAdvance = currentIdx >= 0 && currentIdx < HAPPY_PATH.length - 1;
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -75,7 +66,7 @@ export function OrderTracker({ id }: { id: string }) {
           <div>
             <h2 className="text-lg font-semibold text-emerald-900">Order confirmed</h2>
             <p className="mt-1 text-sm text-emerald-800">
-              Thanks, {order.customer.name.split(" ")[0]}! Your sandbox order{" "}
+              Thanks, {order.customer.name.split(" ")[0]}! Your order{" "}
               <span className="font-mono font-semibold">{order.id}</span> is in. We’ve noted your details below.
             </p>
           </div>
@@ -92,10 +83,17 @@ export function OrderTracker({ id }: { id: string }) {
         </span>
       </div>
 
-      <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-        <FlaskConical className="size-4 shrink-0" />
-        Sandbox order — a demonstration of order tracking. No work is performed and no card was charged.
-      </div>
+      {order.sandbox ? (
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <FlaskConical className="size-4 shrink-0" />
+          Sandbox order — a demonstration of order tracking. No work is performed and no card was charged.
+        </div>
+      ) : (
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <FlaskConical className="size-4 shrink-0" />
+          Test payment received via Stripe (test mode) — no real money was charged while we finish setup.
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         {/* Timeline */}
@@ -140,24 +138,6 @@ export function OrderTracker({ id }: { id: string }) {
                 );
               })}
             </ol>
-
-            {canAdvance && (
-              <div className="mt-2 rounded-xl border border-dashed border-border bg-softwhite p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Demonstration control
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  In production this advances automatically as we work. Try it here:
-                </p>
-                <button
-                  type="button"
-                  onClick={() => advanceOrder(order.id)}
-                  className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-navy px-5 text-sm font-semibold text-white transition-colors hover:bg-navy-2"
-                >
-                  <Circle className="size-3.5 fill-current" /> Advance status
-                </button>
-              </div>
-            )}
           </div>
 
           {/* What happens next */}

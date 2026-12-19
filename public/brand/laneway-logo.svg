@@ -1,0 +1,14 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <title>LANEWAY ROASTERS</title>
+  <desc>A warm espresso-brown emblem combining an arched laneway entrance with a coffee bean, above spaced serif lettering on a transparent background.</desc>
+  <g id="emblem" fill="none" stroke="#5A3A22" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <path id="doorway" d="M304 650V340C304 225 397 132 512 132S720 225 720 340V650" />
+    <path id="bean" d="M405 397C357 355 365 281 414 233C466 181 551 176 599 215C650 256 643 329 593 380C540 433 455 439 405 397Z" />
+    <path id="bean-seam" d="M598 216C548 226 533 264 512 304C491 344 450 355 405 397" />
+    <path id="laneway" d="M304 650L477 550V510C477 491 493 475 512 475S547 491 547 510V550L720 650" />
+  </g>
+  <g id="wordmark" fill="#5A3A22" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif">
+    <text x="512" y="797" font-size="104" letter-spacing="10">LANEWAY</text>
+    <text x="512" y="880" font-size="49" letter-spacing="18">ROASTERS</text>
+  </g>
+</svg>

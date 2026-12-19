@@ -6,8 +6,8 @@ import { Sparkles, ArrowRight } from "lucide-react";
 
 /**
  * Homepage "describe your business idea" capture.
- * Phase 1: no LLM — the idea is passed to the Quick Launch configurator
- * as a prefill query param. An AI-enhancement hook lands later.
+ * The idea is passed straight into the AI builder, which generates a live
+ * preview the visitor can refine by chat before paying.
  */
 export function IdeaInput() {
   const [idea, setIdea] = useState("");
@@ -15,7 +15,7 @@ export function IdeaInput() {
 
   const go = () => {
     const q = idea.trim();
-    router.push(q ? `/start?idea=${encodeURIComponent(q)}` : "/start");
+    router.push(q ? `/build?idea=${encodeURIComponent(q)}` : "/build");
   };
 
   return (

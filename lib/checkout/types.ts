@@ -61,6 +61,6 @@ export type Order = {
   timeline: TimelineEntry[];
   paymentRef: string;
   attribution?: Record<string, string>;
-  /** Phase 1 — always a sandbox order. */
-  sandbox: true;
+  /** True for mock/sandbox orders; false once paid through the real (test/live) gateway. */
+  sandbox: boolean;
 };

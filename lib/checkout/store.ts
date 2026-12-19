@@ -129,22 +129,28 @@ export async function placeOrder(
   items: CartItem[],
   customer: Customer,
   attribution?: Record<string, string>,
+  opts?: { paymentRef?: string; sandbox?: boolean },
 ): Promise<Order> {
   ensureHydrated();
   const s = summarize(items);
   const id = newOrderId();
-  const charge = await mockPayment.charge({
-    amount: s.dueToday,
-    currency: "USD",
-    description: items.map((i) => i.productName).join(", "),
-    customerEmail: customer.email,
-    orderRef: id,
-  });
+
+  // Real payment (e.g. Stripe test) passes a paymentRef and we skip the mock charge.
+  const sandbox = opts?.sandbox ?? !opts?.paymentRef;
+  const paymentRef =
+    opts?.paymentRef ??
+    (await mockPayment.charge({
+      amount: s.dueToday,
+      currency: "USD",
+      description: items.map((i) => i.productName).join(", "),
+      customerEmail: customer.email,
+      orderRef: id,
+    })).reference;
 
   const now = new Date().toISOString();
   const timeline: TimelineEntry[] = [
-    { state: "payment_pending", at: now, note: "Sandbox checkout started" },
-    { state: "paid", at: now, note: "Sandbox payment confirmed — no card charged" },
+    { state: "payment_pending", at: now, note: sandbox ? "Sandbox checkout started" : "Checkout started" },
+    { state: "paid", at: now, note: sandbox ? "Sandbox payment confirmed — no card charged" : "Payment confirmed" },
     { state: "queued", at: now, note: "Your order is in the queue" },
   ];
 
@@ -159,9 +165,9 @@ export async function placeOrder(
     currency: "USD",
     state: "queued",
     timeline,
-    paymentRef: charge.reference,
+    paymentRef,
     attribution,
-    sandbox: true,
+    sandbox,
   };
 
   set({ cart: state.cart, orders: [order, ...state.orders] });

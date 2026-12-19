@@ -20,7 +20,7 @@ export function SiteFooter() {
             <p className="mt-2 text-white/70">{site.tagline}</p>
           </div>
           <Button asChild size="lg">
-            <Link href="/start">
+            <Link href="/build">
               Start for $50 <ArrowRight className="size-5" />
             </Link>
           </Button>

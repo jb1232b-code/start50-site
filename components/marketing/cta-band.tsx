@@ -10,7 +10,7 @@ export function CtaBand({
     </>
   ),
   subtitle = "From Idea to Income, Faster. No account needed to start.",
-  primaryHref = "/start",
+  primaryHref = "/build",
   primaryLabel = "Start for $50",
   secondaryHref = "/pricing",
   secondaryLabel = "See pricing",

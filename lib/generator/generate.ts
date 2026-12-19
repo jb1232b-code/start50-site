@@ -1,0 +1,233 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { parseGeneratedSite, type GeneratedSite, type UploadedImage } from "./site-schema";
+import { hydrateImages } from "./images";
+
+/**
+ * The generator: turns a customer's idea + answers into a validated multi-page
+ * GeneratedSite by asking Claude to produce CONTENT (never code) that fills our
+ * premium animated template.
+ *
+ * Model/effort are tuning levers — Opus for the beta's quality; swap to a cheaper
+ * or self-hosted model at volume (see docs/LAUNCH_PLAN.md).
+ */
+
+export interface GenerateInput {
+  idea: string;
+  businessName?: string;
+  style?: string;
+  colour?: string;
+  template?: GeneratedSite["template"];
+  /** Free text: the customer's own service descriptions, pricing, or pasted catalogue. */
+  services?: string;
+  /** Screenshots, references, or a photographed/scanned catalogue to read services from. */
+  images?: UploadedImage[];
+}
+
+const SYSTEM = `You are Start50's website generator. You turn a small business's idea into the CONTENT for a COMPLETE, multi-page marketing website that our renderer paints into a premium, animated template. You never write code — you produce one JSON object.
+
+Output rules:
+- Respond with ONLY a single JSON object. No markdown, no code fences, no commentary.
+- Shape:
+  {
+    "schemaVersion": 1,
+    "slug": "<1-40 chars, a-z 0-9 and hyphens, from the business name>",
+    "businessName": "<string>",
+    "tagline": "<short string>",
+    "template": "classic" | "bold" | "minimal",
+    "theme": { "primary": "#RRGGBB", "accent": "#RRGGBB", "background": "#RRGGBB", "text": "#RRGGBB", "font": "sans"|"serif"|"modern"|"playful", "radius": "none"|"soft"|"round" },
+    "nav": [ { "label": "<string>", "href": "<page path like /about>" } ],
+    "pages": [ { "path": "/", "title": "<string>", "sections": [ ...sections... ] }, ... ],
+    "seo": { "title": "<=70 chars", "description": "<=180 chars" },
+    "footer": { "text": "<string>", "socials": [ { "platform": "<string>", "url": "https://..." } ] }
+  }
+
+BUILD A REAL, CONTENT-RICH 4-5 PAGE WEBSITE (not a thin landing page):
+- Always include Home at path "/", PLUS 3-4 of: "/about", "/menu" or "/services", "/gallery", "/contact" — choose what best fits the business. Always include a contact page.
+- "nav" lists these pages; each href is the PAGE PATH (e.g. "/about"), never a "#anchor".
+- Make every page FEEL FULL — a visitor should scroll through plenty of substance, not reach the footer in one screen.
+- The Home page ("/") has a "hero" then 5-7 MORE sections — choose from: features, a services teaser, an about teaser, a gallery, a second features/benefits block, an faq, and a closing cta. End Home with a cta.
+- EVERY non-home page starts with a "pageHeader" (its own title, subtitle, and image), then 3-5 focused sections — never just one. e.g. an About page: pageHeader → about (story) → features (values/why us) → gallery (team/space) → cta. A Services/Menu page: pageHeader → services (full list) → features (how it works / what's included) → faq → cta.
+- Write GENEROUS, specific, real copy everywhere: about "body" should be a few full paragraphs; feature and service "description"/"details" should be rich and concrete; faq answers should actually answer. Fill fields close to their useful length — do not write one-line stubs. No lorem ipsum, no filler, no repetition between pages.
+- Aim for 8-12 distinct image queries across the whole site so it looks photographed, not sparse.
+
+Section kinds (each has "kind"):
+- { "kind":"hero", "headline", "subhead", "ctaLabel", "ctaHref":"<page path>", "image":{"query","alt"} }   (Home only)
+- { "kind":"pageHeader", "title", "subtitle", "image":{"query","alt"} }   (first section of every interior page)
+- { "kind":"features", "title", "items":[{"title","description","icon": one of coffee|sun|heart|star|check|sparkles|leaf|clock|shield|zap|users}] }  (3)
+- { "kind":"services", "title", "intro": optional, "items":[{"name","description": short 1-2 sentences for the card, "details": a rich 2-4 sentence explanation shown when the card is opened, "price": optional, "icon": optional (same icon set), "image":{"query","alt"} }] }  (3-6)
+- { "kind":"about", "title", "body", "image":{"query","alt"} }
+- { "kind":"gallery", "title", "images":[{"query","alt"}] }  (4-6)
+- { "kind":"faq", "title", "items":[{"question","answer"}] }  (3-5)
+- { "kind":"cta", "headline", "ctaLabel", "ctaHref":"<page path>" }
+- { "kind":"contact", "title", "blurb", "email": optional, "phone": optional, "address": optional, "showForm": true }
+
+Services rules:
+- Put the FULL services section (cards with image, short description, details, and price when known) on the dedicated "/services" or "/menu" page.
+- On the Home page, include a services section too, but a shorter TEASER (3 items) — it invites visitors to explore. Its "ctaHref"-style links are handled by the template (each card opens a detail view).
+- Every service item MUST have its own "image" with a specific, concrete "query" and a "details" paragraph that genuinely explains what the service is, what's included, and who it's for.
+- If the customer PROVIDED their services (as pasted text, a catalogue, or an uploaded screenshot/reference image), use THOSE real services, names, descriptions, and prices verbatim where given — do not invent different ones. Read any provided image carefully and extract the services/menu/pricing from it. Only fill gaps (e.g. a missing detail paragraph or image query) yourself.
+
+Content & design rules:
+- Write concise, specific, professional copy for EVERY page. No lorem ipsum, no filler.
+- NEVER invent fake testimonials, reviews, ratings, star counts, or statistics. Do not use a testimonials section.
+- Choose a primary colour AND a complementary accent that look beautiful BLENDED TOGETHER in a gradient (they will be layered over photos and used in gradient buttons/overlays). Ensure strong contrast with text and background.
+- ctaHref and all nav href values are PAGE PATHS starting with "/", never "#anchors".
+- image "query" is a concrete phrase we use to source a real stock photo; make each one specific and varied.
+- Only include contact details if clearly provided; otherwise omit those fields and keep showForm: true.`;
+
+function extractJson(text: string): string {
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) t = fence[1].trim();
+  if (!t.startsWith("{")) {
+    const first = t.indexOf("{");
+    const last = t.lastIndexOf("}");
+    if (first !== -1 && last !== -1) t = t.slice(first, last + 1);
+  }
+  return t;
+}
+
+/** Compact "path: message" lines a model can act on when repairing its output. */
+function zodIssueLines(err: z.ZodError): string {
+  return err.issues
+    .map((i) => `- ${i.path.join(".") || "(root)"}: ${i.message}`)
+    .join("\n");
+}
+
+/** Ask the model once, parse the JSON out of the reply. */
+async function askModel(
+  client: Anthropic,
+  content: Anthropic.ContentBlockParam[],
+): Promise<unknown> {
+  const msg = await client.messages
+    .stream({
+      model: "claude-opus-5-5",
+      max_tokens: 24000, // content-rich multi-page sites can be large
+      output_config: { effort: "medium" },
+      system: SYSTEM,
+      messages: [{ role: "user", content }],
+    })
+    .finalMessage();
+
+  const text = msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+
+  if (!text.trim()) throw new Error("The generator returned no content.");
+
+  try {
+    return JSON.parse(extractJson(text));
+  } catch {
+    throw new Error("The generator did not return valid JSON.");
+  }
+}
+
+/**
+ * Run a model request → parse → validate → hydrate, with ONE self-repair pass:
+ * if validation fails, the model is handed its own output plus the exact issues
+ * and asked to fix them. Shared by first-build and chat-edit flows.
+ */
+async function buildFrom(
+  client: Anthropic,
+  content: Anthropic.ContentBlockParam[],
+): Promise<GeneratedSite> {
+  const data = await askModel(client, content);
+  try {
+    return hydrateImages(parseGeneratedSite(data));
+  } catch (e) {
+    if (!(e instanceof z.ZodError)) throw e;
+
+    const repairContent: Anthropic.ContentBlockParam[] = [
+      ...content,
+      {
+        type: "text",
+        text:
+          `Your previous JSON failed validation. Here is what you returned:\n\n` +
+          `${JSON.stringify(data)}\n\n` +
+          `Fix ONLY these problems and return the complete corrected JSON object ` +
+          `(no commentary, no code fences):\n${zodIssueLines(e)}`,
+      },
+    ];
+
+    const repaired = await askModel(client, repairContent);
+    try {
+      return hydrateImages(parseGeneratedSite(repaired));
+    } catch (e2) {
+      if (e2 instanceof z.ZodError) {
+        throw new Error(
+          "We couldn't build this site from that description — please try " +
+            "rephrasing your idea or adding a bit more detail.",
+        );
+      }
+      throw e2;
+    }
+  }
+}
+
+export async function generateSite(input: GenerateInput): Promise<GeneratedSite> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
+
+  const client = new Anthropic({ apiKey });
+
+  const userPrompt = [
+    `Business idea: ${input.idea}`,
+    input.businessName ? `Business name: ${input.businessName}` : "",
+    input.style ? `Style preference: ${input.style}` : "",
+    input.colour ? `Colour preference: ${input.colour}` : "",
+    input.template ? `Template: ${input.template}` : "",
+    input.services ? `The customer's own services / catalogue (use these real details):\n${input.services}` : "",
+    input.images?.length ? `The customer uploaded ${input.images.length} reference image(s) (e.g. a menu, catalogue, or screenshot). Read them and extract the real services, items, and prices.` : "",
+    "",
+    "Generate the complete multi-page site JSON now.",
+  ].filter(Boolean).join("\n");
+
+  const content: Anthropic.ContentBlockParam[] = [
+    ...(input.images ?? []).map(
+      (img): Anthropic.ImageBlockParam => ({
+        type: "image",
+        source: { type: "base64", media_type: img.mediaType, data: img.data },
+      }),
+    ),
+    { type: "text", text: userPrompt },
+  ];
+
+  return buildFrom(client, content);
+}
+
+/**
+ * Chat edit: the owner refines a site in plain language ("make it warmer",
+ * "add a pricing page", "shorten the about section"). The model is given the
+ * current site JSON and returns a complete, updated GeneratedSite. Images the
+ * site already has are preserved (hydrateImages only fills empty slots).
+ */
+export async function editSite(
+  current: GeneratedSite,
+  instruction: string,
+): Promise<GeneratedSite> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
+
+  const client = new Anthropic({ apiKey });
+
+  const content: Anthropic.ContentBlockParam[] = [
+    {
+      type: "text",
+      text:
+        `This is an EDIT to an existing Start50 site. Here is the current site JSON:\n\n` +
+        `${JSON.stringify(current)}\n\n` +
+        `The owner asked for this change:\n"${instruction}"\n\n` +
+        `Return the COMPLETE updated site as one JSON object (same schema, all the ` +
+        `rules above still apply). Change only what the request implies and keep ` +
+        `everything else intact. IMPORTANT: keep every existing image "url" value ` +
+        `exactly as-is for anything you are not deliberately changing, so photos ` +
+        `the owner has already seen don't shuffle. Only drop a "url" when you want ` +
+        `that image re-sourced. No commentary, no code fences.`,
+    },
+  ];
+
+  return buildFrom(client, content);
+}

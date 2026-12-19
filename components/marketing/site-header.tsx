@@ -98,7 +98,7 @@ export function SiteHeader() {
             Log in
           </Link>
           <Button asChild className="hidden sm:inline-flex">
-            <Link href="/start">
+            <Link href="/build">
               Start for $50 <ArrowRight className="size-4" />
             </Link>
           </Button>
@@ -231,7 +231,7 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
         </div>
         <div className="space-y-2 border-t border-border p-4">
           <Button asChild className="w-full" size="lg">
-            <Link href="/start" onClick={onClose}>
+            <Link href="/build" onClick={onClose}>
               Start for $50 <ArrowRight className="size-4" />
             </Link>
           </Button>

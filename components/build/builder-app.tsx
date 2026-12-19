@@ -1,0 +1,430 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { runGenerate, runEdit } from "@/lib/generator/actions";
+import { SiteRenderer } from "@/components/generator/site-renderer";
+import { BuildingOverlay } from "@/components/generator/building-overlay";
+import { SKINS, resolveSkin, type SkinKey } from "@/components/generator/templates/registry";
+import type { GeneratedSite } from "@/lib/generator/site-schema";
+import {
+  ADDONS,
+  INSTANT_LAUNCH_INCLUDES,
+  type AddonStatus,
+} from "@/lib/content/website-addons";
+
+/** Cost protection (council): cap free AI usage for non-paying visitors. */
+const MAX_FREE_GENERATIONS = 3;
+const MAX_FREE_EDITS = 5;
+const BASE_PRICE = 50; // Instant Launch
+
+const BUILD_KEY = "start50:build"; // handed to checkout
+const GEN_COUNT_KEY = "start50:genCount";
+
+type Phase = "intake" | "building" | "ready";
+
+const STATUS_BADGE: Record<AddonStatus, { label: string; cls: string }> = {
+  auto: { label: "Add now", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
+  assisted: { label: "On request", cls: "bg-amber-50 text-amber-700 ring-amber-200" },
+  soon: { label: "Coming soon", cls: "bg-neutral-100 text-neutral-500 ring-neutral-200" },
+};
+
+export function BuilderApp({
+  seedIdea,
+  seedIndustry,
+}: {
+  seedIdea?: string;
+  seedIndustry?: string;
+}) {
+  const router = useRouter();
+
+  const [phase, setPhase] = useState<Phase>("intake");
+  const [idea, setIdea] = useState(
+    seedIdea ?? (seedIndustry ? `A ${seedIndustry.toLowerCase()} business` : ""),
+  );
+  const [colour, setColour] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const [site, setSite] = useState<GeneratedSite | null>(null);
+  const [skin, setSkin] = useState<SkinKey | null>(null);
+
+  const [editMsg, setEditMsg] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editsUsed, setEditsUsed] = useState(0);
+  const [log, setLog] = useState<{ text: string; ok: boolean }[]>([]);
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  // Restore a build in progress (so a refresh keeps the preview + selections).
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(BUILD_KEY);
+      if (saved) {
+        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; skin?: SkinKey };
+        if (b.site) {
+          setSite(b.site);
+          setSkin(b.skin ?? resolveSkin(b.site));
+          setSelected(new Set(b.selected ?? []));
+          setPhase("ready");
+        }
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  // Persist the build whenever it or the selections change.
+  useEffect(() => {
+    if (!site) return;
+    try {
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], skin }));
+    } catch { /* ignore */ }
+  }, [site, selected, skin]);
+
+  function genCount(): number {
+    try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
+  }
+  function bumpGenCount() {
+    try { localStorage.setItem(GEN_COUNT_KEY, String(genCount() + 1)); } catch { /* ignore */ }
+  }
+
+  async function onGenerate() {
+    if (!idea.trim() || phase === "building") return;
+    if (genCount() >= MAX_FREE_GENERATIONS) {
+      setError(
+        "You've used your free website previews on this device. Publish your site to keep building, or come back later.",
+      );
+      return;
+    }
+    setError(null);
+    setPhase("building");
+    const composed = seedIndustry && !idea.toLowerCase().includes(seedIndustry.toLowerCase())
+      ? `${idea} (industry: ${seedIndustry})`
+      : idea;
+    const res = await runGenerate({ idea: composed, colour: colour.trim() || undefined });
+    if (res.ok) {
+      bumpGenCount();
+      setSite(res.site);
+      setSkin(resolveSkin(res.site));
+      setEditsUsed(0);
+      setLog([]);
+      setPhase("ready");
+    } else {
+      setError(res.error);
+      setPhase("intake");
+    }
+  }
+
+  async function onEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!site || !editMsg.trim() || editing) return;
+    if (editsUsed >= MAX_FREE_EDITS) return;
+    const instruction = editMsg.trim();
+    setEditing(true);
+    setEditMsg("");
+    const res = await runEdit(site, instruction);
+    if (res.ok) {
+      setSite(res.site);
+      setSkin((prev) => prev ?? resolveSkin(res.site));
+      setEditsUsed((n) => n + 1);
+      setLog((l) => [...l, { text: instruction, ok: true }]);
+    } else {
+      setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+    }
+    setEditing(false);
+  }
+
+  function toggleAddon(id: string, status: AddonStatus) {
+    if (status === "soon") return;
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const total = useMemo(() => {
+    let t = BASE_PRICE;
+    for (const a of ADDONS) if (selected.has(a.id)) t += a.price;
+    return t;
+  }, [selected]);
+
+  const editsLeft = Math.max(0, MAX_FREE_EDITS - editsUsed);
+
+  function startOver() {
+    try { localStorage.removeItem(BUILD_KEY); } catch { /* ignore */ }
+    setSite(null);
+    setSkin(null);
+    setSelected(new Set());
+    setLog([]);
+    setEditsUsed(0);
+    setPhase("intake");
+  }
+
+  function goCheckout() {
+    try {
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], skin, total }));
+    } catch { /* ignore */ }
+    router.push("/checkout/website");
+  }
+
+  /* ---------- INTAKE ---------- */
+  if (phase === "intake") {
+    return (
+      <div className="min-h-screen bg-navy text-white">
+        <div className="pointer-events-none fixed inset-0 bg-navy-radial opacity-80" aria-hidden />
+        <div className="pointer-events-none fixed inset-0 bg-dotgrid opacity-30" aria-hidden />
+        <header className="relative z-10 border-b border-white/10">
+          <div className="container flex items-center justify-between py-4">
+            <Link href="/" className="flex items-center gap-2">
+              <img src="/img/logo.png" alt="Start50" className="h-8 w-auto" />
+              <span className="text-lg font-bold">Start50</span>
+            </Link>
+            <span className="text-sm text-white/60">Instant Launch · $50</span>
+          </div>
+        </header>
+
+        <main className="relative z-10 container flex min-h-[calc(100vh-73px)] flex-col items-center justify-center py-12">
+          <div className="w-full max-w-2xl text-center">
+            {seedIndustry && (
+              <span className="mb-4 inline-block rounded-full bg-white/10 px-4 py-1 text-sm font-semibold text-gold">
+                {seedIndustry}
+              </span>
+            )}
+            <h1 className="text-balance text-3xl font-bold md:text-5xl">
+              Have an idea? <span className="text-gradient-brand">Let&apos;s build it.</span>
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-white/75">
+              Tell us about your business in a sentence or two. We&apos;ll build your website in
+              minutes — then you refine it by chat.
+            </p>
+
+            <div className="mt-8 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10 backdrop-blur">
+              <textarea
+                value={idea}
+                onChange={(e) => setIdea(e.target.value)}
+                placeholder="e.g. a cosy coffee roastery in Melbourne known for single-origin beans and weekend brunch"
+                rows={3}
+                className="w-full resize-y rounded-xl border-0 bg-white/95 p-4 text-base text-navy outline-none ring-1 ring-white/20 placeholder:text-neutral-400 focus:ring-2 focus:ring-gold"
+              />
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                <input
+                  value={colour}
+                  onChange={(e) => setColour(e.target.value)}
+                  placeholder="Brand colour (optional) — e.g. warm terracotta"
+                  className="flex-1 rounded-xl border-0 bg-white/95 px-4 py-3 text-sm text-navy outline-none ring-1 ring-white/20 placeholder:text-neutral-400 focus:ring-2 focus:ring-gold"
+                />
+                <button
+                  onClick={onGenerate}
+                  disabled={!idea.trim()}
+                  className="rounded-xl bg-gold px-7 py-3 text-base font-bold text-navy transition hover:brightness-105 disabled:opacity-40"
+                >
+                  Build my website →
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p className="mt-4 rounded-xl bg-red-500/15 px-4 py-3 text-sm text-red-200 ring-1 ring-red-400/30">
+                {error}
+              </p>
+            )}
+            <p className="mt-5 text-xs text-white/50">
+              No account needed to start · Free preview · Pay only when you&apos;re happy
+            </p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  /* ---------- BUILDING ---------- */
+  if (phase === "building") {
+    return (
+      <div className="min-h-screen bg-neutral-100">
+        <div className="container py-10">
+          <BuildingOverlay />
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- READY ---------- */
+  return (
+    <div className="min-h-screen bg-neutral-100">
+      {/* App bar */}
+      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+          <Link href="/" className="flex items-center gap-2">
+            <img src="/img/logo.png" alt="Start50" className="h-7 w-auto" />
+            <span className="font-bold text-navy">Start50</span>
+          </Link>
+          <span className="hidden text-sm text-neutral-400 sm:inline">/ Your website</span>
+
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
+              Look
+            </span>
+            {SKINS.map((s) => (
+              <button
+                key={s.key}
+                onClick={() => setSkin(s.key)}
+                title={s.blurb}
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  skin === s.key
+                    ? "bg-navy text-white"
+                    : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
+                }`}
+              >
+                {s.name}
+              </button>
+            ))}
+            <button
+              onClick={startOver}
+              className="ml-1 rounded-full px-3 py-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
+            >
+              Start over
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-7xl px-4 py-5 lg:h-[calc(100vh-57px)] lg:py-4">
+       <div className="grid h-full gap-5 lg:grid-cols-[1fr_380px]">
+        {/* Live preview */}
+        <div className="overflow-hidden rounded-2xl border bg-white shadow-sm lg:h-full lg:overflow-y-auto">
+          {site && <SiteRenderer site={site} skin={skin ?? undefined} />}
+        </div>
+
+        {/* Side panel — scrolls independently; checkout stays pinned at the bottom */}
+        <aside className="flex min-h-0 flex-col gap-4 lg:h-full">
+         <div className="space-y-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+          {/* Refine */}
+          <section className="rounded-2xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-navy">Refine by chat</h2>
+              <span className="text-xs text-neutral-500">{editsLeft} free edits left</span>
+            </div>
+            <form onSubmit={onEdit} className="mt-3 flex gap-2">
+              <input
+                value={editMsg}
+                onChange={(e) => setEditMsg(e.target.value)}
+                disabled={editing || editsLeft === 0}
+                placeholder={
+                  editsLeft === 0 ? "Unlock more editing after you publish" : 'e.g. "add a menu page", "make it warmer"'
+                }
+                className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm disabled:bg-neutral-50 disabled:opacity-70"
+              />
+              <button
+                type="submit"
+                disabled={editing || editsLeft === 0 || !editMsg.trim()}
+                className="rounded-lg bg-violet px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                {editing ? "…" : "Send"}
+              </button>
+            </form>
+            {log.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {log.map((l, i) => (
+                  <span
+                    key={i}
+                    className={`rounded-full px-2.5 py-1 text-xs ring-1 ${
+                      l.ok
+                        ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                        : "bg-red-50 text-red-700 ring-red-200"
+                    }`}
+                  >
+                    {l.ok ? "✓ " : "✕ "}
+                    {l.text}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Plan + total */}
+          <section className="rounded-2xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-navy">Instant Launch</h2>
+                <p className="text-xs text-neutral-500">Your website, live fast.</p>
+              </div>
+              <span className="text-xl font-extrabold text-navy">${BASE_PRICE}</span>
+            </div>
+            <ul className="mt-3 grid grid-cols-1 gap-1 text-xs text-neutral-600">
+              {INSTANT_LAUNCH_INCLUDES.slice(0, 6).map((f) => (
+                <li key={f} className="flex items-start gap-1.5">
+                  <span className="mt-0.5 text-emerald-500">✓</span> {f}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          {/* Add features */}
+          <section className="rounded-2xl border bg-white p-4 shadow-sm">
+            <h2 className="text-sm font-bold text-navy">Add features</h2>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              Pick extras now or add them later from your dashboard.
+            </p>
+            <div className="mt-3 space-y-1.5">
+              {ADDONS.map((a) => {
+                const on = selected.has(a.id);
+                const badge = STATUS_BADGE[a.status];
+                const disabled = a.status === "soon";
+                return (
+                  <button
+                    key={a.id}
+                    onClick={() => toggleAddon(a.id, a.status)}
+                    disabled={disabled}
+                    title={a.blurb}
+                    className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left transition ${
+                      on
+                        ? "border-violet bg-violet/5"
+                        : "border-neutral-200 hover:border-neutral-300"
+                    } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+                  >
+                    <span
+                      className={`flex size-4 shrink-0 items-center justify-center rounded border text-[10px] ${
+                        on ? "border-violet bg-violet text-white" : "border-neutral-300 text-transparent"
+                      }`}
+                    >
+                      ✓
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold text-navy">{a.name}</span>
+                      <span className={`mt-0.5 inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ring-1 ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-navy">
+                      {a.from ? "from " : ""}${a.price}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+         </div>
+
+          {/* Checkout — pinned so it's always reachable */}
+          <section className="shrink-0 rounded-2xl border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-neutral-600">Total today</span>
+              <span className="text-2xl font-extrabold text-navy">${total}</span>
+            </div>
+            <button
+              onClick={goCheckout}
+              className="mt-3 w-full rounded-xl bg-gold py-3 text-base font-bold text-navy transition hover:brightness-105"
+            >
+              Continue to checkout →
+            </button>
+            <p className="mt-2 text-center text-[11px] text-neutral-400">
+              Guest checkout · no account needed · domain renewal priced before you pay
+            </p>
+          </section>
+        </aside>
+       </div>
+      </div>
+    </div>
+  );
+}

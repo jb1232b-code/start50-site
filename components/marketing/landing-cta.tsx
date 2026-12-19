@@ -7,8 +7,8 @@ import { trackEvent } from "@/lib/analytics/events";
 
 /**
  * Conversion CTA for ad landing pages. Carries the campaign slug and any
- * incoming UTM / click-id params through to the Quick Launch flow so the
- * purchase stays attributed to the ad that drove it.
+ * incoming UTM / click-id params through to the builder so the purchase
+ * stays attributed to the ad that drove it.
  */
 export function LandingCta({ campaign, label }: { campaign: string; label: string }) {
   const [idea, setIdea] = useState("");
@@ -21,7 +21,7 @@ export function LandingCta({ campaign, label }: { campaign: string; label: strin
     const q = idea.trim();
     if (q) sp.set("idea", q);
     trackEvent("select_promotion", { campaign });
-    router.push(`/start?${sp.toString()}`);
+    router.push(`/build?${sp.toString()}`);
   };
 
   return (
