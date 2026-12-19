@@ -13,15 +13,15 @@ export const metadata: Metadata = {
 
 /** Industry starting points. Each routes into the builder pre-seeded. */
 const templates = [
-  { name: "Restaurant & café", desc: "Menu, hours, location and bookings.", grad: "from-orange to-magenta" },
-  { name: "Professional services", desc: "Credibility, services and enquiries.", grad: "from-violet to-cyan" },
-  { name: "Online store", desc: "Products, pricing and checkout.", grad: "from-magenta to-violet" },
-  { name: "Portfolio", desc: "Show your work and get hired.", grad: "from-cyan to-violet" },
-  { name: "Fitness & wellness", desc: "Classes, trainers and sign-ups.", grad: "from-gold to-orange" },
-  { name: "Events & tickets", desc: "Dates, details and registrations.", grad: "from-violet to-magenta" },
-  { name: "Real estate", desc: "Listings, agents and viewings.", grad: "from-navy to-violet" },
-  { name: "Personal brand", desc: "A sharp landing page for you.", grad: "from-magenta to-orange" },
-  { name: "Startup / SaaS", desc: "Pitch, features and sign-ups.", grad: "from-violet to-navy" },
+  { name: "Restaurant & café", slug: "restaurant", desc: "Menu, hours, location and bookings." },
+  { name: "Professional services", slug: "services", desc: "Credibility, services and enquiries." },
+  { name: "Online store", slug: "store", desc: "Products, pricing and checkout." },
+  { name: "Portfolio", slug: "portfolio", desc: "Show your work and get hired." },
+  { name: "Fitness & wellness", slug: "fitness", desc: "Classes, trainers and sign-ups." },
+  { name: "Events & tickets", slug: "events", desc: "Dates, details and registrations." },
+  { name: "Real estate", slug: "realestate", desc: "Listings, agents and viewings." },
+  { name: "Personal brand", slug: "personal", desc: "A sharp landing page for you." },
+  { name: "Startup / SaaS", slug: "startup", desc: "Pitch, features and sign-ups." },
 ];
 
 export default function TemplatesPage() {
@@ -50,48 +50,23 @@ export default function TemplatesPage() {
               href={`/build?industry=${encodeURIComponent(t.name)}`}
               className="group overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5"
             >
-              {/* Mini website preview */}
+              {/* Real website preview in a browser frame */}
               <div className="overflow-hidden border-b border-border bg-neutral-100">
-                {/* browser chrome */}
                 <div className="flex items-center gap-1.5 border-b border-border bg-white px-3 py-2">
                   <span className="size-2 rounded-full bg-red-400" />
                   <span className="size-2 rounded-full bg-amber-400" />
                   <span className="size-2 rounded-full bg-emerald-400" />
                   <span className="ml-2 flex-1 truncate rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-400">
-                    {t.name.toLowerCase().replace(/[^a-z]+/g, "")}.start50.site
+                    {t.slug}.start50.site
                   </span>
                 </div>
-                {/* hero */}
-                <div className={`relative bg-gradient-to-br ${t.grad} px-4 pb-4 pt-3`}>
-                  <div className="absolute inset-0 bg-dotgrid opacity-20" aria-hidden />
-                  <div className="relative flex items-center justify-between">
-                    <span className="h-2 w-10 rounded-full bg-white/90" />
-                    <div className="flex gap-1.5">
-                      <span className="h-1.5 w-5 rounded-full bg-white/50" />
-                      <span className="h-1.5 w-5 rounded-full bg-white/50" />
-                      <span className="h-1.5 w-5 rounded-full bg-white/50" />
-                    </div>
-                  </div>
-                  <div className="relative mt-4 space-y-1.5">
-                    <div className="h-2.5 w-28 rounded bg-white/95" />
-                    <div className="h-2.5 w-20 rounded bg-white/70" />
-                    <div className="mt-2 h-3.5 w-14 rounded bg-gold" />
-                  </div>
-                </div>
-                {/* content row */}
-                <div className="grid grid-cols-3 gap-2 bg-white px-4 py-3">
-                  <div className="space-y-1">
-                    <div className="h-6 rounded bg-neutral-200" />
-                    <div className="h-1 w-3/4 rounded bg-neutral-200" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-6 rounded bg-neutral-200" />
-                    <div className="h-1 w-3/4 rounded bg-neutral-200" />
-                  </div>
-                  <div className="space-y-1">
-                    <div className="h-6 rounded bg-neutral-200" />
-                    <div className="h-1 w-3/4 rounded bg-neutral-200" />
-                  </div>
+                <div className="aspect-[16/9] overflow-hidden bg-neutral-100">
+                  <img
+                    src={`/templates/${t.slug}.jpg`}
+                    alt={`${t.name} website example`}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                  />
                 </div>
               </div>
               <div className="p-5">
