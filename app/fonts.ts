@@ -1,4 +1,4 @@
-import { Plus_Jakarta_Sans, Inter, Fraunces, Space_Grotesk, Poppins } from "next/font/google";
+import { Plus_Jakarta_Sans, Inter, Playfair_Display, Space_Grotesk, Poppins } from "next/font/google";
 
 /**
  * Fonts for the marketing site AND the generated-site renderer.
@@ -24,7 +24,7 @@ export const sans = Inter({
 });
 
 /** Serif display — editorial, luxe, cinematic personalities. */
-export const serif = Fraunces({
+export const serif = Playfair_Display({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-serif",
