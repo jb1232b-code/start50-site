@@ -52,11 +52,14 @@ export interface Personality {
   colourStrategy: string;
 }
 
-const SANS = "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif";
-const SERIF = "'Fraunces', 'Playfair Display', Georgia, serif";
-const GROTESK = "'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, sans-serif";
-const POPPINS = "'Poppins', 'Plus Jakarta Sans', ui-sans-serif, sans-serif";
-const INTER = "'Inter', ui-sans-serif, system-ui, sans-serif";
+// Reference the loaded next/font CSS variables (app/fonts.ts), never literal
+// family names — next/font serves under hashed names, so a literal name silently
+// falls back to a system font and collapses every personality to one look.
+const SANS = "var(--font-display), ui-sans-serif, system-ui, sans-serif";
+const SERIF = "var(--font-serif), 'Playfair Display', Georgia, serif";
+const GROTESK = "var(--font-grotesk), var(--font-display), ui-sans-serif, sans-serif";
+const POPPINS = "var(--font-poppins), var(--font-display), ui-sans-serif, sans-serif";
+const INTER = "var(--font-sans), ui-sans-serif, system-ui, sans-serif";
 
 export const PERSONALITIES: Record<PersonalityKey, Personality> = {
   editorial: {

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { display, sans } from "./fonts";
+import { display, sans, serif, grotesk, poppins } from "./fonts";
 import { site } from "@/lib/site";
 import { ConsentProvider } from "@/components/analytics";
 import "./globals.css";
@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${serif.variable} ${grotesk.variable} ${poppins.variable}`}>
       <body className="min-h-screen bg-background text-foreground antialiased">
         <ConsentProvider>{children}</ConsentProvider>
       </body>

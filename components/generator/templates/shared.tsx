@@ -43,11 +43,12 @@ export const ICONS: Record<string, LucideIcon> = {
   sparkles: Sparkles, leaf: Leaf, clock: Clock, shield: Shield, zap: Zap, users: Users,
 };
 
+// Reference loaded next/font CSS variables (app/fonts.ts), not literal names.
 export const HEADING_FONT: Record<Theme["font"], string> = {
-  sans: "'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif",
-  serif: "'Fraunces', 'Playfair Display', Georgia, serif",
-  modern: "'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, sans-serif",
-  playful: "'Poppins', 'Plus Jakarta Sans', ui-sans-serif, sans-serif",
+  sans: "var(--font-display), ui-sans-serif, system-ui, sans-serif",
+  serif: "var(--font-serif), 'Playfair Display', Georgia, serif",
+  modern: "var(--font-grotesk), var(--font-display), ui-sans-serif, sans-serif",
+  playful: "var(--font-poppins), var(--font-display), ui-sans-serif, sans-serif",
 };
 export const RADIUS: Record<Theme["radius"], string> = { none: "2px", soft: "14px", round: "28px" };
 export const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number];
@@ -61,7 +62,7 @@ export function themeVars(theme: Theme, over?: { bg?: string; text?: string }): 
     ["--s50-text" as string]: over?.text ?? theme.text,
     ["--s50-radius" as string]: RADIUS[theme.radius],
     ["--s50-heading" as string]: HEADING_FONT[theme.font],
-    fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif",
+    fontFamily: "var(--font-sans), ui-sans-serif, system-ui, sans-serif",
     background: "var(--s50-bg)",
     color: "var(--s50-text)",
   };
