@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { runGenerate, runEdit } from "@/lib/generator/actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
-import { SKINS, resolveSkin, type SkinKey } from "@/components/generator/templates/registry";
+import { PERSONALITIES, type PersonalityKey } from "@/lib/generator/personalities";
+import { deriveDesign, sectionKindsOf } from "@/lib/generator/design-director";
+import { matchIndustry } from "@/lib/catalog/industries";
 import type { GeneratedSite, UploadedImage } from "@/lib/generator/site-schema";
 
 const ALLOWED: Record<string, UploadedImage["mediaType"]> = {
@@ -44,7 +46,18 @@ export default function GeneratePreviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [site, setSite] = useState<GeneratedSite | null>(null);
   const [ms, setMs] = useState<number | null>(null);
-  const [skin, setSkin] = useState<SkinKey | null>(null);
+  const [personality, setPersonality] = useState<PersonalityKey | null>(null);
+  const [shuffleN, setShuffleN] = useState(0);
+
+  const design = useMemo(() => {
+    if (!site) return undefined;
+    return deriveDesign({
+      slug: `${site.slug}~${shuffleN}`,
+      industryId: site.design?.industry.id ?? matchIndustry(`${site.businessName} ${site.tagline ?? ""} ${idea}`).id,
+      personality: personality ?? site.design?.personality,
+      sectionKinds: sectionKindsOf(site),
+    });
+  }, [site, personality, shuffleN, idea]);
 
   // Chat-edit: refine the built site in plain language.
   const [editMsg, setEditMsg] = useState("");
@@ -58,7 +71,6 @@ export default function GeneratePreviewPage() {
       if (saved) {
         const parsed = JSON.parse(saved) as GeneratedSite;
         setSite(parsed);
-        setSkin(resolveSkin(parsed));
       }
     } catch { /* ignore */ }
   }, []);
@@ -81,7 +93,8 @@ export default function GeneratePreviewPage() {
     if (res.ok) {
       setSite(res.site);
       setMs(res.ms);
-      setSkin(resolveSkin(res.site)); // start on the site's default look
+      setPersonality(null); // start on the Director's industry-suited look
+      setShuffleN(0);
       try { localStorage.setItem("start50:lastSite", JSON.stringify(res.site)); } catch { /* ignore */ }
     } else {
       setError(res.error);
@@ -100,8 +113,6 @@ export default function GeneratePreviewPage() {
     if (res.ok) {
       setSite(res.site);
       setMs(res.ms);
-      // keep the current look unless the edit implies a new default
-      setSkin((prev) => prev ?? resolveSkin(res.site));
       setLog((l) => [...l, { text: instruction, ok: true }]);
       setEditMsg("");
       try { localStorage.setItem("start50:lastSite", JSON.stringify(res.site)); } catch { /* ignore */ }
@@ -178,23 +189,31 @@ export default function GeneratePreviewPage() {
         )}
         {site && !loading && (
           <div className="overflow-hidden rounded-xl border bg-white shadow-sm">
-            {/* Skin switcher — same generated content, different look. This is the template library in action. */}
-            <div className="flex flex-wrap items-center gap-2 border-b bg-neutral-50 px-4 py-2">
+            {/* Personality switcher + layout shuffle — same content, different look AND structure. */}
+            <div className="flex flex-wrap items-center gap-1.5 border-b bg-neutral-50 px-4 py-2">
               <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Look</span>
-              {SKINS.map((s) => (
+              {Object.values(PERSONALITIES).map((p) => (
                 <button
-                  key={s.key}
-                  onClick={() => setSkin(s.key)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    skin === s.key ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
+                  key={p.key}
+                  onClick={() => setPersonality(p.key)}
+                  className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                    design?.personality === p.key ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
                   }`}
-                  title={s.blurb}
+                  title={p.blurb}
                 >
-                  {s.name}
+                  {p.name}
                 </button>
               ))}
+              <button
+                onClick={() => setShuffleN((n) => n + 1)}
+                className="ml-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-semibold text-neutral-900 transition hover:brightness-95"
+                title="Shuffle the layout structure"
+              >
+                ↻ Shuffle layout
+              </button>
+              {design && <span className="ml-auto font-mono text-[10px] text-neutral-400">{design.fingerprint.slice(0, 48)}…</span>}
             </div>
-            <SiteRenderer site={site} skin={skin ?? undefined} />
+            <SiteRenderer site={site} design={design} />
           </div>
         )}
       </div>

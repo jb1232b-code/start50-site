@@ -1,14 +1,58 @@
 "use client";
 
-import type { GeneratedSite } from "@/lib/generator/site-schema";
-import { resolveSkin, getSkin, type SkinKey } from "./templates/registry";
+import { useMemo, useState } from "react";
+import type { GeneratedSite, GeneratedPage, DesignSpec } from "@/lib/generator/site-schema";
+import { MMain } from "@/components/generator/templates/shared";
+import { resolveDesign } from "@/lib/generator/design-director";
+import { getPersonality } from "@/lib/generator/personalities";
+import {
+  sectionVariantComponent, navVariantComponent, footerVariantComponent,
+} from "@/components/generator/variants";
+import { personalityVars, toneOf, type VariantCtx } from "@/components/generator/variants/tokens";
 
 /**
- * Renders a GeneratedSite in a chosen template (skin). Each skin is a full,
- * distinct look over the SAME data — see components/generator/templates/.
- * Pass `skin` to force one; otherwise the site's template picks the default.
+ * Renders a GeneratedSite by COMPOSING layout variants under a design personality.
+ *
+ * The structure comes from the site's DesignSpec (chosen by the Design Director):
+ * which nav, footer and per-section-kind variant to use. The visual language comes
+ * from the personality's CSS-variable tokens. Two sites with different specs render
+ * genuinely different layouts over the same data — the thing that ends the sameness.
+ *
+ * Pass an explicit `design` (the builder does, so its look-switcher and layout
+ * shuffle drive the render); otherwise `personality` optionally overrides the
+ * stored one; legacy sites with no DesignSpec get one derived from their slug.
  */
-export function SiteRenderer({ site, skin }: { site: GeneratedSite; skin?: SkinKey }) {
-  const { Component } = getSkin(resolveSkin(site, skin));
-  return <Component site={site} />;
+export function SiteRenderer({ site, design: designProp, personality }: { site: GeneratedSite; design?: DesignSpec; personality?: string }) {
+  const design = useMemo(
+    () => designProp ?? resolveDesign(site, personality ? { personality } : undefined),
+    [site, designProp, personality],
+  );
+  const pers = getPersonality(design.personality);
+
+  const [path, setPath] = useState(site.pages[0]?.path ?? "/");
+  const page: GeneratedPage = site.pages.find((p) => p.path === path) ?? site.pages[0];
+
+  function onNavigate(href: string) {
+    if (!href.startsWith("/")) return;
+    if (site.pages.some((p) => p.path === href)) setPath(href);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const ctx: VariantCtx = { personality: pers, density: design.layout.density, tone: toneOf(pers), onNavigate };
+
+  const Nav = navVariantComponent(design.layout.nav);
+  const Footer = footerVariantComponent(design.layout.footer);
+
+  return (
+    <div style={personalityVars(pers, site.theme)}>
+      <Nav site={site} path={path} ctx={ctx} />
+      <MMain key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+        {page.sections.map((section, i) => {
+          const Variant = sectionVariantComponent(section.kind, design.layout.sectionVariants[section.kind]);
+          return <Variant key={i} section={section} site={site} ctx={ctx} />;
+        })}
+      </MMain>
+      <Footer site={site} ctx={ctx} />
+    </div>
+  );
 }

@@ -6,7 +6,9 @@ import Link from "next/link";
 import { runGenerate, runEdit } from "@/lib/generator/actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
-import { SKINS, resolveSkin, type SkinKey } from "@/components/generator/templates/registry";
+import { PERSONALITIES, type PersonalityKey } from "@/lib/generator/personalities";
+import { deriveDesign, sectionKindsOf } from "@/lib/generator/design-director";
+import { matchIndustry } from "@/lib/catalog/industries";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 import {
   ADDONS,
@@ -47,7 +49,8 @@ export function BuilderApp({
   const [error, setError] = useState<string | null>(null);
 
   const [site, setSite] = useState<GeneratedSite | null>(null);
-  const [skin, setSkin] = useState<SkinKey | null>(null);
+  const [personality, setPersonality] = useState<PersonalityKey | null>(null);
+  const [shuffleN, setShuffleN] = useState(0);
 
   const [editMsg, setEditMsg] = useState("");
   const [editing, setEditing] = useState(false);
@@ -56,15 +59,32 @@ export function BuilderApp({
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
+  /**
+   * The DesignSpec the preview renders — recomputed locally (no AI call) from the
+   * site + chosen personality (null = let the Director pick by industry) + a shuffle
+   * counter. Changing the Look or shuffling just changes these inputs.
+   */
+  const design = useMemo(() => {
+    if (!site) return undefined;
+    return deriveDesign({
+      slug: `${site.slug}~${shuffleN}`,
+      industryId: site.design?.industry.id ?? matchIndustry(`${site.businessName} ${site.tagline ?? ""} ${idea}`).id,
+      personality: personality ?? site.design?.personality,
+      sectionKinds: sectionKindsOf(site),
+    });
+  }, [site, personality, shuffleN, idea]);
+
   // Restore a build in progress (so a refresh keeps the preview + selections).
   useEffect(() => {
     try {
       const saved = localStorage.getItem(BUILD_KEY);
       if (saved) {
-        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; skin?: SkinKey };
+        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number; skin?: string };
         if (b.site) {
           setSite(b.site);
-          setSkin(b.skin ?? resolveSkin(b.site));
+          // Back-compat: older builds stored `skin` (which maps 1:1 to a personality).
+          setPersonality(b.personality ?? (b.skin as PersonalityKey) ?? null);
+          setShuffleN(b.shuffleN ?? 0);
           setSelected(new Set(b.selected ?? []));
           setPhase("ready");
         }
@@ -76,9 +96,9 @@ export function BuilderApp({
   useEffect(() => {
     if (!site) return;
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], skin }));
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN }));
     } catch { /* ignore */ }
-  }, [site, selected, skin]);
+  }, [site, selected, personality, shuffleN]);
 
   function genCount(): number {
     try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
@@ -104,7 +124,8 @@ export function BuilderApp({
     if (res.ok) {
       bumpGenCount();
       setSite(res.site);
-      setSkin(resolveSkin(res.site));
+      setPersonality(null); // let the Director pick a look suited to the industry
+      setShuffleN(0);
       setEditsUsed(0);
       setLog([]);
       setPhase("ready");
@@ -124,13 +145,18 @@ export function BuilderApp({
     const res = await runEdit(site, instruction);
     if (res.ok) {
       setSite(res.site);
-      setSkin((prev) => prev ?? resolveSkin(res.site));
       setEditsUsed((n) => n + 1);
       setLog((l) => [...l, { text: instruction, ok: true }]);
     } else {
       setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
     }
     setEditing(false);
+  }
+
+  /** Re-roll the STRUCTURE (nav/hero/section layouts) while keeping content + look.
+   *  No AI call — bumping the seed makes the Director pick a fresh variant combo. */
+  function onShuffle() {
+    setShuffleN((n) => n + 1);
   }
 
   function toggleAddon(id: string, status: AddonStatus) {
@@ -154,7 +180,8 @@ export function BuilderApp({
   function startOver() {
     try { localStorage.removeItem(BUILD_KEY); } catch { /* ignore */ }
     setSite(null);
-    setSkin(null);
+    setPersonality(null);
+    setShuffleN(0);
     setSelected(new Set());
     setLog([]);
     setEditsUsed(0);
@@ -163,7 +190,7 @@ export function BuilderApp({
 
   function goCheckout() {
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], skin, total }));
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, total }));
     } catch { /* ignore */ }
     router.push("/checkout/website");
   }
@@ -261,24 +288,31 @@ export function BuilderApp({
           </Link>
           <span className="hidden text-sm text-neutral-400 sm:inline">/ Your website</span>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <span className="hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
               Look
             </span>
-            {SKINS.map((s) => (
+            {Object.values(PERSONALITIES).map((p) => (
               <button
-                key={s.key}
-                onClick={() => setSkin(s.key)}
-                title={s.blurb}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  skin === s.key
+                key={p.key}
+                onClick={() => setPersonality(p.key)}
+                title={p.blurb}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                  design?.personality === p.key
                     ? "bg-navy text-white"
                     : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
                 }`}
               >
-                {s.name}
+                {p.name}
               </button>
             ))}
+            <button
+              onClick={onShuffle}
+              title="Shuffle the layout — try a different structure for this look"
+              className="ml-1 inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1 text-xs font-semibold text-navy transition hover:brightness-95"
+            >
+              ↻ Shuffle layout
+            </button>
             <button
               onClick={startOver}
               className="ml-1 rounded-full px-3 py-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
@@ -293,7 +327,7 @@ export function BuilderApp({
        <div className="grid h-full gap-5 lg:grid-cols-[1fr_380px]">
         {/* Live preview */}
         <div className="overflow-hidden rounded-2xl border bg-white shadow-sm lg:h-full lg:overflow-y-auto">
-          {site && <SiteRenderer site={site} skin={skin ?? undefined} />}
+          {site && <SiteRenderer site={site} design={design} />}
         </div>
 
         {/* Side panel — scrolls independently; checkout stays pinned at the bottom */}

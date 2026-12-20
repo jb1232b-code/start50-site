@@ -41,13 +41,13 @@ export const VARIANTS: Variant[] = [
   { id: "hero-split-left", slot: "hero", label: "Image left, text right", compatible: ALL, needsImage: true },
   { id: "hero-centered", slot: "hero", label: "Centered statement", compatible: ["minimal", "editorial", "luxe", "corporate", "cinematic"] },
   { id: "hero-card", slot: "hero", label: "Gradient hero card", compatible: ["vivid", "playful", "minimal"], needsImage: true },
-  { id: "hero-stat", slot: "hero", label: "Headline + stat row", compatible: ["corporate", "studio", "minimal"] },
+  { id: "hero-banner", slot: "hero", label: "Centered banner", compatible: ["corporate", "studio", "minimal"] },
 
   // ── features (4) ──
   { id: "feat-grid", slot: "features", label: "Icon card grid", compatible: ALL },
   { id: "feat-rows", slot: "features", label: "Icon rows", compatible: ALL },
   { id: "feat-steps", slot: "features", label: "Numbered steps", compatible: ALL },
-  { id: "feat-statband", slot: "features", label: "Stat band", compatible: ["corporate", "studio", "vivid", "minimal"] },
+  { id: "feat-band", slot: "features", label: "Highlight band", compatible: ["corporate", "studio", "vivid", "minimal"] },
 
   // ── services (5) ──
   { id: "svc-cards", slot: "services", label: "Image cards", compatible: ALL, needsImage: true },
