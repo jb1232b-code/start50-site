@@ -146,6 +146,42 @@ export const navItemSchema = z.object({
   href: z.string().max(200),
 });
 
+/**
+ * The DESIGN SPEC (council's "WebsiteDesignSpec", layer D output).
+ *
+ * This block separates *structure* and *visual language* from *content*. The
+ * Design Director (lib/generator/design-director.ts) chooses it deterministically
+ * from the site's industry + personality + a slug-derived seed, so two businesses
+ * in the same industry get genuinely different LAYOUTS (not just colours).
+ *
+ * It is OPTIONAL on the schema on purpose: sites generated before this engine
+ * (live customer rows) have no `design`, and `resolveDesign()` derives one for
+ * them at render time. Fields are kept loose (plain strings/ids) so the Director,
+ * not Zod, owns semantic validation and old rows never fail to parse.
+ */
+export const designSpecSchema = z.object({
+  industry: z.object({
+    id: z.string().max(60),
+    category: z.string().max(60),
+  }),
+  /** Visual language key (see lib/generator/personalities.ts). */
+  personality: z.string().max(40),
+  /** STRUCTURE — which composition each slot renders in. */
+  layout: z.object({
+    nav: z.string().max(60),
+    footer: z.string().max(60),
+    /** Chosen variant id per section kind (e.g. { hero: "hero-split-right" }). */
+    sectionVariants: z.record(z.string().max(40), z.string().max(60)).default({}),
+    density: z.enum(["compact", "comfortable", "spacious"]).default("comfortable"),
+  }),
+  /** Structural hash used to avoid two unrelated sites looking alike (§7). */
+  fingerprint: z.string().max(200),
+  /** Slug-derived seed; lets a site be re-rolled or deliberately locked/reused. */
+  seed: z.string().max(80),
+  /** Functional modules in play — mapped to wired/assisted/coming-soon status. */
+  modules: z.array(z.string().max(40)).max(24).default([]),
+});
+
 /** A single page of the generated site. v1 ships one page; the array allows more. */
 export const pageSchema = z.object({
   path: z.string().regex(/^\/[a-z0-9\-\/]*$/).default("/"),
@@ -177,12 +213,17 @@ export const generatedSiteSchema = z.object({
       url: z.string().url(),
     })).max(8).default([]),
   }).default({ socials: [] }),
+  /** Design spec (structure + personality). Optional for back-compat; derived by
+   *  the Design Director when absent. */
+  design: designSpecSchema.optional(),
 });
 
 export type Theme = z.infer<typeof themeSchema>;
 export type SiteSection = z.infer<typeof sectionSchema>;
+export type SectionKind = SiteSection["kind"];
 export type GeneratedPage = z.infer<typeof pageSchema>;
 export type GeneratedSite = z.infer<typeof generatedSiteSchema>;
+export type DesignSpec = z.infer<typeof designSpecSchema>;
 
 /**
  * A screenshot / reference / catalogue image the customer uploads for the
