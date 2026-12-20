@@ -9,6 +9,7 @@ import { BuildingOverlay } from "@/components/generator/building-overlay";
 import { PERSONALITIES, type PersonalityKey } from "@/lib/generator/personalities";
 import { deriveDesign, sectionKindsOf } from "@/lib/generator/design-director";
 import { matchIndustry } from "@/lib/catalog/industries";
+import { classifyEdit } from "@/lib/generator/edit-intent";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 import {
   ADDONS,
@@ -51,6 +52,29 @@ export function BuilderApp({
   const [site, setSite] = useState<GeneratedSite | null>(null);
   const [personality, setPersonality] = useState<PersonalityKey | null>(null);
   const [shuffleN, setShuffleN] = useState(0);
+
+  // Undo/redo: snapshot (site, personality, shuffleN) before each change so any
+  // refinement — content edit, look swap, layout re-roll — can be stepped back.
+  type Snapshot = { site: GeneratedSite | null; personality: PersonalityKey | null; shuffleN: number };
+  const [past, setPast] = useState<Snapshot[]>([]);
+  const [future, setFuture] = useState<Snapshot[]>([]);
+  const snapshot = (): Snapshot => ({ site, personality, shuffleN });
+  function pushUndo() { setPast((p) => [...p, snapshot()]); setFuture([]); }
+  function resetHistory() { setPast([]); setFuture([]); }
+  function undo() {
+    if (!past.length) return;
+    const prev = past[past.length - 1];
+    setFuture((f) => [snapshot(), ...f]);
+    setPast((p) => p.slice(0, -1));
+    setSite(prev.site); setPersonality(prev.personality); setShuffleN(prev.shuffleN);
+  }
+  function redo() {
+    if (!future.length) return;
+    const next = future[0];
+    setPast((p) => [...p, snapshot()]);
+    setFuture((f) => f.slice(1));
+    setSite(next.site); setPersonality(next.personality); setShuffleN(next.shuffleN);
+  }
 
   const [editMsg, setEditMsg] = useState("");
   const [editing, setEditing] = useState(false);
@@ -131,6 +155,7 @@ export function BuilderApp({
       setShuffleN(0);
       setEditsUsed(0);
       setLog([]);
+      resetHistory(); // a fresh build is a new undo baseline
       setPhase("ready");
     } else {
       setError(res.error);
@@ -141,12 +166,37 @@ export function BuilderApp({
   async function onEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!site || !editMsg.trim() || editing) return;
-    if (editsUsed >= MAX_FREE_EDITS) return;
     const instruction = editMsg.trim();
+    const intent = classifyEdit(instruction);
+
+    // Layout re-roll and look swap are handled locally by the Director — no AI call,
+    // no content regen, and they don't consume a free content edit.
+    if (intent.kind === "layout") {
+      pushUndo();
+      setShuffleN((n) => n + 1);
+      setEditMsg("");
+      setLog((l) => [...l, { text: `↻ ${instruction}`, ok: true }]);
+      return;
+    }
+    if (intent.kind === "look") {
+      pushUndo();
+      setPersonality(intent.personality);
+      setEditMsg("");
+      setLog((l) => [...l, { text: `look → ${PERSONALITIES[intent.personality].name}`, ok: true }]);
+      return;
+    }
+
+    // Content / colour / image change → the structure-preserving LLM edit.
+    if (editsUsed >= MAX_FREE_EDITS) {
+      setEditMsg("");
+      setLog((l) => [...l, { text: "Publish to unlock more content edits", ok: false }]);
+      return;
+    }
     setEditing(true);
     setEditMsg("");
     const res = await runEdit(site, instruction);
     if (res.ok) {
+      pushUndo();
       setSite(res.site);
       setEditsUsed((n) => n + 1);
       setLog((l) => [...l, { text: instruction, ok: true }]);
@@ -159,6 +209,7 @@ export function BuilderApp({
   /** Re-roll the STRUCTURE (nav/hero/section layouts) while keeping content + look.
    *  No AI call — bumping the seed makes the Director pick a fresh variant combo. */
   function onShuffle() {
+    pushUndo();
     setShuffleN((n) => n + 1);
   }
 
@@ -188,6 +239,7 @@ export function BuilderApp({
     setSelected(new Set());
     setLog([]);
     setEditsUsed(0);
+    resetHistory();
     setPhase("intake");
   }
 
@@ -298,7 +350,7 @@ export function BuilderApp({
             {Object.values(PERSONALITIES).map((p) => (
               <button
                 key={p.key}
-                onClick={() => setPersonality(p.key)}
+                onClick={() => { pushUndo(); setPersonality(p.key); }}
                 title={p.blurb}
                 className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                   design?.personality === p.key
@@ -315,6 +367,22 @@ export function BuilderApp({
               className="ml-1 inline-flex items-center gap-1 rounded-full bg-gold px-3 py-1 text-xs font-semibold text-navy transition hover:brightness-95"
             >
               ↻ Shuffle layout
+            </button>
+            <button
+              onClick={undo}
+              disabled={!past.length}
+              title="Undo"
+              className="ml-1 rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
+            >
+              ↶
+            </button>
+            <button
+              onClick={redo}
+              disabled={!future.length}
+              title="Redo"
+              className="rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
+            >
+              ↷
             </button>
             <button
               onClick={startOver}
@@ -340,21 +408,19 @@ export function BuilderApp({
           <section className="rounded-2xl border bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-navy">Refine by chat</h2>
-              <span className="text-xs text-neutral-500">{editsLeft} free edits left</span>
+              <span className="text-xs text-neutral-500" title="Layout re-rolls and look swaps are always free; content edits use the counter">{editsLeft} content edits left · looks free</span>
             </div>
             <form onSubmit={onEdit} className="mt-3 flex gap-2">
               <input
                 value={editMsg}
                 onChange={(e) => setEditMsg(e.target.value)}
-                disabled={editing || editsLeft === 0}
-                placeholder={
-                  editsLeft === 0 ? "Unlock more editing after you publish" : 'e.g. "add a menu page", "make it warmer"'
-                }
+                disabled={editing}
+                placeholder='e.g. "different layout", "make it minimal", "add a menu page"'
                 className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm disabled:bg-neutral-50 disabled:opacity-70"
               />
               <button
                 type="submit"
-                disabled={editing || editsLeft === 0 || !editMsg.trim()}
+                disabled={editing || !editMsg.trim()}
                 className="rounded-lg bg-violet px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
               >
                 {editing ? "…" : "Send"}
