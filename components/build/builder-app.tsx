@@ -66,8 +66,11 @@ export function BuilderApp({
    */
   const design = useMemo(() => {
     if (!site) return undefined;
+    // Default view uses the server-attached design verbatim, so the builder preview
+    // matches the published site exactly. Overriding the Look or shuffling re-derives.
+    if (site.design && personality === null && shuffleN === 0) return site.design;
     return deriveDesign({
-      slug: `${site.slug}~${shuffleN}`,
+      slug: shuffleN ? `${site.slug}~${shuffleN}` : site.slug,
       industryId: site.design?.industry.id ?? matchIndustry(`${site.businessName} ${site.tagline ?? ""} ${idea}`).id,
       personality: personality ?? site.design?.personality,
       sectionKinds: sectionKindsOf(site),
@@ -117,10 +120,10 @@ export function BuilderApp({
     }
     setError(null);
     setPhase("building");
-    const composed = seedIndustry && !idea.toLowerCase().includes(seedIndustry.toLowerCase())
-      ? `${idea} (industry: ${seedIndustry})`
-      : idea;
-    const res = await runGenerate({ idea: composed, colour: colour.trim() || undefined });
+    // A template card seeds an explicit industry; otherwise the server infers it from
+    // the idea. Either way the blueprint drives content + the Director's structure.
+    const industryId = seedIndustry ? matchIndustry(seedIndustry).id : undefined;
+    const res = await runGenerate({ idea, industryId, colour: colour.trim() || undefined });
     if (res.ok) {
       bumpGenCount();
       setSite(res.site);

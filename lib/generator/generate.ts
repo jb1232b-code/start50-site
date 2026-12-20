@@ -3,6 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { parseGeneratedSite, type GeneratedSite, type UploadedImage } from "./site-schema";
 import { hydrateImages } from "./images";
+import { deriveDesign, sectionKindsOf } from "./design-director";
+import { industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
 
 /**
  * The generator: turns a customer's idea + answers into a validated multi-page
@@ -23,6 +25,20 @@ export interface GenerateInput {
   services?: string;
   /** Screenshots, references, or a photographed/scanned catalogue to read services from. */
   images?: UploadedImage[];
+  /** Resolved industry blueprint id (from a template card or inferred). Drives content + design. */
+  industryId?: string;
+}
+
+/** Content guidance from the matched industry blueprint (shapes copy, not layout). */
+function blueprintGuidance(bp: IndustryBlueprint): string {
+  return [
+    `This business best matches the "${bp.id}" industry (${bp.description}). Use it to shape the CONTENT — not the layout, which is chosen separately:`,
+    `- Suggested pages: ${bp.recommendedPages.join(", ")} (always include a contact page).`,
+    `- Build the Home page around these section kinds: ${bp.requiredSections.join(", ")}; also consider: ${bp.optionalSections.join(", ")}.`,
+    `- Call the core offering the "${bp.terminology.offering}", and prefer calls-to-action like: ${bp.recommendedCTAs.join(", ")}.`,
+    `- Where relevant, cover: ${bp.businessInfoNeeded.join(", ")}.`,
+    `- Strong, specific image-query subjects for this trade: ${bp.imageSubjects.join(", ")}.`,
+  ].join("\n");
 }
 
 const SYSTEM = `You are Start50's website generator. You turn a small business's idea into the CONTENT for a COMPLETE, multi-page marketing website that our renderer paints into a premium, animated template. You never write code — you produce one JSON object.
@@ -173,6 +189,13 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
 
   const client = new Anthropic({ apiKey });
 
+  // Resolve the industry blueprint: an explicit id (from a template card) wins,
+  // else infer from the idea + business name. It drives CONTENT here; the Director
+  // (below) owns STRUCTURE, seeded from the same industry.
+  const blueprint = input.industryId
+    ? industryById(input.industryId)
+    : matchIndustry(`${input.idea} ${input.businessName ?? ""}`);
+
   const userPrompt = [
     `Business idea: ${input.idea}`,
     input.businessName ? `Business name: ${input.businessName}` : "",
@@ -181,6 +204,8 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     input.template ? `Template: ${input.template}` : "",
     input.services ? `The customer's own services / catalogue (use these real details):\n${input.services}` : "",
     input.images?.length ? `The customer uploaded ${input.images.length} reference image(s) (e.g. a menu, catalogue, or screenshot). Read them and extract the real services, items, and prices.` : "",
+    "",
+    blueprintGuidance(blueprint),
     "",
     "Generate the complete multi-page site JSON now.",
   ].filter(Boolean).join("\n");
@@ -195,7 +220,17 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  return buildFrom(client, content);
+  const site = await buildFrom(client, content);
+  // Attach the Director's design (structure + personality), grounded in the resolved
+  // industry and the sections the content actually produced. Persisted on the site so
+  // the published page and any re-render stay consistent with the builder preview.
+  site.design = deriveDesign({
+    slug: site.slug,
+    industryId: blueprint.id,
+    sectionKinds: sectionKindsOf(site),
+    hasImages: true,
+  });
+  return site;
 }
 
 /**
@@ -229,5 +264,18 @@ export async function editSite(
     },
   ];
 
-  return buildFrom(client, content);
+  const edited = await buildFrom(client, content);
+  // Keep structure + look stable across a content edit: re-derive from the current
+  // design's locked seed + industry + personality, accommodating any section the edit
+  // added or removed. (Stage 4 makes structural/look edits intent-aware.)
+  if (current.design) {
+    edited.design = deriveDesign({
+      slug: current.slug,
+      industryId: current.design.industry.id,
+      personality: current.design.personality,
+      sectionKinds: sectionKindsOf(edited),
+      lockSeed: current.design.seed,
+    });
+  }
+  return edited;
 }

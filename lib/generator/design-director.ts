@@ -95,11 +95,16 @@ export function fingerprintOf(spec: Pick<DesignSpec, "personality" | "layout">):
   ].join("|");
 }
 
-/** Choose a personality: honour a valid override, else seed-pick from the blueprint. */
+/**
+ * Choose a personality: honour a valid override, else seed-pick from the blueprint.
+ * The rng step is ALWAYS consumed (even when overriding) so the subsequent nav/
+ * footer/section sequence is identical whether or not a personality is forced —
+ * i.e. re-deriving with the chosen personality reproduces the no-override design.
+ */
 function choosePersonality(rng: () => number, bp: IndustryBlueprint, override?: string): PersonalityKey {
-  if (override && isPersonalityKey(override)) return override;
   const options = bp.suitablePersonalities.length ? bp.suitablePersonalities : (["editorial"] as PersonalityKey[]);
-  return pick(rng, options);
+  const picked = pick(rng, options);
+  return override && isPersonalityKey(override) ? override : picked;
 }
 
 /** One pass of the selection, from a concrete numeric seed. */
