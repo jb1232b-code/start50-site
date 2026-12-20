@@ -52,28 +52,30 @@ export function BuilderApp({
   const [site, setSite] = useState<GeneratedSite | null>(null);
   const [personality, setPersonality] = useState<PersonalityKey | null>(null);
   const [shuffleN, setShuffleN] = useState(0);
+  const [archetype, setArchetype] = useState<string | null>(null); // null = Director picks
 
-  // Undo/redo: snapshot (site, personality, shuffleN) before each change so any
-  // refinement — content edit, look swap, layout re-roll — can be stepped back.
-  type Snapshot = { site: GeneratedSite | null; personality: PersonalityKey | null; shuffleN: number };
+  // Undo/redo: snapshot the design-relevant state before each change so any
+  // refinement — content edit, look swap, layout re-roll, archetype — steps back.
+  type Snapshot = { site: GeneratedSite | null; personality: PersonalityKey | null; shuffleN: number; archetype: string | null };
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
-  const snapshot = (): Snapshot => ({ site, personality, shuffleN });
+  const snapshot = (): Snapshot => ({ site, personality, shuffleN, archetype });
   function pushUndo() { setPast((p) => [...p, snapshot()]); setFuture([]); }
   function resetHistory() { setPast([]); setFuture([]); }
+  function applySnap(s: Snapshot) { setSite(s.site); setPersonality(s.personality); setShuffleN(s.shuffleN); setArchetype(s.archetype); }
   function undo() {
     if (!past.length) return;
     const prev = past[past.length - 1];
     setFuture((f) => [snapshot(), ...f]);
     setPast((p) => p.slice(0, -1));
-    setSite(prev.site); setPersonality(prev.personality); setShuffleN(prev.shuffleN);
+    applySnap(prev);
   }
   function redo() {
     if (!future.length) return;
     const next = future[0];
     setPast((p) => [...p, snapshot()]);
     setFuture((f) => f.slice(1));
-    setSite(next.site); setPersonality(next.personality); setShuffleN(next.shuffleN);
+    applySnap(next);
   }
 
   const [editMsg, setEditMsg] = useState("");
@@ -92,26 +94,28 @@ export function BuilderApp({
     if (!site) return undefined;
     // Default view uses the server-attached design verbatim, so the builder preview
     // matches the published site exactly. Overriding the Look or shuffling re-derives.
-    if (site.design && personality === null && shuffleN === 0) return site.design;
+    if (site.design && personality === null && shuffleN === 0 && archetype === null) return site.design;
     return deriveDesign({
       slug: shuffleN ? `${site.slug}~${shuffleN}` : site.slug,
       industryId: site.design?.industry.id ?? matchIndustry(`${site.businessName} ${site.tagline ?? ""} ${idea}`).id,
       personality: personality ?? site.design?.personality,
+      archetype: archetype ?? undefined,
       sectionKinds: sectionKindsOf(site),
     });
-  }, [site, personality, shuffleN, idea]);
+  }, [site, personality, shuffleN, archetype, idea]);
 
   // Restore a build in progress (so a refresh keeps the preview + selections).
   useEffect(() => {
     try {
       const saved = localStorage.getItem(BUILD_KEY);
       if (saved) {
-        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number; skin?: string };
+        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number; archetype?: string; skin?: string };
         if (b.site) {
           setSite(b.site);
           // Back-compat: older builds stored `skin` (which maps 1:1 to a personality).
           setPersonality(b.personality ?? (b.skin as PersonalityKey) ?? null);
           setShuffleN(b.shuffleN ?? 0);
+          setArchetype(b.archetype ?? null);
           setSelected(new Set(b.selected ?? []));
           setPhase("ready");
         }
@@ -123,9 +127,9 @@ export function BuilderApp({
   useEffect(() => {
     if (!site) return;
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN }));
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, archetype }));
     } catch { /* ignore */ }
-  }, [site, selected, personality, shuffleN]);
+  }, [site, selected, personality, shuffleN, archetype]);
 
   function genCount(): number {
     try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
@@ -153,6 +157,7 @@ export function BuilderApp({
       setSite(res.site);
       setPersonality(null); // let the Director pick a look suited to the industry
       setShuffleN(0);
+      setArchetype(null);
       setEditsUsed(0);
       setLog([]);
       resetHistory(); // a fresh build is a new undo baseline
@@ -236,6 +241,7 @@ export function BuilderApp({
     setSite(null);
     setPersonality(null);
     setShuffleN(0);
+    setArchetype(null);
     setSelected(new Set());
     setLog([]);
     setEditsUsed(0);
@@ -245,7 +251,7 @@ export function BuilderApp({
 
   function goCheckout() {
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, total }));
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, archetype, total }));
     } catch { /* ignore */ }
     router.push("/checkout/website");
   }
@@ -359,6 +365,23 @@ export function BuilderApp({
                 }`}
               >
                 {p.name}
+              </button>
+            ))}
+            <span className="ml-2 hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
+              Layout
+            </span>
+            {(["classic", "magazine"] as const).map((a) => (
+              <button
+                key={a}
+                onClick={() => { pushUndo(); setArchetype(a); }}
+                title={a === "magazine" ? "Editorial magazine layout (asymmetric)" : "Classic stacked layout"}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                  (design?.layout.archetype ?? "classic") === a
+                    ? "bg-navy text-white"
+                    : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
+                }`}
+              >
+                {a}
               </button>
             ))}
             <button

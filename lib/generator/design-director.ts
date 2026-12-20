@@ -64,6 +64,8 @@ export interface DeriveDesignInput {
   industryId?: string;
   /** Force a personality (customer/LLM choice). Otherwise the Director picks one. */
   personality?: string;
+  /** Force a page archetype (classic/magazine). Otherwise the Director picks one. */
+  archetype?: string;
   /** Section kinds actually present in the site. If omitted, derived from the blueprint. */
   sectionKinds?: SectionKind[];
   /** Whether the site has usable imagery (affects image-hungry variant choice). */
@@ -88,6 +90,7 @@ export function fingerprintOf(spec: Pick<DesignSpec, "personality" | "layout">):
     .join(",");
   return [
     `p=${spec.personality}`,
+    `a=${spec.layout.archetype}`,
     `n=${spec.layout.nav}`,
     `f=${spec.layout.footer}`,
     `d=${spec.layout.density}`,
@@ -107,15 +110,40 @@ function choosePersonality(rng: () => number, bp: IndustryBlueprint, override?: 
   return override && isPersonalityKey(override) ? override : picked;
 }
 
+/**
+ * Which whole-page architectures suit a personality. "magazine" (asymmetric
+ * editorial) fits type-led, refined looks; the rest stay "classic" for now — more
+ * archetypes (immersive, side-rail, gallery) land next. Picks seeded; an override
+ * still consumes the rng step so the rest of the selection is reproducible.
+ */
+const KNOWN_ARCHETYPES = ["classic", "magazine"] as const;
+const ARCHETYPES_BY_PERSONALITY: Record<PersonalityKey, string[]> = {
+  editorial: ["magazine", "classic"],
+  luxe: ["magazine", "classic"],
+  minimal: ["magazine", "classic"],
+  corporate: ["classic", "magazine"],
+  studio: ["classic"],
+  cinematic: ["classic"],
+  vivid: ["classic"],
+  playful: ["classic"],
+};
+function chooseArchetype(rng: () => number, personality: PersonalityKey, override?: string): string {
+  const options = ARCHETYPES_BY_PERSONALITY[personality] ?? ["classic"];
+  const picked = pick(rng, options);
+  return override && (KNOWN_ARCHETYPES as readonly string[]).includes(override) ? override : picked;
+}
+
 /** One pass of the selection, from a concrete numeric seed. */
 function selectOnce(
   seedNum: number,
   bp: IndustryBlueprint,
   personalityOverride: string | undefined,
   kinds: SectionKind[],
+  archetypeOverride?: string,
 ): { personality: PersonalityKey; layout: DesignSpec["layout"] } {
   const rng = mulberry32(seedNum);
   const personality = choosePersonality(rng, bp, personalityOverride);
+  const archetype = chooseArchetype(rng, personality, archetypeOverride);
   const density: Density = getPersonality(personality).density;
 
   const chooseSlot = (slot: LayoutSlot): string => {
@@ -131,7 +159,7 @@ function selectOnce(
     if (kinds.includes(kind)) sectionVariants[kind] = chooseSlot(kind);
   }
 
-  return { personality, layout: { nav, footer, sectionVariants, density } };
+  return { personality, layout: { archetype, nav, footer, sectionVariants, density } };
 }
 
 /**
@@ -150,7 +178,7 @@ export function deriveDesign(input: DeriveDesignInput): DesignSpec {
   const MAX_TRIES = 16;
 
   let chosenSeedStr = baseSeedStr;
-  let result = selectOnce(hashString(baseSeedStr), bp, input.personality, kinds);
+  let result = selectOnce(hashString(baseSeedStr), bp, input.personality, kinds, input.archetype);
   let fp = fingerprintOf({ personality: result.personality, layout: result.layout });
 
   if (!input.lockSeed) {
@@ -158,7 +186,7 @@ export function deriveDesign(input: DeriveDesignInput): DesignSpec {
     while (recent.has(fp) && tries < MAX_TRIES) {
       tries++;
       chosenSeedStr = `${baseSeedStr}#${tries}`;
-      result = selectOnce(hashString(chosenSeedStr), bp, input.personality, kinds);
+      result = selectOnce(hashString(chosenSeedStr), bp, input.personality, kinds, input.archetype);
       fp = fingerprintOf({ personality: result.personality, layout: result.layout });
     }
   }

@@ -10,6 +10,7 @@ import {
 } from "@/components/generator/variants";
 import { personalityVars, toneOf, type VariantCtx } from "@/components/generator/variants/tokens";
 import { resolveHeroBg } from "@/lib/generator/image-router";
+import { MagazineLayout } from "@/components/generator/archetypes/magazine";
 
 /**
  * Renders a GeneratedSite by COMPOSING layout variants under a design personality.
@@ -40,6 +41,16 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
   }
 
   const ctx: VariantCtx = { personality: pers, density: design.layout.density, tone: toneOf(pers), onNavigate };
+
+  // Whole-page architecture. "magazine" is a fundamentally different layout that
+  // owns its own nav + composition + footer; "classic" is the stacked-variant render.
+  if ((design.layout.archetype ?? "classic") === "magazine") {
+    return (
+      <div style={personalityVars(pers, site.theme)}>
+        <MagazineLayout site={site} page={page} ctx={ctx} />
+      </div>
+    );
+  }
 
   const Nav = navVariantComponent(design.layout.nav);
   const Footer = footerVariantComponent(design.layout.footer);

@@ -168,6 +168,11 @@ export const designSpecSchema = z.object({
   personality: z.string().max(40),
   /** STRUCTURE — which composition each slot renders in. */
   layout: z.object({
+    /** Whole-page architecture: a fundamentally different layout language, not a
+     *  recolour. "classic" = top nav + stacked sections; "magazine" = asymmetric
+     *  editorial (offset grids, overlapping images, pull-quotes, big display type).
+     *  The nav/footer/sectionVariants below apply to the classic archetype. */
+    archetype: z.string().max(40).default("classic"),
     nav: z.string().max(60),
     footer: z.string().max(60),
     /** Chosen variant id per section kind (e.g. { hero: "hero-split-right" }). */
