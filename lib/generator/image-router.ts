@@ -94,7 +94,14 @@ export function brandPrompt(role: AssetRole, personality: PersonalityKey): strin
  * the renderer safely falls back to the CSS gradient wash.
  */
 export const HERO_BG_LIBRARY: Partial<Record<PersonalityKey, string>> = {
-  // Populated as assets are generated + committed, e.g. editorial: "/brand/bg/editorial.jpg".
+  editorial: "/brand/bg/editorial.webp",
+  studio: "/brand/bg/studio.webp",
+  luxe: "/brand/bg/luxe.webp",
+  vivid: "/brand/bg/vivid.webp",
+  minimal: "/brand/bg/minimal.webp",
+  corporate: "/brand/bg/corporate.webp",
+  cinematic: "/brand/bg/cinematic.webp",
+  playful: "/brand/bg/playful.webp",
 };
 
 export function resolveHeroBg(personality: PersonalityKey): string | undefined {

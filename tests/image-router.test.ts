@@ -42,9 +42,11 @@ describe("image-router", () => {
     }
   });
 
-  it("has a build plan covering all personalities and no library assets yet", () => {
+  it("has a build plan and a hero-background asset for every personality", () => {
     expect(BRAND_ASSET_PLAN).toHaveLength(PERSONALITY_KEYS.length);
-    // Library starts empty → renderer falls back to the CSS wash until assets land.
-    for (const p of PERSONALITY_KEYS) expect(resolveHeroBg(p)).toBeUndefined();
+    // Library is generated + committed: every personality resolves to a webp asset.
+    for (const p of PERSONALITY_KEYS) {
+      expect(resolveHeroBg(p)).toMatch(/^\/brand\/bg\/.+\.webp$/);
+    }
   });
 });

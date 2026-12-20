@@ -9,6 +9,7 @@ import {
   sectionVariantComponent, navVariantComponent, footerVariantComponent,
 } from "@/components/generator/variants";
 import { personalityVars, toneOf, type VariantCtx } from "@/components/generator/variants/tokens";
+import { resolveHeroBg } from "@/lib/generator/image-router";
 
 /**
  * Renders a GeneratedSite by COMPOSING layout variants under a design personality.
@@ -43,16 +44,37 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
   const Nav = navVariantComponent(design.layout.nav);
   const Footer = footerVariantComponent(design.layout.footer);
 
+  // Branded backdrop (image-router library): a generated abstract field behind the
+  // top of the page. It shows through transparent heroes (centered/split) and sits
+  // under opaque ones. Opacity is tuned per surface so it never hurts text contrast
+  // — faint for bright/saturated fields, stronger for dark looks whose glow is the point.
+  const heroBg = resolveHeroBg(pers.key);
+  const bgOpacity = pers.imagery === "bright" ? 0.32 : pers.surface === "dark" ? 0.9 : 0.5;
+
   return (
-    <div style={personalityVars(pers, site.theme)}>
-      <Nav site={site} path={path} ctx={ctx} />
-      <MMain key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
-        {page.sections.map((section, i) => {
-          const Variant = sectionVariantComponent(section.kind, design.layout.sectionVariants[section.kind]);
-          return <Variant key={i} section={section} site={site} ctx={ctx} />;
-        })}
-      </MMain>
-      <Footer site={site} ctx={ctx} />
+    <div className="relative" style={personalityVars(pers, site.theme)}>
+      {heroBg && (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-screen bg-cover bg-top bg-no-repeat"
+          style={{
+            backgroundImage: `url(${heroBg})`,
+            opacity: bgOpacity,
+            WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 45%, transparent 85%)",
+            maskImage: "linear-gradient(to bottom, #000 0%, #000 45%, transparent 85%)",
+          }}
+        />
+      )}
+      <div className="relative z-10">
+        <Nav site={site} path={path} ctx={ctx} />
+        <MMain key={path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+          {page.sections.map((section, i) => {
+            const Variant = sectionVariantComponent(section.kind, design.layout.sectionVariants[section.kind]);
+            return <Variant key={i} section={section} site={site} ctx={ctx} />;
+          })}
+        </MMain>
+        <Footer site={site} ctx={ctx} />
+      </div>
     </div>
   );
 }
