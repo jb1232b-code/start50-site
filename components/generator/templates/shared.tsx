@@ -68,7 +68,14 @@ export function themeVars(theme: Theme, over?: { bg?: string; text?: string }): 
   };
 }
 
-export const heading: CSSProperties = { fontFamily: "var(--s50-heading)", letterSpacing: "-0.02em" };
+// Weight + tracking come from the personality (tokens.ts → --s50-heading-*), so a
+// serif display renders lighter/airier and a grotesk tighter/heavier — the inline
+// fontWeight intentionally overrides any hardcoded font-bold className on headings.
+export const heading: CSSProperties = {
+  fontFamily: "var(--s50-heading)",
+  fontWeight: "var(--s50-heading-weight, 700)" as unknown as CSSProperties["fontWeight"],
+  letterSpacing: "var(--s50-heading-tracking, -0.02em)",
+};
 export const GRADIENT = "linear-gradient(135deg, var(--s50-primary), var(--s50-accent))";
 
 export function photoStyle(url?: string): CSSProperties {

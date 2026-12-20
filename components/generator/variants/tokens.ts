@@ -30,18 +30,41 @@ export function toneOf(p: Personality): "light" | "dark" {
 }
 
 /**
+ * A subtle, top-anchored brand wash behind the whole page so sites don't sit on
+ * flat white/black. Intensity scales with the personality's bgWash (minimal ≈
+ * none, cinematic ≈ rich); dark surfaces get a stronger glow. Returns the gradient
+ * layers only (the base colour is composited under them by personalityVars).
+ */
+export function pageWash(p: Personality): string {
+  const w = p.bgWash ?? 0;
+  if (w <= 0.02) return "";
+  const dark = p.surface === "dark";
+  const k1 = Math.round(w * (dark ? 24 : 13));
+  const k2 = Math.round(w * (dark ? 17 : 9));
+  return [
+    `radial-gradient(130% 55% at 50% -12%, color-mix(in srgb, var(--s50-primary) ${k1}%, transparent), transparent 58%)`,
+    `radial-gradient(85% 45% at 88% -5%, color-mix(in srgb, var(--s50-accent) ${k2}%, transparent), transparent 52%)`,
+  ].join(", ");
+}
+
+/**
  * Root CSS variables for a personality applied over the content theme. Builds on
- * the existing themeVars() and layers the personality's font, radius and surface.
+ * the existing themeVars() and layers the personality's font, radius, surface,
+ * heading weight/tracking and a brand background wash.
  */
 export function personalityVars(p: Personality, theme: Theme): CSSProperties {
   const over = p.surface === "dark" || p.surface === "warm"
     ? { bg: p.baseBg, text: p.baseText }
     : undefined;
+  const wash = pageWash(p);
   return {
     ...themeVars(theme, over),
     ["--s50-heading" as string]: p.headingFont || HEADING_FONT[theme.font],
+    ["--s50-heading-weight" as string]: String(p.headingWeight),
+    ["--s50-heading-tracking" as string]: p.headingTracking,
     ["--s50-radius" as string]: `${p.radius}px` || RADIUS[theme.radius],
     fontFamily: p.bodyFont,
+    background: wash ? `${wash}, var(--s50-bg)` : "var(--s50-bg)",
   };
 }
 
