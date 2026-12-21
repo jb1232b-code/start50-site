@@ -111,21 +111,29 @@ function choosePersonality(rng: () => number, bp: IndustryBlueprint, override?: 
 }
 
 /**
- * Which whole-page architectures suit a personality. "magazine" (asymmetric
- * editorial) fits type-led, refined looks; the rest stay "classic" for now — more
- * archetypes (immersive, side-rail, gallery) land next. Picks seeded; an override
- * still consumes the rng step so the rest of the selection is reproducible.
+ * Which whole-page architectures suit each personality — the layer that makes the
+ * moods structurally different by DEFAULT, not just recoloured. Each personality is
+ * bound to the one or two whole-page languages that fit it, so a studio site comes
+ * out side-rail, a cinematic one full-bleed immersive, a vivid one a gallery bento,
+ * an editorial one a magazine — without anyone touching the layout switcher.
+ *   - magazine  : asymmetric editorial (masthead, 12-col, index lists, pull-quote)
+ *   - immersive : full-bleed photography + floating overlay menu + horizontal rail
+ *   - siderail  : fixed vertical nav rail, content scrolls in a reading column
+ *   - gallery   : bento mosaic of floating rounded image/text tiles
+ *   - classic   : the stacked-variant composition (the safe, universal fallback)
+ * Picks are seeded; an override still consumes the rng step so the rest of the
+ * selection is reproducible.
  */
-const KNOWN_ARCHETYPES = ["classic", "magazine"] as const;
+const KNOWN_ARCHETYPES = ["classic", "magazine", "immersive", "siderail", "gallery"] as const;
 const ARCHETYPES_BY_PERSONALITY: Record<PersonalityKey, string[]> = {
   editorial: ["magazine", "classic"],
-  luxe: ["magazine", "classic"],
-  minimal: ["magazine", "classic"],
-  corporate: ["classic", "magazine"],
-  studio: ["classic"],
-  cinematic: ["classic"],
-  vivid: ["classic"],
-  playful: ["classic"],
+  luxe: ["magazine", "siderail"],
+  minimal: ["siderail", "classic"],
+  corporate: ["classic", "siderail"],
+  studio: ["immersive", "siderail"],
+  cinematic: ["immersive", "classic"],
+  vivid: ["gallery", "immersive"],
+  playful: ["gallery", "classic"],
 };
 function chooseArchetype(rng: () => number, personality: PersonalityKey, override?: string): string {
   const options = ARCHETYPES_BY_PERSONALITY[personality] ?? ["classic"];

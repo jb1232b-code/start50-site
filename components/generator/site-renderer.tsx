@@ -11,6 +11,9 @@ import {
 import { personalityVars, toneOf, type VariantCtx } from "@/components/generator/variants/tokens";
 import { resolveHeroBg } from "@/lib/generator/image-router";
 import { MagazineLayout } from "@/components/generator/archetypes/magazine";
+import { Immersive } from "@/components/generator/archetypes/immersive";
+import { SideRail } from "@/components/generator/archetypes/siderail";
+import { GalleryFirst } from "@/components/generator/archetypes/gallery";
 
 /**
  * Renders a GeneratedSite by COMPOSING layout variants under a design personality.
@@ -42,14 +45,24 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
 
   const ctx: VariantCtx = { personality: pers, density: design.layout.density, tone: toneOf(pers), onNavigate };
 
-  // Whole-page architecture. "magazine" is a fundamentally different layout that
-  // owns its own nav + composition + footer; "classic" is the stacked-variant render.
-  if ((design.layout.archetype ?? "classic") === "magazine") {
-    return (
-      <div style={personalityVars(pers, site.theme)}>
-        <MagazineLayout site={site} page={page} ctx={ctx} />
-      </div>
-    );
+  // Whole-page architecture. Each named archetype owns its own nav + composition +
+  // footer — a fundamentally different page language, not a recolour. "classic" is
+  // the stacked variant-composition render below.
+  const archetype = design.layout.archetype ?? "classic";
+  if (archetype !== "classic") {
+    const Archetype =
+      archetype === "magazine" ? MagazineLayout
+      : archetype === "immersive" ? Immersive
+      : archetype === "siderail" ? SideRail
+      : archetype === "gallery" ? GalleryFirst
+      : null;
+    if (Archetype) {
+      return (
+        <div style={personalityVars(pers, site.theme)}>
+          <Archetype site={site} page={page} ctx={ctx} />
+        </div>
+      );
+    }
   }
 
   const Nav = navVariantComponent(design.layout.nav);

@@ -370,18 +370,24 @@ export function BuilderApp({
             <span className="ml-2 hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
               Layout
             </span>
-            {(["classic", "magazine"] as const).map((a) => (
+            {([
+              ["classic", "Classic", "Classic stacked layout"],
+              ["magazine", "Magazine", "Editorial magazine layout (asymmetric masthead, index lists)"],
+              ["immersive", "Immersive", "Full-bleed photography with a floating overlay menu"],
+              ["siderail", "Side rail", "Fixed vertical menu on the side, content scrolls"],
+              ["gallery", "Gallery", "Bento mosaic of floating image tiles"],
+            ] as const).map(([a, label, tip]) => (
               <button
                 key={a}
                 onClick={() => { pushUndo(); setArchetype(a); }}
-                title={a === "magazine" ? "Editorial magazine layout (asymmetric)" : "Classic stacked layout"}
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition ${
+                title={tip}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
                   (design?.layout.archetype ?? "classic") === a
                     ? "bg-navy text-white"
                     : "bg-white text-neutral-600 ring-1 ring-neutral-300 hover:bg-neutral-100"
                 }`}
               >
-                {a}
+                {label}
               </button>
             ))}
             <button
