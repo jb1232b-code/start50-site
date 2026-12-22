@@ -18,7 +18,10 @@ import {
   type AddonStatus,
 } from "@/lib/content/website-addons";
 
-/** Cost protection (council): cap free AI usage for non-paying visitors. */
+/** Cost protection (council): cap free AI usage for non-paying visitors.
+ *  TEMPORARILY OFF for testing (KM, 23 Dec 2026) — flip to `true` to restore
+ *  the free-preview gate (3 previews/device, 5 content edits/build) at go-live. */
+const FREE_PREVIEW_LIMITS = false;
 const MAX_FREE_GENERATIONS = 3;
 const MAX_FREE_EDITS = 5;
 const BASE_PRICE = 50; // Instant Launch
@@ -182,7 +185,7 @@ export function BuilderApp({
 
   async function onGenerate() {
     if (!idea.trim() || phase === "building") return;
-    if (genCount() >= MAX_FREE_GENERATIONS) {
+    if (FREE_PREVIEW_LIMITS && genCount() >= MAX_FREE_GENERATIONS) {
       setError(
         "You've used your free website previews on this device. Publish your site to keep building, or come back later.",
       );
@@ -256,7 +259,7 @@ export function BuilderApp({
     }
 
     // Content / colour / image change → the structure-preserving LLM edit.
-    if (editsUsed >= MAX_FREE_EDITS) {
+    if (FREE_PREVIEW_LIMITS && editsUsed >= MAX_FREE_EDITS) {
       setEditMsg("");
       setLog((l) => [...l, { text: "Publish to unlock more content edits", ok: false }]);
       return;
@@ -513,7 +516,7 @@ export function BuilderApp({
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-navy">
                 <MessageSquare className="size-4 text-violet" /> Refine by chat
               </h2>
-              <span className="text-xs text-neutral-500" title="Layout re-rolls and look swaps are always free; content edits use the counter">{editsLeft} content edits left · looks free</span>
+              <span className="text-xs text-neutral-500" title="Layout re-rolls and look swaps are always free; content edits use the counter">{FREE_PREVIEW_LIMITS ? `${editsLeft} content edits left · looks free` : "Edit freely · looks free"}</span>
             </div>
 
             {editing ? (
