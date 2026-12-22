@@ -116,12 +116,13 @@ function zodIssueLines(err: z.ZodError): string {
 async function askModel(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
+  effort: "low" | "medium" | "high" = "medium",
 ): Promise<unknown> {
   const msg = await client.messages
     .stream({
       model: "claude-opus-5-5",
       max_tokens: 24000, // content-rich multi-page sites can be large
-      output_config: { effort: "medium" },
+      output_config: { effort },
       system: SYSTEM,
       messages: [{ role: "user", content }],
     })
@@ -150,8 +151,9 @@ async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
   industry?: string,
+  effort: "low" | "medium" | "high" = "medium",
 ): Promise<GeneratedSite> {
-  const data = await askModel(client, content);
+  const data = await askModel(client, content, effort);
   try {
     return hydrateImages(parseGeneratedSite(data), { industry });
   } catch (e) {
@@ -169,7 +171,7 @@ async function buildFrom(
       },
     ];
 
-    const repaired = await askModel(client, repairContent);
+    const repaired = await askModel(client, repairContent, effort);
     try {
       return hydrateImages(parseGeneratedSite(repaired), { industry });
     } catch (e2) {
@@ -265,7 +267,9 @@ export async function editSite(
     },
   ];
 
-  const edited = await buildFrom(client, content, current.design?.industry.id);
+  // Edits run at low effort: they're iterative and must fit the serverless window, so
+  // speed matters more than squeezing the last bit of quality out of a single pass.
+  const edited = await buildFrom(client, content, current.design?.industry.id, "low");
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)

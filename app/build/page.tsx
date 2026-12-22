@@ -7,6 +7,11 @@ export const metadata: Metadata = {
   robots: { index: false }, // the live builder is an app surface, not an SEO page
 };
 
+// Generate/edit are LLM calls that can run tens of seconds; give the serverless
+// function the max Hobby allows so edits don't get killed mid-flight. The client also
+// guards with its own timeout + graceful recovery, so the UI never hangs regardless.
+export const maxDuration = 60;
+
 export default async function BuildPage({
   searchParams,
 }: {

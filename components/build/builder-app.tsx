@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { MessageSquare, Loader2, Undo2, Redo2 } from "lucide-react";
 import { runGenerate, runEdit, runPremiumImages } from "@/lib/generator/actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
@@ -26,6 +27,21 @@ const BUILD_KEY = "start50:build"; // handed to checkout
 const GEN_COUNT_KEY = "start50:genCount";
 
 type Phase = "intake" | "building" | "ready";
+
+const EDIT_STATUSES = [
+  "Reading your request…",
+  "Updating your website…",
+  "Applying your changes…",
+  "Almost there…",
+];
+
+/** Guarantee an async action settles, so the editor UI never hangs on a slow/killed call. */
+function withTimeout<T>(p: Promise<T>, ms = 90000): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timed-out")), ms)),
+  ]);
+}
 
 const STATUS_BADGE: Record<AddonStatus, { label: string; cls: string }> = {
   auto: { label: "Add now", cls: "bg-emerald-50 text-emerald-700 ring-emerald-200" },
@@ -82,6 +98,20 @@ export function BuilderApp({
   const [editing, setEditing] = useState(false);
   const [editsUsed, setEditsUsed] = useState(0);
   const [log, setLog] = useState<{ text: string; ok: boolean }[]>([]);
+  const [editStatus, setEditStatus] = useState(EDIT_STATUSES[0]);
+
+  // Cycle the "making edits" status while an edit is in flight, so the user always sees
+  // progress rather than a frozen screen.
+  useEffect(() => {
+    if (!editing) return;
+    setEditStatus(EDIT_STATUSES[0]);
+    let i = 0;
+    const id = setInterval(() => {
+      i = Math.min(i + 1, EDIT_STATUSES.length - 1);
+      setEditStatus(EDIT_STATUSES[i]);
+    }, 4000);
+    return () => clearInterval(id);
+  }, [editing]);
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -197,14 +227,19 @@ export function BuilderApp({
       setEditing(true);
       setEditMsg("");
       setLog((l) => [...l, { text: `✨ ${instruction}`, ok: true }]);
-      const res = await runPremiumImages(site);
-      if (res.ok) {
-        pushUndo();
-        setSite(res.site);
-      } else {
-        setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+      try {
+        const res = await withTimeout(runPremiumImages(site));
+        if (res.ok) {
+          pushUndo();
+          setSite(res.site);
+        } else {
+          setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+        }
+      } catch {
+        setLog((l) => [...l, { text: "That took too long — premium images can be slow. Try again, or a smaller change.", ok: false }]);
+      } finally {
+        setEditing(false);
       }
-      setEditing(false);
       return;
     }
 
@@ -216,16 +251,21 @@ export function BuilderApp({
     }
     setEditing(true);
     setEditMsg("");
-    const res = await runEdit(site, instruction);
-    if (res.ok) {
-      pushUndo();
-      setSite(res.site);
-      setEditsUsed((n) => n + 1);
-      setLog((l) => [...l, { text: instruction, ok: true }]);
-    } else {
-      setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+    try {
+      const res = await withTimeout(runEdit(site, instruction));
+      if (res.ok) {
+        pushUndo();
+        setSite(res.site);
+        setEditsUsed((n) => n + 1);
+        setLog((l) => [...l, { text: instruction, ok: true }]);
+      } else {
+        setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+      }
+    } catch {
+      setLog((l) => [...l, { text: "That took too long to apply. Please try again, or describe a smaller change.", ok: false }]);
+    } finally {
+      setEditing(false);
     }
-    setEditing(false);
   }
 
   /** Re-roll the STRUCTURE (nav/hero/section layouts) while keeping content + look.
@@ -417,18 +457,18 @@ export function BuilderApp({
             <button
               onClick={undo}
               disabled={!past.length}
-              title="Undo"
-              className="ml-1 rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
+              title="Undo the last change"
+              className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
             >
-              ↶
+              <Undo2 className="size-3.5" /> Undo{past.length ? ` (${past.length})` : ""}
             </button>
             <button
               onClick={redo}
               disabled={!future.length}
               title="Redo"
-              className="rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-neutral-600 ring-1 ring-neutral-300 transition hover:bg-neutral-100 disabled:opacity-30"
             >
-              ↷
+              <Redo2 className="size-3.5" /> Redo{future.length ? ` (${future.length})` : ""}
             </button>
             <button
               onClick={startOver}
@@ -451,30 +491,52 @@ export function BuilderApp({
         <aside className="flex min-h-0 flex-col gap-4 lg:h-full">
          <div className="space-y-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {/* Refine */}
-          <section className="rounded-2xl border bg-white p-4 shadow-sm">
+          <section className={`relative overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition ${editing ? "ring-2 ring-violet/40" : ""}`}>
+            {editing && (
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden" aria-hidden>
+                <div className="s50-roam h-full w-1/3 rounded-full bg-brand-gradient" />
+              </div>
+            )}
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-navy">Refine by chat</h2>
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-navy">
+                <MessageSquare className="size-4 text-violet" /> Refine by chat
+              </h2>
               <span className="text-xs text-neutral-500" title="Layout re-rolls and look swaps are always free; content edits use the counter">{editsLeft} content edits left · looks free</span>
             </div>
-            <form onSubmit={onEdit} className="mt-3 flex gap-2">
-              <input
-                value={editMsg}
-                onChange={(e) => setEditMsg(e.target.value)}
-                disabled={editing}
-                placeholder='e.g. "different layout", "make it minimal", "add a menu page"'
-                className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm disabled:bg-neutral-50 disabled:opacity-70"
-              />
-              <button
-                type="submit"
-                disabled={editing || !editMsg.trim()}
-                className="rounded-lg bg-violet px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
-              >
-                {editing ? "…" : "Send"}
-              </button>
-            </form>
+
+            {editing ? (
+              <div className="mt-3 flex items-center gap-3 rounded-xl bg-violet/5 px-3 py-3 ring-1 ring-violet/15">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-white">
+                  <Loader2 className="size-4 animate-spin" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-navy">{editStatus}</p>
+                  <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-violet/10">
+                    <div className="s50-prog h-full w-1/3 rounded-full bg-brand-gradient" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={onEdit} className="mt-3 flex gap-2">
+                <input
+                  value={editMsg}
+                  onChange={(e) => setEditMsg(e.target.value)}
+                  placeholder='e.g. "different layout", "make it minimal", "add a menu page"'
+                  className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={!editMsg.trim()}
+                  className="rounded-lg bg-violet px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                >
+                  Send
+                </button>
+              </form>
+            )}
+
             {log.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {log.map((l, i) => (
+                {log.slice(-6).map((l, i) => (
                   <span
                     key={i}
                     className={`rounded-full px-2.5 py-1 text-xs ring-1 ${
@@ -489,6 +551,13 @@ export function BuilderApp({
                 ))}
               </div>
             )}
+
+            <style>{`
+              @keyframes s50-roam { 0% { transform: translateX(-120%); } 100% { transform: translateX(420%); } }
+              .s50-roam { animation: s50-roam 1.3s ease-in-out infinite; }
+              @keyframes s50-prog { 0% { transform: translateX(-120%); } 100% { transform: translateX(360%); } }
+              .s50-prog { animation: s50-prog 1.1s ease-in-out infinite; }
+            `}</style>
           </section>
 
           {/* Plan + total */}
