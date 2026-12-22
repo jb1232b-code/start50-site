@@ -1,0 +1,160 @@
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * The reusable image library. AI images cost money per generation, so we generate a
+ * subject ONCE, store the bytes in our own Supabase Storage bucket, and reuse them for
+ * every future site needing the same subject. Images outlive the sites that made them.
+ *
+ * Degrades gracefully: if Supabase isn't configured, lookups return null and stores
+ * return the source URL unchanged, so generation still works (just uncached).
+ */
+
+const BUCKET = "site-images";
+
+export type Aspect = "landscape" | "portrait" | "square";
+
+export type AssetMeta = {
+  queryOriginal: string;
+  tags?: string[];
+  industry?: string;
+  role?: string;      // hero | service | detail | about | gallery (per manifest page-role)
+  market?: string;    // SG | IN | US | TH | ID | GL
+  aspect: Aspect;
+  width?: number;
+  height?: number;
+  source: "higgsfield" | "pexels" | "pixabay" | "unsplash";
+  model?: string;
+  costUsd?: number;
+};
+
+function storeConfigured(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
+}
+
+const STOPWORDS = new Set([
+  "a", "an", "the", "of", "with", "and", "for", "in", "on", "to", "at", "by",
+  "from", "photo", "image", "picture", "shot", "view", "background",
+]);
+
+/**
+ * The reuse key: lowercase, strip punctuation, drop stopwords, de-dupe, sort. So
+ * "A photo of a modern living room" and "modern living room photo" collapse to the
+ * same key and share one stored image.
+ */
+export function normalizeSubject(query: string): string {
+  const words = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !STOPWORDS.has(w));
+  return [...new Set(words)].sort().join("-").slice(0, 120) || "generic";
+}
+
+/**
+ * Find a reusable image for this subject + aspect. Returns a public URL or null.
+ * Pass `source` (e.g. "higgsfield") to reuse only images from that provider — used by
+ * the premium path so it reuses a prior AI image rather than a cached stock photo.
+ */
+export async function lookupAsset(
+  subjectKey: string, aspect: Aspect, source?: AssetMeta["source"],
+): Promise<{ id: string; url: string } | null> {
+  if (!storeConfigured()) return null;
+  try {
+    const admin = createAdminClient();
+    let q = admin
+      .from("image_assets")
+      .select("id, public_url")
+      .eq("subject_key", subjectKey)
+      .eq("aspect", aspect);
+    if (source) q = q.eq("source", source);
+    const { data } = await q
+      .order("times_reused", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (data?.public_url) return { id: data.id as string, url: data.public_url as string };
+  } catch { /* ignore — fall through to generate */ }
+  return null;
+}
+
+/**
+ * Find a curated library image by industry + page-role + aspect (the manifest's taxonomy).
+ * This is the PRIMARY lookup for a slot — it serves the seeded industry library even
+ * though the slot's free-text query won't match a seeded prompt. Rotates by least-used
+ * so one website doesn't repeat the same photo and different sites get variety.
+ */
+export async function lookupByRole(
+  industry: string, role: string, aspect: Aspect,
+): Promise<{ id: string; url: string } | null> {
+  if (!storeConfigured()) return null;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url")
+      .eq("industry", industry)
+      .eq("role", role)
+      .eq("aspect", aspect)
+      .order("times_reused", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (data?.public_url) return { id: data.id as string, url: data.public_url as string };
+  } catch { /* ignore */ }
+  return null;
+}
+
+/** Note that a stored asset was reused again (for warmth stats + cache eviction later). */
+export async function recordReuse(id: string): Promise<void> {
+  if (!storeConfigured()) return;
+  try {
+    const admin = createAdminClient();
+    // times_reused = times_reused + 1 via rpc-free read-modify-write is racy but fine here.
+    const { data } = await admin.from("image_assets").select("times_reused").eq("id", id).maybeSingle();
+    const next = ((data?.times_reused as number) ?? 0) + 1;
+    await admin.from("image_assets").update({ times_reused: next, last_used_at: new Date().toISOString() }).eq("id", id);
+  } catch { /* non-fatal */ }
+}
+
+/**
+ * Download the image at `sourceUrl`, store the bytes in our bucket, index it, and return
+ * our own public URL. On any failure returns `sourceUrl` so the caller still gets an image
+ * (just not cached). `subjectKey` must be normalizeSubject(meta.queryOriginal) or similar.
+ */
+export async function storeAsset(sourceUrl: string, subjectKey: string, meta: AssetMeta): Promise<string> {
+  if (!storeConfigured()) return sourceUrl;
+  try {
+    const res = await fetch(sourceUrl);
+    if (!res.ok) return sourceUrl;
+    const contentType = res.headers.get("content-type") || "image/jpeg";
+    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
+    const buf = Buffer.from(await res.arrayBuffer());
+    const path = `${subjectKey}/${meta.aspect}-${crypto.randomUUID()}.${ext}`;
+
+    const admin = createAdminClient();
+    const up = await admin.storage.from(BUCKET).upload(path, buf, { contentType, upsert: false });
+    if (up.error) return sourceUrl;
+    const { data: pub } = admin.storage.from(BUCKET).getPublicUrl(path);
+    const publicUrl = pub.publicUrl;
+
+    await admin.from("image_assets").insert({
+      subject_key: subjectKey,
+      query_original: meta.queryOriginal,
+      tags: meta.tags ?? [],
+      industry: meta.industry ?? null,
+      role: meta.role ?? null,
+      market: meta.market ?? null,
+      aspect: meta.aspect,
+      width: meta.width ?? null,
+      height: meta.height ?? null,
+      source: meta.source,
+      model: meta.model ?? null,
+      storage_path: path,
+      public_url: publicUrl,
+      cost_usd: meta.costUsd ?? 0,
+      last_used_at: new Date().toISOString(),
+    });
+    return publicUrl;
+  } catch {
+    return sourceUrl;
+  }
+}

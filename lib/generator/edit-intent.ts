@@ -16,7 +16,15 @@ import { PERSONALITY_KEYS, type PersonalityKey } from "./personalities";
 export type EditIntent =
   | { kind: "layout" }                         // re-roll structure (Director), no AI
   | { kind: "look"; personality: PersonalityKey } // swap personality, no AI
+  | { kind: "premium-images" }                 // re-source photos via the Higgsfield AI API
   | { kind: "content" };                        // content/colour/image → LLM edit
+
+/** Nouns that mean the instruction is about the site's photos. */
+const IMAGE_NOUN =
+  /\b(photos?|images?|pictures?|pics?|photography|imagery|visuals?|shots?)\b/i;
+/** Cues that the owner wants those photos upgraded / made bespoke (→ AI generation). */
+const IMAGE_UPGRADE =
+  /\b(premium|better|custom|bespoke|unique|original|real|realistic|authentic|professional|high[-\s]?quality|hi[-\s]?res|ai|a\.i\.|generate[d]?|upgrade|nicer|stunning|luxurious)\b/i;
 
 /** Descriptor word → personality. Lets "make it elegant" map to Luxe, "darker" to Studio, etc. */
 const LOOK_WORDS: Record<string, PersonalityKey> = {
@@ -43,6 +51,10 @@ export function classifyEdit(instruction: string): EditIntent {
 
   // 1. Structure/layout re-roll.
   if (LAYOUT_RE.test(t)) return { kind: "layout" };
+
+  // 1b. "Make the photos more premium / use real AI images" → re-source via the AI API.
+  //     Checked before the look rules so "premium photos" isn't mistaken for the Luxe look.
+  if (IMAGE_NOUN.test(t) && IMAGE_UPGRADE.test(t)) return { kind: "premium-images" };
 
   // 2. Personality named directly (e.g. "make it studio", "go cinematic").
   for (const p of PERSONALITY_KEYS) {

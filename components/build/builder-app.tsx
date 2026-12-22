@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { runGenerate, runEdit } from "@/lib/generator/actions";
+import { runGenerate, runEdit, runPremiumImages } from "@/lib/generator/actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
 import { PERSONALITIES, type PersonalityKey } from "@/lib/generator/personalities";
@@ -188,6 +188,23 @@ export function BuilderApp({
       setPersonality(intent.personality);
       setEditMsg("");
       setLog((l) => [...l, { text: `look → ${PERSONALITIES[intent.personality].name}`, ok: true }]);
+      return;
+    }
+
+    // "Make the photos premium / use real AI images" → re-source imagery via the
+    // Higgsfield AI API. No content/layout change; reuses prior AI images for free.
+    if (intent.kind === "premium-images") {
+      setEditing(true);
+      setEditMsg("");
+      setLog((l) => [...l, { text: `✨ ${instruction}`, ok: true }]);
+      const res = await runPremiumImages(site);
+      if (res.ok) {
+        pushUndo();
+        setSite(res.site);
+      } else {
+        setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+      }
+      setEditing(false);
       return;
     }
 

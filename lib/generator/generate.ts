@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { parseGeneratedSite, type GeneratedSite, type UploadedImage } from "./site-schema";
+import { parseGeneratedSite, type GeneratedSite, type SiteSection, type UploadedImage } from "./site-schema";
 import { hydrateImages } from "./images";
 import { deriveDesign, sectionKindsOf } from "./design-director";
 import { industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
@@ -149,10 +149,11 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
+  industry?: string,
 ): Promise<GeneratedSite> {
   const data = await askModel(client, content);
   try {
-    return hydrateImages(parseGeneratedSite(data));
+    return hydrateImages(parseGeneratedSite(data), { industry });
   } catch (e) {
     if (!(e instanceof z.ZodError)) throw e;
 
@@ -170,7 +171,7 @@ async function buildFrom(
 
     const repaired = await askModel(client, repairContent);
     try {
-      return hydrateImages(parseGeneratedSite(repaired));
+      return hydrateImages(parseGeneratedSite(repaired), { industry });
     } catch (e2) {
       if (e2 instanceof z.ZodError) {
         throw new Error(
@@ -220,7 +221,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  const site = await buildFrom(client, content);
+  const site = await buildFrom(client, content, blueprint.id);
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
@@ -264,7 +265,7 @@ export async function editSite(
     },
   ];
 
-  const edited = await buildFrom(client, content);
+  const edited = await buildFrom(client, content, current.design?.industry.id);
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)
@@ -278,4 +279,30 @@ export async function editSite(
     });
   }
   return edited;
+}
+
+/** Clear every image url so hydrateImages re-sources them (used by the premium path). */
+function clearImageUrls(site: GeneratedSite): void {
+  for (const page of site.pages) {
+    for (const section of page.sections as SiteSection[]) {
+      if ((section.kind === "hero" || section.kind === "pageHeader" || section.kind === "about") && section.image) {
+        section.image.url = undefined;
+      } else if (section.kind === "gallery") {
+        for (const img of section.images) img.url = undefined;
+      } else if (section.kind === "services") {
+        for (const item of section.items) if (item.image) item.image.url = undefined;
+      }
+    }
+  }
+}
+
+/**
+ * Re-source every photo through the AI image API (Higgsfield Soul), reusing any premium
+ * image we already made for a subject. No LLM/content change — just the imagery. Used
+ * when the owner asks in chat for premium/custom/real photos.
+ */
+export async function regenerateImagesPremium(current: GeneratedSite): Promise<GeneratedSite> {
+  const site = structuredClone(current);
+  clearImageUrls(site);
+  return hydrateImages(site, { aiMode: "premium", industry: current.design?.industry.id });
 }
