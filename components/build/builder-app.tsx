@@ -76,7 +76,7 @@ export function BuilderApp({
   const [past, setPast] = useState<Snapshot[]>([]);
   const [future, setFuture] = useState<Snapshot[]>([]);
   const snapshot = (): Snapshot => ({ site, personality, shuffleN, archetype });
-  function pushUndo() { setPast((p) => [...p, snapshot()]); setFuture([]); }
+  function pushUndo() { setPast((p) => [...p, snapshot()].slice(-5)); setFuture([]); }
   function resetHistory() { setPast([]); setFuture([]); }
   function applySnap(s: Snapshot) { setSite(s.site); setPersonality(s.personality); setShuffleN(s.shuffleN); setArchetype(s.archetype); }
   function undo() {
@@ -134,12 +134,16 @@ export function BuilderApp({
     });
   }, [site, personality, shuffleN, archetype, idea]);
 
-  // Restore a build in progress (so a refresh keeps the preview + selections).
+  // Restore a build in progress (so a refresh keeps the preview, selections, the edit
+  // counter AND the undo/redo history — the whole editing session survives a reload).
   useEffect(() => {
     try {
       const saved = localStorage.getItem(BUILD_KEY);
       if (saved) {
-        const b = JSON.parse(saved) as { site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number; archetype?: string; skin?: string };
+        const b = JSON.parse(saved) as {
+          site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number;
+          archetype?: string; skin?: string; editsUsed?: number; past?: Snapshot[]; future?: Snapshot[];
+        };
         if (b.site) {
           setSite(b.site);
           // Back-compat: older builds stored `skin` (which maps 1:1 to a personality).
@@ -147,19 +151,27 @@ export function BuilderApp({
           setShuffleN(b.shuffleN ?? 0);
           setArchetype(b.archetype ?? null);
           setSelected(new Set(b.selected ?? []));
+          setEditsUsed(b.editsUsed ?? 0);
+          setPast(Array.isArray(b.past) ? b.past : []);
+          setFuture(Array.isArray(b.future) ? b.future : []);
           setPhase("ready");
         }
       }
     } catch { /* ignore */ }
   }, []);
 
-  // Persist the build whenever it or the selections change.
+  // Persist the build whenever it, the selections, the counter or the history change.
+  // Undo/redo history is capped (keep the last 5 steps each way) so it survives a refresh
+  // without bloating storage.
   useEffect(() => {
     if (!site) return;
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, archetype }));
+      localStorage.setItem(BUILD_KEY, JSON.stringify({
+        site, selected: [...selected], personality, shuffleN, archetype,
+        editsUsed, past: past.slice(-5), future: future.slice(0, 5),
+      }));
     } catch { /* ignore */ }
-  }, [site, selected, personality, shuffleN, archetype]);
+  }, [site, selected, personality, shuffleN, archetype, editsUsed, past, future]);
 
   function genCount(): number {
     try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
