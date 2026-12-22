@@ -89,10 +89,10 @@ export default function BusinessSetupPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/business-setup/plan">Build your setup plan <ArrowRight className="size-5" /></Link>
+                <Link href="/start">Start your website — $50 <ArrowRight className="size-5" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
-                <Link href="/start">Start a website from $50</Link>
+                <Link href="/business-setup/plan">Build your setup plan</Link>
               </Button>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/70">
@@ -104,6 +104,17 @@ export default function BusinessSetupPage() {
         </div>
         <div className="rule-brand" />
       </section>
+
+      {/* Website-first reassurance */}
+      <Section tone="light" className="py-10">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-softwhite px-6 py-5 text-center text-[15px] text-navy">
+          <span className="font-semibold">Already selling on Instagram, or already running a business with payments sorted?</span>{" "}
+          <span className="text-muted-foreground">
+            You don&apos;t need to register anything to start — a professional website is the fastest win,
+            and it links straight to the shop and payment tools you already use.
+          </span>
+        </div>
+      </Section>
 
       {/* STAGES */}
       <Section tone="light">

@@ -29,7 +29,8 @@ const QUESTIONS: Question[] = [
     q: "Where are you right now?",
     options: [
       { v: "new", label: "Starting something brand new" },
-      { v: "trading", label: "Already trading — want to make it official" },
+      { v: "social", label: "Already selling on Instagram or socials" },
+      { v: "trading", label: "Already running a business — want a proper website" },
       { v: "exploring", label: "Just exploring the idea" },
     ],
   },
@@ -79,13 +80,14 @@ type Stepdef = {
   status: "now" | "soon";
 };
 
-// The full, logically-ordered setup sequence. We show the steps relevant to the
-// person's answers, honestly flagged as available now vs partner-fulfilled (coming soon).
+// Website-first. The website (and brand) are the fastest win and available today — most
+// people, including those already selling on socials or with payments sorted, just need
+// that. Company registration and the financial steps come after, and only if you need them.
 const ALL_STEPS: Stepdef[] = [
-  { key: "register", icon: Landmark, title: "Register your company", body: "Choose a structure, check your name and file the incorporation. We're building this with licensed partners so the specifics for your country are handled correctly.", status: "soon" },
-  { key: "bank", icon: Building2, title: "Open a business bank account", body: "Keep business and personal money separate from day one. Guided setup and partner introductions.", status: "soon" },
+  { key: "website", icon: Globe, title: "Launch your website", body: "A real, multi-page site — written, designed and live in about 30 minutes for $50. The fastest way to look legitimate, and it can link straight to your existing Instagram shop or payment link.", status: "now" },
   { key: "brand", icon: Palette, title: "Create your brand & logo", body: "AI-generated logo, colours and identity, refined to match your business — in an afternoon, not weeks.", status: "now" },
-  { key: "website", icon: Globe, title: "Launch your website", body: "A real, multi-page site — written, designed and live in about 30 minutes for $50. The fastest way to look legitimate.", status: "now" },
+  { key: "register", icon: Landmark, title: "Register the company (when you need it)", body: "Optional, and not required to start selling. When you're ready to make it official, we're building guided registration with licensed partners so your country's specifics are handled correctly.", status: "soon" },
+  { key: "bank", icon: Building2, title: "Open a business bank account", body: "Keep business and personal money separate once you've registered. Guided setup and partner introductions.", status: "soon" },
   { key: "accounting", icon: Calculator, title: "Set up accounting, tax & GST", body: "Bookkeeping, invoicing and tax registration handled through accounting partners at wholesale rates.", status: "soon" },
   { key: "compliance", icon: ShieldCheck, title: "Stay compliant year-round", body: "Annual filings, renewals and reminders so nothing slips — coordinated in one place.", status: "soon" },
 ];
@@ -236,10 +238,10 @@ export default function PlanPage() {
           ) : (
             <div className="rounded-3xl border border-border bg-white p-6 md:p-8">
               <p className="text-[12px] font-bold uppercase tracking-wider text-violet">Your setup roadmap</p>
-              <h2 className="mt-1 text-2xl text-navy">Here&apos;s your path to launch</h2>
+              <h2 className="mt-1 text-2xl text-navy">Start with your website</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Based in {location}. Start with what&apos;s live today; we&apos;ll notify you as the
-                partner-fulfilled steps open up.
+                Based in {location}. Your website is the fastest win and all most people need to start
+                selling — registering a company is optional and comes later, only when you&apos;re ready.
               </p>
 
               <ol className="mt-6 space-y-3">
