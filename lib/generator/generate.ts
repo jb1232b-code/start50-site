@@ -330,28 +330,48 @@ export async function editSite(
   return edited;
 }
 
-/** Clear every image url so hydrateImages re-sources them (used by the premium path). */
-function clearImageUrls(site: GeneratedSite): void {
+/**
+ * Clear up to `cap` image urls, MOST-VISIBLE FIRST (hero → gallery → services → about),
+ * so the premium AI pass regenerates a bounded, high-impact set rather than every slot.
+ * A page can have ~30 image slots and each Soul image costs ≈ $0.094 and takes several
+ * seconds, so regenerating all of them is slow (blows the serverless time limit) and
+ * expensive. Capping keeps the upgrade fast, affordable, and focused on what's seen first.
+ * Returns how many slots were cleared (and will be regenerated).
+ */
+function clearImagesForPremium(site: GeneratedSite, cap: number): number {
+  const heroes: { url?: string }[] = [];
+  const galleries: { url?: string }[] = [];
+  const services: { url?: string }[] = [];
+  const abouts: { url?: string }[] = [];
   for (const page of site.pages) {
     for (const section of page.sections as SiteSection[]) {
-      if ((section.kind === "hero" || section.kind === "pageHeader" || section.kind === "about") && section.image) {
-        section.image.url = undefined;
-      } else if (section.kind === "gallery") {
-        for (const img of section.images) img.url = undefined;
-      } else if (section.kind === "services") {
-        for (const item of section.items) if (item.image) item.image.url = undefined;
-      }
+      if ((section.kind === "hero" || section.kind === "pageHeader") && section.image) heroes.push(section.image);
+      else if (section.kind === "about" && section.image) abouts.push(section.image);
+      else if (section.kind === "gallery") for (const img of section.images) galleries.push(img);
+      else if (section.kind === "services") for (const item of section.items) if (item.image) services.push(item.image);
     }
   }
+  const ordered = [...heroes, ...galleries, ...services, ...abouts];
+  const take = Math.min(cap, ordered.length);
+  for (let i = 0; i < take; i++) ordered[i].url = undefined;
+  return take;
 }
 
 /**
- * Re-source every photo through the AI image API (Higgsfield Soul), reusing any premium
- * image we already made for a subject. No LLM/content change — just the imagery. Used
- * when the owner asks in chat for premium/custom/real photos.
+ * Re-source the most-visible photos through the AI image API (Higgsfield Soul). When the
+ * owner's chat message carries `guidance` ("about pearls and corals, no people, ocean
+ * blues"), it steers every generated image so they match the request. No LLM/content
+ * change — just the imagery. Capped (default 8) so it stays fast + affordable; the
+ * remaining slots keep their current library/stock photos.
  */
-export async function regenerateImagesPremium(current: GeneratedSite): Promise<GeneratedSite> {
+export async function regenerateImagesPremium(
+  current: GeneratedSite,
+  guidance?: string,
+  // 4 = one concurrency wave (~25-30s) so the upgrade finishes inside the 60s Hobby
+  // function cap. Raise once on Vercel Pro (300s) for broader coverage per request.
+  cap = 4,
+): Promise<GeneratedSite> {
   const site = structuredClone(current);
-  clearImageUrls(site);
-  return hydrateImages(site, { aiMode: "premium", industry: current.design?.industry.id });
+  clearImagesForPremium(site, cap);
+  return hydrateImages(site, { aiMode: "premium", industry: current.design?.industry.id, guidance });
 }

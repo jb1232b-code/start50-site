@@ -243,7 +243,7 @@ export function BuilderApp({
       setEditMsg("");
       setLog((l) => [...l, { text: `✨ ${instruction}`, ok: true }]);
       try {
-        const res = await withTimeout(runPremiumImages(site));
+        const res = await withTimeout(runPremiumImages(site, instruction));
         if (res.ok) {
           pushUndo();
           setSite(res.site);
@@ -266,15 +266,17 @@ export function BuilderApp({
     }
     setEditing(true);
     setEditMsg("");
+    // Echo the new instruction straight away so it's clearly the latest request being
+    // worked on (not left looking like the previous edit is still running).
+    setLog((l) => [...l, { text: instruction, ok: true }]);
     try {
       const res = await withTimeout(runEdit(site, instruction));
       if (res.ok) {
         pushUndo();
         setSite(res.site);
         setEditsUsed((n) => n + 1);
-        setLog((l) => [...l, { text: instruction, ok: true }]);
       } else {
-        setLog((l) => [...l, { text: `${instruction} — ${res.error}`, ok: false }]);
+        setLog((l) => [...l, { text: res.error, ok: false }]);
       }
     } catch {
       setLog((l) => [...l, { text: "That took too long to apply. Please try again, or describe a smaller change.", ok: false }]);

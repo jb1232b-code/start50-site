@@ -142,24 +142,29 @@ function collectImageSlots(site: GeneratedSite): Slot[] {
 // The router: resolve one subject, cheapest source first, and cache the result.
 // ---------------------------------------------------------------------------
 async function resolveSubject(
-  slot: Slot, industry: string | undefined, aiMode: AiMode,
+  slot: Slot, industry: string | undefined, aiMode: AiMode, guidance?: string,
 ): Promise<string | null> {
   const { query, aspect, ratio, role, extra } = slot;
   const subjectKey = normalizeSubject(query);
 
-  // Premium request → reuse a prior AI image for this subject if we have one, else
-  // generate a fresh one with Higgsfield (Soul). We deliberately DON'T fall back to the
-  // cached stock photo here — the customer asked for premium, bespoke imagery.
+  // Premium request → generate with Higgsfield (Soul). When the owner gave guidance
+  // (subjects, colours, exclusions like "no people"), fold it into the prompt so the
+  // image matches what they asked for, and always generate fresh so the new direction
+  // is reflected. Without guidance, reuse a prior AI image for the subject (free).
+  // We deliberately DON'T fall back to a cached stock photo — they asked for bespoke.
   if (aiMode === "premium" && higgsfieldEnabled()) {
-    const aiHit = await lookupAsset(subjectKey, aspect, "higgsfield");
-    if (aiHit) {
-      void recordReuse(aiHit.id);
-      return aiHit.url;
+    if (!guidance) {
+      const aiHit = await lookupAsset(subjectKey, aspect, "higgsfield");
+      if (aiHit) {
+        void recordReuse(aiHit.id);
+        return aiHit.url;
+      }
     }
-    const ai = await higgsfieldImage(query, ratio, true);
+    const prompt = guidance ? `${query}. ${guidance}` : query;
+    const ai = await higgsfieldImage(prompt, ratio, true);
     if (ai) {
       return storeAsset(ai.url, subjectKey, {
-        queryOriginal: query, aspect, role, industry, source: "higgsfield",
+        queryOriginal: prompt, aspect, role, industry, source: "higgsfield",
         model: ai.model, costUsd: ai.costUsd,
       });
     }
@@ -212,7 +217,7 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
  */
 export async function hydrateImages(
   site: GeneratedSite,
-  opts: { aiMode?: AiMode; industry?: string } = {},
+  opts: { aiMode?: AiMode; industry?: string; guidance?: string } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   if (!anyStockConfigured() && !higgsfieldEnabled()) return site; // nothing to resolve with
@@ -260,7 +265,7 @@ export async function hydrateImages(
 
   await mapLimit(groupList, 4, async (group) => {
     const url = preset.get(group)
-      ?? (await resolveSubject(group[0], industry, aiMode))
+      ?? (await resolveSubject(group[0], industry, aiMode, opts.guidance))
       ?? roleFallback.get(group)
       ?? null;
     if (url) for (const slot of group) slot.set(url);

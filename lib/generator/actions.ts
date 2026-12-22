@@ -21,10 +21,13 @@ export async function runGenerate(input: GenerateInput): Promise<GenerateResult>
  * Re-source the site's photos through the Higgsfield AI API (premium/custom imagery),
  * when the owner asks for it in chat. No content/layout change — just the images.
  */
-export async function runPremiumImages(current: GeneratedSite): Promise<GenerateResult> {
+export async function runPremiumImages(
+  current: GeneratedSite,
+  guidance?: string,
+): Promise<GenerateResult> {
   const started = Date.now();
   try {
-    const site = await regenerateImagesPremium(current);
+    const site = await regenerateImagesPremium(current, guidance);
     return { ok: true, site, ms: Date.now() - started };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Image upgrade failed" };
