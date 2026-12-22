@@ -47,7 +47,7 @@ const stages = [
     title: "Set up the actual company",
     body: "Company registration, business accounts, accounting and compliance — guided end-to-end and aggregated with trusted partners at wholesale rates. No lawyer on retainer, no hidden fees.",
     points: ["Guided company registration", "Accounting & compliance help", "Partner-fulfilled, wholesale-priced"],
-    cta: { label: "Join the early-access list", href: "/contact" },
+    cta: { label: "Build your setup plan", href: "/business-setup/plan" },
   },
   {
     icon: Rocket,
@@ -89,10 +89,10 @@ export default function BusinessSetupPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/start">Start from $50 <ArrowRight className="size-5" /></Link>
+                <Link href="/business-setup/plan">Build your setup plan <ArrowRight className="size-5" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
-                <Link href="/marketplace">See what's included</Link>
+                <Link href="/start">Start a website from $50</Link>
               </Button>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/70">
