@@ -64,6 +64,10 @@ export interface GenerateInput {
   images?: UploadedImage[];
   /** Resolved industry blueprint id (from a template card or inferred). Drives content + design. */
   industryId?: string;
+  /** Generation thoroughness. Defaults to "low" so a rich build completes inside the
+   *  60s serverless cap on Vercel Hobby; raise to "medium"/"high" once the function
+   *  time limit is lifted (Vercel Pro = 300s). */
+  effort?: "low" | "medium" | "high";
 }
 
 /** Content guidance from the matched industry blueprint (shapes copy, not layout). */
@@ -264,7 +268,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  const site = await buildFrom(client, content, blueprint.id, "low");
+  const site = await buildFrom(client, content, blueprint.id, input.effort ?? "low");
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
