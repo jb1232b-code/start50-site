@@ -4,7 +4,44 @@ import { z } from "zod";
 import { parseGeneratedSite, type GeneratedSite, type SiteSection, type UploadedImage } from "./site-schema";
 import { hydrateImages } from "./images";
 import { deriveDesign, sectionKindsOf } from "./design-director";
-import { industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
+import { INDUSTRIES, industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
+
+/**
+ * Pick the best industry for a business by MEANING, not keywords. The keyword matcher
+ * (matchIndustry) gets trapped by words — "boutique yoga studio" → fashion-store, "nail
+ * artist" → dj-musician — which then serves wrong images. A quick Haiku classification
+ * reads the brief and chooses the right blueprint; it falls back to the keyword match on
+ * any error so generation never depends on it.
+ */
+export async function classifyIndustry(text: string): Promise<string> {
+  const fallback = matchIndustry(text).id;
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return fallback;
+  try {
+    const client = new Anthropic({ apiKey });
+    const list = INDUSTRIES.map((b) => `${b.id} — ${b.description} (e.g. ${b.aliases.slice(0, 3).join(", ")})`).join("\n");
+    const msg = await client.messages.create({
+      model: "claude-haiku-5-5",
+      max_tokens: 24,
+      system:
+        "You label a business with exactly one industry id from the list. Classify by the PRIMARY thing the business makes, sells or does — not by incidental or trendy words. Rules: a software app, platform, SaaS, marketplace or online tool is \"saas-startup\" even if it serves a niche (legal, fintech, freelancers, etc.); a business that sells physical products is the matching store/retail industry (e.g. a sneaker brand is \"fashion-store\"); planning weddings or events is \"event-planner\"; a studio teaching yoga or pilates is \"yoga-studio\". Reply with ONLY the id — lowercase, no punctuation, no explanation.",
+      messages: [
+        { role: "user", content: `Industry ids:\n${list}\n\nBusiness: "${text}"\n\nThe single best industry id:` },
+      ],
+    });
+    const out = msg.content
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "");
+    if (out && (out === "general-business" || INDUSTRIES.some((b) => b.id === out))) return out;
+  } catch {
+    /* fall through to keyword match */
+  }
+  return fallback;
+}
 
 /**
  * The generator: turns a customer's idea + answers into a validated multi-page
@@ -197,7 +234,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
   // (below) owns STRUCTURE, seeded from the same industry.
   const blueprint = input.industryId
     ? industryById(input.industryId)
-    : matchIndustry(`${input.idea} ${input.businessName ?? ""}`);
+    : industryById(await classifyIndustry(`${input.idea} ${input.businessName ?? ""}`));
 
   const userPrompt = [
     `Business idea: ${input.idea}`,
