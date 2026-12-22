@@ -264,7 +264,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  const site = await buildFrom(client, content, blueprint.id);
+  const site = await buildFrom(client, content, blueprint.id, "low");
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
