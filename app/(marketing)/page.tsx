@@ -38,7 +38,7 @@ const included = [
 const valueProps = [
   { icon: Wallet, title: "Wholesale, not retail", body: "We aggregate the tools and services a business needs and pass the savings on. Real value, not agency mark-ups." },
   { icon: Zap, title: "Minutes, not months", body: "Your website is built and live in about 30 minutes. The rest of your setup moves at the same pace." },
-  { icon: Sparkles, title: "AI does the heavy lifting", body: "Modern AI builds, writes and configures for you — so you get a professional result without a team." },
+  { icon: Sparkles, title: "Built by AI to sell", body: "AI builds, writes and lays out a site designed to turn visitors into customers — a professional result without a team." },
   { icon: ShieldCheck, title: "Clear scope, no lock-in", body: "You see exactly what's included and any renewal costs before you pay. One-time pricing, no surprises." },
 ];
 
@@ -79,14 +79,14 @@ export default function HomePage() {
               <span className="size-1.5 rounded-full bg-gold" /> The modern, AI-powered way to start a business
             </span>
             <h1 className="mt-5 text-balance text-5xl leading-[1.04] text-white md:text-7xl">
-              Your business website.
+              A website that wins
               <br />
-              <span className="text-gradient-brand">$50. 30 minutes.</span>
+              <span className="text-gradient-brand">customers. $50.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-white/75">
-              That's the front door. Behind it, Start50 is the modern platform for your whole
-              business — a website today, then branding, company setup, tools and growth, aggregated
-              into one place at AI speed and wholesale prices.
+              Describe your business and AI builds a professional, mobile-first website designed to
+              sell — live in about 30 minutes, for a one-time $50. Already on Instagram or taking
+              payments? It plugs straight into the shop and tools you already use.
             </p>
 
             <div className="mt-7">
