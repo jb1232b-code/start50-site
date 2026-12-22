@@ -1,7 +1,7 @@
 import "server-only";
 import type { GeneratedSite, SiteSection } from "./site-schema";
 import {
-  normalizeSubject, lookupAsset, lookupByRole, recordReuse, storeAsset, type Aspect,
+  normalizeSubject, lookupAsset, lookupRolePool, recordReuse, storeAsset, type Aspect,
 } from "./image-store";
 import { higgsfieldImage, higgsfieldEnabled } from "./providers/higgsfield";
 
@@ -163,19 +163,15 @@ async function resolveSubject(
         model: ai.model, costUsd: ai.costUsd,
       });
     }
-    // premium generation unavailable → fall through to library/stock below.
+    // premium generation unavailable → fall through to subject/stock below.
   }
 
-  // 1a. Curated library by industry + page-role (the seeded manifest library).
-  if (industry) {
-    const roleHit = await lookupByRole(industry, role, aspect);
-    if (roleHit) {
-      void recordReuse(roleHit.id);
-      return roleHit.url;
-    }
-  }
+  // Curated library by industry + page-role is assigned up front in hydrateImages (so a
+  // site's same-role slots each get a DIFFERENT photo). Here we only resolve what that
+  // couldn't cover: an exact prior-subject match, then query-specific stock.
 
-  // 1b. Library by exact subject (organically cached stock/AI).
+  // Library by exact subject (organically cached stock/AI) — query-specific, so good for
+  // the gallery/service overflow slots that want variety.
   const hit = await lookupAsset(subjectKey, aspect);
   if (hit) {
     void recordReuse(hit.id);
@@ -234,9 +230,39 @@ export async function hydrateImages(
     const key = `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
     (groups.get(key) ?? groups.set(key, []).get(key)!).push(slot);
   }
+  const groupList = [...groups.values()];
 
-  await mapLimit([...groups.values()], 4, async (group) => {
-    const url = await resolveSubject(group[0], industry, aiMode);
+  // Spread DISTINCT curated-library photos across each site's same-role slots, so one
+  // website never shows the same hero/service/gallery photo repeated. (A per-slot role
+  // lookup can't: concurrent calls all pick the same least-used row.) Each role gets a
+  // pool sized to its slot count; group i takes pool[i]. Overflow beyond the pool first
+  // tries query-specific stock (below) for extra variety, with a cycled pool fallback.
+  const preset = new Map<Slot[], string>();
+  const roleFallback = new Map<Slot[], string>();
+  if (aiMode === "auto" && industry) {
+    const byRole = new Map<string, Slot[][]>();
+    for (const g of groupList) {
+      (byRole.get(g[0].role) ?? byRole.set(g[0].role, []).get(g[0].role)!).push(g);
+    }
+    for (const [, roleGroups] of byRole) {
+      const pool = await lookupRolePool(industry, roleGroups[0][0].role, roleGroups[0][0].aspect, roleGroups.length);
+      if (!pool.length) continue;
+      roleGroups.forEach((g, i) => {
+        if (i < pool.length) {
+          preset.set(g, pool[i].url);
+          void recordReuse(pool[i].id);
+        } else {
+          roleFallback.set(g, pool[i % pool.length].url); // last resort if stock misses
+        }
+      });
+    }
+  }
+
+  await mapLimit(groupList, 4, async (group) => {
+    const url = preset.get(group)
+      ?? (await resolveSubject(group[0], industry, aiMode))
+      ?? roleFallback.get(group)
+      ?? null;
     if (url) for (const slot of group) slot.set(url);
   });
 

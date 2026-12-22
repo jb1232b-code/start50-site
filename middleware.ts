@@ -1,8 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Refreshes the Supabase session cookie and guards /portal. */
+/** Refreshes the Supabase session cookie, guards /portal, and blocks the
+ *  dev-only /preview generation routes in production (they call the LLM on load,
+ *  so they must never be publicly reachable). Allowed locally via ALLOW_PREVIEW_ROUTES=1. */
 export async function middleware(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/preview")) {
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_PREVIEW_ROUTES !== "1") {
+      return new NextResponse(null, { status: 404 });
+    }
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -37,5 +46,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/portal/:path*"],
+  matcher: ["/portal/:path*", "/preview/:path*"],
 };

@@ -103,6 +103,35 @@ export async function lookupByRole(
   return null;
 }
 
+/**
+ * Fetch up to `limit` DISTINCT library images for industry + role + aspect, least-used
+ * first. Used to spread different photos across a single site's same-role slots (e.g. the
+ * service cards), so one website never repeats the same role photo — a per-slot lookup
+ * can't do this because concurrent calls all see the same least-used row and return it.
+ */
+export async function lookupRolePool(
+  industry: string, role: string, aspect: Aspect, limit: number,
+): Promise<{ id: string; url: string }[]> {
+  if (!storeConfigured() || limit < 1) return [];
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url")
+      .eq("industry", industry)
+      .eq("role", role)
+      .eq("aspect", aspect)
+      .order("times_reused", { ascending: true })
+      .order("id", { ascending: true }) // stable tiebreak so the spread is deterministic
+      .limit(limit);
+    return (data ?? [])
+      .filter((d) => d.public_url)
+      .map((d) => ({ id: d.id as string, url: d.public_url as string }));
+  } catch {
+    return [];
+  }
+}
+
 /** Note that a stored asset was reused again (for warmth stats + cache eviction later). */
 export async function recordReuse(id: string): Promise<void> {
   if (!storeConfigured()) return;
