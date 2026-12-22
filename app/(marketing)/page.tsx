@@ -7,7 +7,11 @@ import {
   ShieldCheck,
   Zap,
   Wallet,
-  Headset,
+  Sparkles,
+  Building2,
+  Palette,
+  Globe,
+  Rocket,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,10 +36,18 @@ const included = [
 ];
 
 const valueProps = [
-  { icon: Wallet, title: "Genuinely affordable", body: "A real website from $50, one-time. No bloated agency quote, no monthly lock-in." },
-  { icon: Zap, title: "Fast, not someday", body: "Your starter site is built and live in about 30 minutes — not weeks." },
-  { icon: ShieldCheck, title: "Clear scope, no surprises", body: "You see exactly what's included and any renewal costs before you pay." },
-  { icon: Headset, title: "Done for you", body: "No builders to learn. Describe your idea; we handle the build." },
+  { icon: Wallet, title: "Wholesale, not retail", body: "We aggregate the tools and services a business needs and pass the savings on. Real value, not agency mark-ups." },
+  { icon: Zap, title: "Minutes, not months", body: "Your website is built and live in about 30 minutes. The rest of your setup moves at the same pace." },
+  { icon: Sparkles, title: "AI does the heavy lifting", body: "Modern AI builds, writes and configures for you — so you get a professional result without a team." },
+  { icon: ShieldCheck, title: "Clear scope, no lock-in", body: "You see exactly what's included and any renewal costs before you pay. One-time pricing, no surprises." },
+];
+
+const journey = [
+  { icon: Sparkles, t: "Start with an idea", d: "Describe your business in a sentence. No account, no jargon, no builder to learn.", status: "Live" },
+  { icon: Globe, t: "Launch your website", d: "A real, multi-page site — built, written and live in ~30 minutes for $50.", status: "Live" },
+  { icon: Palette, t: "Build your brand", d: "Logo, identity and content, generated and refined with AI at a fraction of agency cost.", status: "Live" },
+  { icon: Building2, t: "Set up the business", d: "Company registration, accounting and compliance — guided, aggregated, wholesale-priced.", status: "Coming soon" },
+  { icon: Rocket, t: "Grow and run it", d: "SEO, store, bookings, payments and IT — add what you need as you scale, all in one place.", status: "Rolling out" },
 ];
 
 const steps = [
@@ -45,11 +57,11 @@ const steps = [
 ];
 
 const comparison = [
-  { label: "Starting price", s50: "$50 one-time", agency: "$2,000+", diy: "$0–$30/mo" },
-  { label: "Time to live", s50: "~30 minutes", agency: "2–6 weeks", diy: "Hours of your time" },
-  { label: "Who does the work", s50: "Done for you", agency: "Done for you", diy: "You do it" },
-  { label: "Design quality", s50: "Professional", agency: "Professional", diy: "Depends on you" },
-  { label: "Grow later (SEO, store, apps)", s50: true, agency: true, diy: false },
+  { label: "Starting price", s50: "$50 one-time", trad: "$2,000+ / vendor", diy: "$0–$30/mo" },
+  { label: "Time to launch", s50: "~30 minutes", trad: "Weeks of back-and-forth", diy: "Hours of your time" },
+  { label: "Who does the work", s50: "AI + Start50, for you", trad: "Agencies & consultants", diy: "You do it" },
+  { label: "Website + brand + business setup", s50: true, trad: "Separate vendors", diy: false },
+  { label: "One place to launch, grow & run", s50: true, trad: false, diy: false },
 ];
 
 export default function HomePage() {
@@ -64,7 +76,7 @@ export default function HomePage() {
         <div className="container relative py-20 md:py-28">
           <div className="max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12.5px] font-semibold text-white/80">
-              <span className="size-1.5 rounded-full bg-gold" /> From Idea to Income, Faster.
+              <span className="size-1.5 rounded-full bg-gold" /> The modern, AI-powered way to start a business
             </span>
             <h1 className="mt-5 text-balance text-5xl leading-[1.04] text-white md:text-7xl">
               Your business website.
@@ -72,8 +84,9 @@ export default function HomePage() {
               <span className="text-gradient-brand">$50. 30 minutes.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-white/75">
-              Start50 is the most affordable way to launch and grow a digital business. Describe your
-              idea and get a real, revenue-ready website — no agency, no DIY builder, no waiting.
+              That's the front door. Behind it, Start50 is the modern platform for your whole
+              business — a website today, then branding, company setup, tools and growth, aggregated
+              into one place at AI speed and wholesale prices.
             </p>
 
             <div className="mt-7">
@@ -83,7 +96,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/70">
               <span className="inline-flex items-center gap-2"><BadgeDollarSign className="size-4 text-gold" /> From $50, one-time</span>
               <span className="inline-flex items-center gap-2"><Clock className="size-4 text-gold" /> Live in ~30 min</span>
-              <span className="inline-flex items-center gap-2"><ShieldCheck className="size-4 text-gold" /> Clear scope before you pay</span>
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="size-4 text-gold" /> No agency. No DIY. No lock-in.</span>
             </div>
           </div>
         </div>
@@ -113,7 +126,8 @@ export default function HomePage() {
             <h2 className="mt-2 text-3xl text-navy md:text-4xl">Everything you need to be online — for $50.</h2>
             <p className="mt-3 text-muted-foreground">
               A functional, professional website with a clear, honest scope. One-time price; optional
-              upgrades like your own domain are shown with renewal costs before you buy.
+              upgrades like your own domain are shown with renewal costs before you buy. It's the
+              fastest, cheapest way to put your business on the map — and your first step onto the platform.
             </p>
             <ul className="mt-6 space-y-3">
               {included.map((i) => (
@@ -157,12 +171,50 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 4 · LAUNCH KITS ---------- */}
+      {/* ---------- 4 · THE PLATFORM / BUSINESS SETUP ---------- */}
       <Section tone="light">
+        <SectionHeading
+          eyebrow="More than a website"
+          title="Start — and run — a whole business, the modern way"
+          lead="Setting up a business shouldn't need a lawyer on retainer or a five-figure agency. Start50 aggregates the services a business actually needs and delivers them with AI, at wholesale prices, in one place."
+        />
+        <div className="mt-10 grid gap-4 md:grid-cols-5">
+          {journey.map((j, i) => (
+            <div key={j.t} className="relative flex flex-col rounded-2xl border border-border bg-white p-5">
+              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
+                <j.icon className="size-5" />
+              </span>
+              <span
+                className={`absolute right-4 top-4 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                  j.status === "Live"
+                    ? "bg-violet/10 text-violet"
+                    : "bg-softwhite text-muted-foreground"
+                }`}
+              >
+                {j.status}
+              </span>
+              <p className="mt-4 text-[11px] font-bold text-muted-foreground/70">STEP {i + 1}</p>
+              <h3 className="mt-0.5 text-base text-navy">{j.t}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{j.d}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild size="lg" variant="outline">
+            <Link href="/business-setup">Explore business setup <ArrowRight className="size-5" /></Link>
+          </Button>
+          <Button asChild size="lg" variant="ghost">
+            <Link href="/marketplace">Browse the marketplace</Link>
+          </Button>
+        </div>
+      </Section>
+
+      {/* ---------- 5 · LAUNCH KITS ---------- */}
+      <Section tone="soft">
         <SectionHeading
           eyebrow="Business Launch Kits"
           title="Buy an outcome, not a technical category"
-          lead="Bundles that combine the right services into one result — so you can launch the thing you actually want."
+          lead="Bundles that combine the right services into one result — so you can launch the thing you actually want, not a pile of tools you have to assemble."
         />
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {launchKits.map((k) => (
@@ -192,11 +244,11 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 5 · WHAT YOU CAN BUILD ---------- */}
-      <Section tone="soft">
+      {/* ---------- 6 · MARKETPLACE OF SERVICES ---------- */}
+      <Section tone="light">
         <SectionHeading
-          title="More than a website"
-          lead="A full marketplace of affordable services to launch, grow and run your business."
+          title="One marketplace for everything a business needs"
+          lead="Websites, apps, commerce, growth, content, design and more — modern, AI-powered services at prices a founder can actually afford."
         />
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((c) => (
@@ -218,8 +270,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 6 · HOW IT WORKS ---------- */}
-      <Section tone="light">
+      {/* ---------- 7 · HOW IT WORKS ---------- */}
+      <Section tone="soft">
         <SectionHeading title="From idea to live in three steps" />
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {steps.map((s) => (
@@ -237,12 +289,12 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 7 · COMPARISON ---------- */}
-      <Section tone="soft">
+      {/* ---------- 8 · COMPARISON ---------- */}
+      <Section tone="light">
         <SectionHeading
           eyebrow="Why Start50"
-          title="The sweet spot between an agency and doing it yourself"
-          lead="Agency quality and done-for-you convenience, at a price and speed that fit a founder."
+          title="The modern alternative to the traditional way"
+          lead="The old way means a different vendor for every step — an agency for the site, a firm for the company, a consultant for IT. Start50 aggregates it into one AI-powered platform."
         />
         <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-border bg-white">
           <table className="w-full text-left text-sm">
@@ -250,7 +302,7 @@ export default function HomePage() {
               <tr className="border-b border-border bg-softwhite">
                 <th className="p-4 font-semibold text-navy"> </th>
                 <th className="p-4 text-center font-extrabold text-navy">Start50</th>
-                <th className="p-4 text-center font-semibold text-muted-foreground">Agency</th>
+                <th className="p-4 text-center font-semibold text-muted-foreground">Traditional</th>
                 <th className="p-4 text-center font-semibold text-muted-foreground">DIY builder</th>
               </tr>
             </thead>
@@ -258,7 +310,7 @@ export default function HomePage() {
               {comparison.map((row, i) => (
                 <tr key={row.label} className={i % 2 ? "bg-softwhite/50" : ""}>
                   <td className="p-4 font-medium text-navy">{row.label}</td>
-                  {([row.s50, row.agency, row.diy] as const).map((cell, idx) => (
+                  {([row.s50, row.trad, row.diy] as const).map((cell, idx) => (
                     <td key={idx} className={`p-4 text-center ${idx === 0 ? "font-semibold text-navy" : "text-muted-foreground"}`}>
                       {typeof cell === "boolean" ? (
                         cell ? (
@@ -277,12 +329,12 @@ export default function HomePage() {
           </table>
         </div>
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Agency and DIY figures are typical market ranges for comparison, not quotes.
+          Traditional and DIY figures are typical market ranges for comparison, not quotes.
         </p>
       </Section>
 
-      {/* ---------- 8 · PRICING PREVIEW ---------- */}
-      <Section tone="light">
+      {/* ---------- 9 · PRICING PREVIEW ---------- */}
+      <Section tone="soft">
         <SectionHeading
           eyebrow="Simple pricing"
           title="Start at $50. Scale when you're ready."
@@ -320,8 +372,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 9 · SOLUTIONS ---------- */}
-      <Section tone="soft">
+      {/* ---------- 10 · SOLUTIONS ---------- */}
+      <Section tone="light">
         <SectionHeading title="Built for every kind of founder" />
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {solutions.map((s) => (
@@ -343,8 +395,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 10 · FAQ ---------- */}
-      <Section tone="light">
+      {/* ---------- 11 · FAQ ---------- */}
+      <Section tone="soft">
         <SectionHeading title="Questions, answered" />
         <div className="mx-auto mt-8 max-w-3xl">
           <FaqAccordion items={faqs.slice(0, 5)} />
@@ -356,7 +408,7 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 11 · FINAL CTA ---------- */}
+      {/* ---------- 12 · FINAL CTA ---------- */}
       <CtaBand />
     </>
   );

@@ -106,6 +106,7 @@ export const resourcesMenu: NavColumn[] = [
 
 export const mainNav: NavEntry[] = [
   { label: "Products", columns: productMenu },
+  { label: "Business Setup", href: "/business-setup" },
   { label: "Solutions", columns: solutionsMenu },
   { label: "Pricing", href: "/pricing" },
   { label: "Templates", href: "/templates" },
