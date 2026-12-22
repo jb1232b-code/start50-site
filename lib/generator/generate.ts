@@ -208,7 +208,11 @@ async function buildFrom(
       },
     ];
 
-    const repaired = await askModel(client, repairContent, effort);
+    // Recover at a higher effort than the first pass: a fast low-effort edit that produced
+    // invalid structure (e.g. a new gallery/section) is much more likely to be fixed by a
+    // more careful repair than by another rushed one.
+    const repairEffort = effort === "low" ? "medium" : effort;
+    const repaired = await askModel(client, repairContent, repairEffort);
     try {
       return hydrateImages(parseGeneratedSite(repaired), { industry });
     } catch (e2) {
