@@ -64,9 +64,9 @@ export interface GenerateInput {
   images?: UploadedImage[];
   /** Resolved industry blueprint id (from a template card or inferred). Drives content + design. */
   industryId?: string;
-  /** Generation thoroughness. Defaults to "low" so a rich build completes inside the
-   *  60s serverless cap on Vercel Hobby; raise to "medium"/"high" once the function
-   *  time limit is lifted (Vercel Pro = 300s). */
+  /** Generation thoroughness. Defaults to "medium" (full 5-page depth, ~70-75s) now
+   *  that Vercel Pro lifts the function cap to 300s. Use "low" (~45s) for a leaner
+   *  build, or "high" for maximum depth. */
   effort?: "low" | "medium" | "high";
 }
 
@@ -268,7 +268,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  const site = await buildFrom(client, content, blueprint.id, input.effort ?? "low");
+  const site = await buildFrom(client, content, blueprint.id, input.effort ?? "medium");
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
@@ -367,9 +367,10 @@ function clearImagesForPremium(site: GeneratedSite, cap: number): number {
 export async function regenerateImagesPremium(
   current: GeneratedSite,
   guidance?: string,
-  // 4 = one concurrency wave (~25-30s) so the upgrade finishes inside the 60s Hobby
-  // function cap. Raise once on Vercel Pro (300s) for broader coverage per request.
-  cap = 4,
+  // 10 = broad coverage (hero + key gallery/service shots). Fits comfortably in the
+  // 300s Vercel Pro function cap (~3 concurrency waves, ~75-90s). Each Soul image ≈
+  // $0.094, so 10 ≈ $0.94 per premium request — the owner opts in by asking in chat.
+  cap = 10,
 ): Promise<GeneratedSite> {
   const site = structuredClone(current);
   clearImagesForPremium(site, cap);
