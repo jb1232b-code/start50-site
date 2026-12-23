@@ -22,9 +22,11 @@ const RING_MASK =
 export function BuildingOverlay({ label = "Building your website" }: { label?: string }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
+    // Pace the steps across the real build time (~70s at medium depth) so the screen
+    // doesn't race to "Almost ready…" in 17s and then look frozen for the next minute.
     const t = setInterval(
       () => setStep((s) => (s + 1 < BUILD_STEPS.length ? s + 1 : s)),
-      2400,
+      9000,
     );
     return () => clearInterval(t);
   }, []);
@@ -64,6 +66,9 @@ export function BuildingOverlay({ label = "Building your website" }: { label?: s
           style={{ animation: "s50fade 0.5s ease" }}
         >
           {BUILD_STEPS[step]}
+        </p>
+        <p className="mt-3 text-xs text-neutral-400">
+          Building a full multi-page site usually takes about a minute — hang tight.
         </p>
       </div>
 
