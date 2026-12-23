@@ -229,10 +229,19 @@ export async function hydrateImages(
   const industry = opts.industry ?? site.design?.industry.id;
   const slots = collectImageSlots(site);
 
-  // Group slots by subject+aspect+role so identical subjects resolve a single time.
+  // Group slots so identical SINGLE-image subjects (e.g. one hero reused across pages)
+  // resolve once — but multi-image sections NEVER merge: every gallery image and every
+  // service-card image must get its own distinct photo, even when the model gave them
+  // near-identical queries. Merging those was the cause of a gallery/card row showing
+  // the same photo repeated (most visible when stock is rate-limited and slots fall back
+  // to the industry pool). "detail" = gallery images, "service" = service-card images.
   const groups = new Map<string, Slot[]>();
+  let seq = 0;
   for (const slot of slots) {
-    const key = `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
+    const alwaysDistinct = slot.role === "detail" || slot.role === "service";
+    const key = alwaysDistinct
+      ? `distinct#${seq++}`
+      : `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
     (groups.get(key) ?? groups.set(key, []).get(key)!).push(slot);
   }
   const groupList = [...groups.values()];
