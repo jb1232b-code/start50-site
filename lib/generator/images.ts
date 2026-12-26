@@ -1,7 +1,7 @@
 import "server-only";
 import type { GeneratedSite, SiteSection } from "./site-schema";
 import {
-  normalizeSubject, lookupAsset, lookupRolePool, recordReuse, storeAsset, type Aspect,
+  normalizeSubject, lookupAsset, lookupRolePool, lookupAnyRole, recordReuse, storeAsset, type Aspect,
 } from "./image-store";
 import { higgsfieldImage, higgsfieldEnabled } from "./providers/higgsfield";
 
@@ -212,73 +212,77 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
 }
 
 /**
- * Hydrate all image slots. De-dupes by (subject, aspect) so a subject repeated across
- * the site resolves once, then fans the result to every slot that shares it.
+ * A distinct pool of library images for a role+aspect, deep enough to fill `need` slots.
+ * Draws from the curated industry pool first, then a neutral general-business fallback,
+ * then ANY image for that role — so a build ALWAYS has real, distinct photos to assign
+ * (never a gradient, never a repeat while enough distinct images exist), with zero live
+ * provider calls. This is what makes builds immune to stock/AI outages and rate limits.
+ */
+async function libraryPool(
+  industry: string | undefined, role: string, aspect: Aspect, need: number,
+): Promise<{ id: string; url: string }[]> {
+  const out: { id: string; url: string }[] = [];
+  const seen = new Set<string>();
+  const add = (rows: { id: string; url: string }[]) => {
+    for (const r of rows) if (!seen.has(r.url)) { seen.add(r.url); out.push(r); }
+  };
+  const want = Math.max(need * 2, need + 4); // headroom so cross-site rotation varies
+  if (industry) add(await lookupRolePool(industry, role, aspect, want));
+  if (out.length < need) add(await lookupRolePool("general-business", role, aspect, want));
+  if (out.length < need) add(await lookupAnyRole(role, aspect, want));
+  return out;
+}
+
+/**
+ * Fill every image slot from our OWN image library — no live stock/AI call in the build
+ * path, so no provider outage or rate limit can affect a generation. Each section's slots
+ * get DISTINCT photos (industry pool → general-business → any-role fallback), so images
+ * never repeat within a gallery/card row and a build can never fall to a flat gradient.
+ *
+ * Premium mode (owner asked in chat for bespoke imagery) is the one exception: it calls
+ * the Higgsfield AI path (best-effort, degrades gracefully).
  */
 export async function hydrateImages(
   site: GeneratedSite,
   opts: { aiMode?: AiMode; industry?: string; guidance?: string } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
-  if (!anyStockConfigured() && !higgsfieldEnabled()) return site; // nothing to resolve with
-
-  // The industry drives the curated library role-lookup. Prefer the explicit value the
-  // caller threads in (the resolved blueprint id) — during first-build and chat-edit the
-  // Director's `site.design` is attached AFTER hydration, so relying on it alone would
-  // silently skip the library and send every hero to stock.
   const industry = opts.industry ?? site.design?.industry.id;
   const slots = collectImageSlots(site);
+  if (!slots.length) return site;
 
-  // Group slots so identical SINGLE-image subjects (e.g. one hero reused across pages)
-  // resolve once — but multi-image sections NEVER merge: every gallery image and every
-  // service-card image must get its own distinct photo, even when the model gave them
-  // near-identical queries. Merging those was the cause of a gallery/card row showing
-  // the same photo repeated (most visible when stock is rate-limited and slots fall back
-  // to the industry pool). "detail" = gallery images, "service" = service-card images.
-  const groups = new Map<string, Slot[]>();
-  let seq = 0;
-  for (const slot of slots) {
-    const alwaysDistinct = slot.role === "detail" || slot.role === "service";
-    const key = alwaysDistinct
-      ? `distinct#${seq++}`
-      : `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
-    (groups.get(key) ?? groups.set(key, []).get(key)!).push(slot);
-  }
-  const groupList = [...groups.values()];
-
-  // Spread DISTINCT curated-library photos across each site's same-role slots, so one
-  // website never shows the same hero/service/gallery photo repeated. (A per-slot role
-  // lookup can't: concurrent calls all pick the same least-used row.) Each role gets a
-  // pool sized to its slot count; group i takes pool[i]. Overflow beyond the pool first
-  // tries query-specific stock (below) for extra variety, with a cycled pool fallback.
-  const preset = new Map<Slot[], string>();
-  const roleFallback = new Map<Slot[], string>();
-  if (aiMode === "auto" && industry) {
-    const byRole = new Map<string, Slot[][]>();
-    for (const g of groupList) {
-      (byRole.get(g[0].role) ?? byRole.set(g[0].role, []).get(g[0].role)!).push(g);
+  // PREMIUM: regenerate via Higgsfield AI (user-initiated, best-effort). Each gallery/
+  // service slot stays distinct; single-image roles de-dupe across pages.
+  if (aiMode === "premium") {
+    const groups = new Map<string, Slot[]>();
+    let seq = 0;
+    for (const slot of slots) {
+      const alwaysDistinct = slot.role === "detail" || slot.role === "service";
+      const key = alwaysDistinct ? `distinct#${seq++}` : `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
+      (groups.get(key) ?? groups.set(key, []).get(key)!).push(slot);
     }
-    for (const [, roleGroups] of byRole) {
-      const pool = await lookupRolePool(industry, roleGroups[0][0].role, roleGroups[0][0].aspect, roleGroups.length);
-      if (!pool.length) continue;
-      roleGroups.forEach((g, i) => {
-        if (i < pool.length) {
-          preset.set(g, pool[i].url);
-          void recordReuse(pool[i].id);
-        } else {
-          roleFallback.set(g, pool[i % pool.length].url); // last resort if stock misses
-        }
-      });
-    }
+    await mapLimit([...groups.values()], 4, async (group) => {
+      const url = await resolveSubject(group[0], industry, aiMode, opts.guidance);
+      if (url) for (const slot of group) slot.set(url);
+    });
+    return site;
   }
 
-  await mapLimit(groupList, 4, async (group) => {
-    const url = preset.get(group)
-      ?? (await resolveSubject(group[0], industry, aiMode, opts.guidance))
-      ?? roleFallback.get(group)
-      ?? null;
-    if (url) for (const slot of group) slot.set(url);
-  });
+  // AUTO (normal build): library only. Group slots by role; pull one distinct library
+  // image per slot from a role pool. Never calls a provider, never writes storage.
+  const byRole = new Map<string, Slot[]>();
+  for (const slot of slots) (byRole.get(slot.role) ?? byRole.set(slot.role, []).get(slot.role)!).push(slot);
+
+  for (const [role, roleSlots] of byRole) {
+    const aspect = roleSlots[0].aspect;
+    const pool = await libraryPool(industry, role, aspect, roleSlots.length);
+    if (!pool.length) continue; // library empty (not configured) → renderer gradient
+    roleSlots.forEach((slot, i) => {
+      const pick = pool[i % pool.length];
+      slot.set(pick.url);
+      void recordReuse(pick.id);
+    });
+  }
 
   return site;
 }

@@ -8,6 +8,7 @@ import {
   Sparkles, Leaf, Clock, Shield, Zap, Users, ArrowRight, type LucideIcon,
 } from "lucide-react";
 import type { SiteSection, Theme } from "@/lib/generator/site-schema";
+import { optimizedUrl } from "@/lib/generator/img-url";
 
 /**
  * Shared, skin-agnostic primitives for all generated-site templates.
@@ -33,7 +34,7 @@ export const MMain = motion["main"] as unknown as FC<any>;
 export function Logo({ logo, name, className }: { logo?: { url: string; alt?: string }; name: string; className?: string }) {
   if (!logo?.url) return null;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={logo.url} alt={logo.alt ?? name} className={className ?? "h-10 w-auto"} />;
+  return <img src={optimizedUrl(logo.url, 400)} alt={logo.alt ?? name} className={className ?? "h-10 w-auto"} />;
 }
 
 export { MapPin, Mail, Phone, ArrowRight, Sparkles, Check };
@@ -78,8 +79,9 @@ export const heading: CSSProperties = {
 };
 export const GRADIENT = "linear-gradient(135deg, var(--s50-primary), var(--s50-accent))";
 
-export function photoStyle(url?: string): CSSProperties {
-  if (url) return { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center" };
+export function photoStyle(url?: string, width?: number): CSSProperties {
+  const opt = optimizedUrl(url, width);
+  if (opt) return { backgroundImage: `url(${opt})`, backgroundSize: "cover", backgroundPosition: "center" };
   return { background: GRADIENT };
 }
 

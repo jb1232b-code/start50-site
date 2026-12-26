@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { config, higgsfield } from "@higgsfield/client/v2";
 import { INDUSTRIES, GENERIC_INDUSTRY } from "../lib/catalog/industries.ts";
 
@@ -120,9 +121,10 @@ async function generateAndStore(r: Row): Promise<{ ok: boolean; status?: string 
   if (!srcUrl) return { ok: false, status: "no-url" };
   const res = await fetch(srcUrl);
   if (!res.ok) return { ok: false, status: `download-${res.status}` };
-  const contentType = res.headers.get("content-type") || "image/jpeg";
-  const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
-  const buf = Buffer.from(await res.arrayBuffer());
+  // Downscale + WebP so stored images are ~150KB, not multi-MB 2k PNGs.
+  const raw = Buffer.from(await res.arrayBuffer());
+  let buf = raw, ext = "jpg", contentType = "image/jpeg";
+  try { buf = await sharp(raw).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 72 }).toBuffer(); ext = "webp"; contentType = "image/webp"; } catch {}
   const path = `${r.subjectKey}/${r.industry}-${r.role}-${r.market}-${randomUUID()}.${ext}`;
   const up = await supabase.storage.from(BUCKET).upload(path, buf, { contentType, upsert: false });
   if (up.error) return { ok: false, status: `upload: ${up.error.message}` };

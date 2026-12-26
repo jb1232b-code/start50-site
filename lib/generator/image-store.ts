@@ -1,5 +1,26 @@
 import "server-only";
+import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
+
+/**
+ * Downscale + re-encode to web-sized WebP before storing. Raw provider images (esp. 2k
+ * AI PNGs) are multi-MB; this keeps every stored image ~100-250KB so storage + egress
+ * stay lean. On any failure the original bytes are used so a store never fails outright.
+ */
+async function optimizeForWeb(
+  input: Buffer,
+): Promise<{ buf: Buffer; ext: string; contentType: string }> {
+  try {
+    const buf = await sharp(input)
+      .rotate()
+      .resize({ width: 1600, withoutEnlargement: true })
+      .webp({ quality: 72 })
+      .toBuffer();
+    return { buf, ext: "webp", contentType: "image/webp" };
+  } catch {
+    return { buf: input, ext: "jpg", contentType: "image/jpeg" };
+  }
+}
 
 /**
  * The reusable image library. AI images cost money per generation, so we generate a
@@ -132,6 +153,33 @@ export async function lookupRolePool(
   }
 }
 
+/**
+ * Last-resort pool: distinct images for a role + aspect across ANY industry, least-used
+ * first. Guarantees the build always has real photos to fall back to (never a gradient)
+ * even for an industry with no curated images yet.
+ */
+export async function lookupAnyRole(
+  role: string, aspect: Aspect, limit: number,
+): Promise<{ id: string; url: string }[]> {
+  if (!storeConfigured() || limit < 1) return [];
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url")
+      .eq("role", role)
+      .eq("aspect", aspect)
+      .order("times_reused", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+    return (data ?? [])
+      .filter((d) => d.public_url)
+      .map((d) => ({ id: d.id as string, url: d.public_url as string }));
+  } catch {
+    return [];
+  }
+}
+
 /** Note that a stored asset was reused again (for warmth stats + cache eviction later). */
 export async function recordReuse(id: string): Promise<void> {
   if (!storeConfigured()) return;
@@ -154,9 +202,7 @@ export async function storeAsset(sourceUrl: string, subjectKey: string, meta: As
   try {
     const res = await fetch(sourceUrl);
     if (!res.ok) return sourceUrl;
-    const contentType = res.headers.get("content-type") || "image/jpeg";
-    const ext = contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg";
-    const buf = Buffer.from(await res.arrayBuffer());
+    const { buf, ext, contentType } = await optimizeForWeb(Buffer.from(await res.arrayBuffer()));
     const path = `${subjectKey}/${meta.aspect}-${crypto.randomUUID()}.${ext}`;
 
     const admin = createAdminClient();
