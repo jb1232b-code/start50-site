@@ -34,9 +34,12 @@ function heroUrl(site: Site): string | undefined {
   }
   return undefined;
 }
-function mediaType(url: string): "image/webp" | "image/jpeg" | "image/png" {
-  if (/\.png(\?|$)/i.test(url)) return "image/png";
-  if (/\.jpe?g(\?|$)/i.test(url)) return "image/jpeg";
+/** Detect the real format from the bytes — some library files are WebP under a .png name. */
+function mediaType(buf: Buffer): "image/webp" | "image/jpeg" | "image/png" | "image/gif" {
+  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  if (buf[0] === 0x89 && buf[1] === 0x50) return "image/png";
+  if (buf[0] === 0xff && buf[1] === 0xd8) return "image/jpeg";
+  if (buf.toString("ascii", 0, 3) === "GIF") return "image/gif";
   return "image/webp";
 }
 
@@ -46,27 +49,37 @@ async function scoreOne(site: Site): Promise<{ business: string; slug?: string; 
   if (!url) return { business, slug: site.publicSlug, score: -1, reason: "no hero image" };
   try {
     const buf = Buffer.from(await (await fetch(url)).arrayBuffer());
-    const msg = await anthropic.messages.create({
-      model: "claude-haiku-5-5",
-      max_tokens: 200,
-      system:
-        "You judge whether a website's hero IMAGE visually fits the BUSINESS. Score 0-5: " +
-        "5 = clearly, specifically on-theme; 3 = plausibly related; 0 = unrelated/wrong subject " +
-        "(e.g. an office/warehouse photo for a food or jewellery brand). Reply ONLY strict JSON: " +
-        '{"score":<0-5>,"reason":"<=14 words"}.',
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mediaType(url), data: buf.toString("base64") } },
-          { type: "text", text: `BUSINESS: ${business}\nDoes this hero image fit? JSON only.` },
-        ],
-      }],
-    });
-    const text = msg.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
-    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    return { business, slug: site.publicSlug, score: Number(j.score), reason: String(j.reason ?? "") };
+    let last = "no reply";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const msg = await anthropic.messages.create({
+        model: "claude-haiku-5-5",
+        max_tokens: 500,
+        system:
+          "You judge whether a website's hero IMAGE visually fits the BUSINESS. Score 0-5: " +
+          "5 = clearly, specifically on-theme; 3 = plausibly related; 0 = unrelated/wrong subject " +
+          "(e.g. an office/warehouse photo for a food or jewellery brand). Reply ONLY strict JSON: " +
+          '{"score":<0-5>,"reason":"<=14 words"}.',
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: mediaType(buf), data: buf.toString("base64") } },
+            { type: "text", text: `BUSINESS: ${business}\nDoes this hero image fit? JSON only.` },
+          ],
+        }],
+      });
+      const text = msg.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+      const a = text.indexOf("{"), z = text.lastIndexOf("}");
+      if (a !== -1 && z > a) {
+        try {
+          const j = JSON.parse(text.slice(a, z + 1));
+          return { business, slug: site.publicSlug, score: Number(j.score), reason: String(j.reason ?? "") };
+        } catch { /* fall through to retry */ }
+      }
+      last = `unparseable reply (stop=${msg.stop_reason})`;
+    }
+    return { business, slug: site.publicSlug, score: -1, reason: last };
   } catch (e) {
-    return { business, slug: site.publicSlug, score: -1, reason: e instanceof Error ? e.message : "error" };
+    return { business, slug: site.publicSlug, score: -1, reason: e instanceof Error ? e.message.slice(0, 90) : "error" };
   }
 }
 

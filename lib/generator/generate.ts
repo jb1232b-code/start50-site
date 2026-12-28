@@ -282,10 +282,11 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
-  img?: { industry?: string; subcategory?: string; subjects?: string[] },
+  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number },
   effort: "low" | "medium" | "high" = "medium",
+  waitBudgetMs?: number,
 ): Promise<GeneratedSite> {
-  const data = await askModel(client, content, effort);
+  const data = await askModel(client, content, effort, waitBudgetMs);
   try {
     return hydrateImages(parseGeneratedSite(data), { ...img });
   } catch (e) {
@@ -307,7 +308,7 @@ async function buildFrom(
     // invalid structure (e.g. a new gallery/section) is much more likely to be fixed by a
     // more careful repair than by another rushed one.
     const repairEffort = effort === "low" ? "medium" : effort;
-    const repaired = await askModel(client, repairContent, repairEffort);
+    const repaired = await askModel(client, repairContent, repairEffort, waitBudgetMs);
     try {
       return hydrateImages(parseGeneratedSite(repaired), { ...img });
     } catch (e2) {
@@ -327,6 +328,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
 
   const client = new Anthropic({ apiKey });
+  const startedAt = Date.now();
 
   // Resolve the industry blueprint: an explicit id (from a template card) wins,
   // else infer from the idea + business name. It drives CONTENT here; the Director
@@ -365,7 +367,12 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
 
   const site = await buildFrom(
     client, content,
-    { industry: blueprint.id, subcategory: profile.subcategory, subjects: profile.imageSubjects },
+    {
+      industry: blueprint.id, subcategory: profile.subcategory, subjects: profile.imageSubjects,
+      // In-request image generation must be done by here, however long the build waited
+      // for a model slot — keeps the whole request clear of the 300s function cap.
+      deadlineAt: startedAt + 250_000,
+    },
     input.effort ?? "medium",
   );
   // Attach the Director's design (structure + personality), grounded in the resolved
@@ -426,7 +433,9 @@ export async function editSite(
 
   // Edits run at low effort: they're iterative and must fit the serverless window, so
   // speed matters more than squeezing the last bit of quality out of a single pass.
-  const edited = await buildFrom(client, content, { industry: current.design?.industry.id }, "low");
+  // An edit alone measures ~125-160s (it rewrites the whole site), so it gets a shorter
+  // slot-wait than a build (80s vs 110s) to keep wait + work clear of the 300s function cap.
+  const edited = await buildFrom(client, content, { industry: current.design?.industry.id }, "low", 80_000);
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)

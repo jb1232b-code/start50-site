@@ -309,7 +309,11 @@ export async function backfillSubcategory(
  */
 export async function hydrateImages(
   site: GeneratedSite,
-  opts: { aiMode?: AiMode; industry?: string; subcategory?: string; subjects?: string[]; guidance?: string } = {},
+  opts: {
+    aiMode?: AiMode; industry?: string; subcategory?: string; subjects?: string[]; guidance?: string;
+    /** Epoch ms by which in-request image generation must have finished (function-cap safety). */
+    deadlineAt?: number;
+  } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   const industry = opts.industry ?? site.design?.industry.id;
@@ -356,9 +360,12 @@ export async function hydrateImages(
   // with content generation still clears 300s comfortably.
   const freshByRole = new Map<string, { id: string; url: string }[]>();
   if (subjects.length && higgsfieldEnabled()) {
+    // A SPECIFIC niche is covered only by its OWN niche pool — the broad industry pool is
+    // merely related (an axe-throwing venue is not a cocktail bar; measured 2/5 relevance).
+    // A business with no specific niche is covered by a seeded industry pool.
     let onTheme = false;
     if (themed) onTheme = (await lookupSubcatPool(industry!, subcategory, "service", "landscape", 1)).length > 0;
-    if (!onTheme && industry) onTheme = (await lookupRolePool(industry, "service", "landscape", 1)).length > 0;
+    else if (industry) onTheme = (await lookupRolePool(industry, "service", "landscape", 1)).length > 0;
     if (!onTheme) {
       const SYNC_BUDGET_MS = 70_000; // hard wall-clock ceiling for in-request generation
       const PER_IMAGE_MS = 30_000;   // hard per-image ceiling (passed to the provider)
@@ -372,6 +379,9 @@ export async function hydrateImages(
       for (const p of plan) {
         if (!byRole.has(p.role)) continue;
         if (Date.now() - started > SYNC_BUDGET_MS) break; // budget spent → rest via background
+        // Deadline-aware: if this build already spent long waiting for a model slot, don't
+        // start a batch that could carry the request past the function cap.
+        if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) break;
         const imgs = await generateSubcatImages(
           industry!, subcategory, p.role, "landscape", p.ratio, subjects, p.count, PER_IMAGE_MS,
         );
