@@ -210,33 +210,67 @@ function zodIssueLines(err: z.ZodError): string {
     .join("\n");
 }
 
-/** Ask the model once, parse the JSON out of the reply. */
+/**
+ * Thrown when the build can't get an Anthropic slot within its wait budget (sustained
+ * overload well beyond the org's concurrent-request limit). Surfaced to the UI as a
+ * friendly "high demand" message, never a crash.
+ */
+export class BusyError extends Error {
+  constructor() { super("We're building a lot of sites right now — please try again in a moment."); }
+}
+
+/**
+ * In-request admission gate (distributed-safe, no shared state): on an Anthropic 429/529
+ * — the org-wide concurrent-request limit is the real ceiling under an ad spike — WAIT with
+ * jittered exponential backoff and retry, instead of failing. Builds are ~75-99s, so a slot
+ * frees quickly; excess builds queue themselves via backoff and succeed. Bounded by
+ * `waitBudgetMs` so the wait never collides with Vercel's 300s function cap: if no slot
+ * opens in time we throw BusyError (graceful) rather than risk a timeout. Jitter disperses
+ * the thundering herd so freed slots are taken one at a time, not re-contended all at once.
+ */
 async function askModel(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
   effort: "low" | "medium" | "high" = "medium",
+  waitBudgetMs = 110_000,
 ): Promise<unknown> {
-  const msg = await client.messages
-    .stream({
-      model: "claude-opus-5-5",
-      max_tokens: 24000, // content-rich multi-page sites can be large
-      output_config: { effort },
-      system: SYSTEM,
-      messages: [{ role: "user", content }],
-    })
-    .finalMessage();
+  const start = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const msg = await client.messages
+        .stream({
+          model: "claude-opus-5-5",
+          max_tokens: 24000, // content-rich multi-page sites can be large
+          output_config: { effort },
+          system: SYSTEM,
+          messages: [{ role: "user", content }],
+        })
+        .finalMessage();
 
-  const text = msg.content
-    .filter((b): b is Anthropic.TextBlock => b.type === "text")
-    .map((b) => b.text)
-    .join("");
+      const text = msg.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("");
 
-  if (!text.trim()) throw new Error("The generator returned no content.");
+      if (!text.trim()) throw new Error("The generator returned no content.");
 
-  try {
-    return JSON.parse(extractJson(text));
-  } catch {
-    throw new Error("The generator did not return valid JSON.");
+      try {
+        return JSON.parse(extractJson(text));
+      } catch {
+        throw new Error("The generator did not return valid JSON.");
+      }
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      const retryable = status === 429 || status === 529; // rate limit / overloaded
+      const elapsed = Date.now() - start;
+      // Backoff grows 1.2s,2.4s,4.8s… capped at 12s, plus up to 2s jitter.
+      const wait = Math.min(12_000, 1_200 * 2 ** attempt) + Math.random() * 2_000;
+      if (!retryable || elapsed + wait > waitBudgetMs) {
+        if (retryable) throw new BusyError();
+        throw e;
+      }
+      await new Promise((r) => setTimeout(r, wait));
+    }
   }
 }
 
