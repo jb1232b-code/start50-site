@@ -38,12 +38,15 @@ const MARKETS: Record<string, { name: string; profile: string }> = {
   ID: { name: "Indonesia", profile: "Modern Indonesian setting (Jakarta/Bandung/Surabaya), tropical greenery, regional architecture, diverse Indonesian residents" },
 };
 
-// Per-role market coverage: heroes are location-sensitive (5 markets); details least (2).
+// Per-role market coverage. All roles now span 5 markets so every industry+role has a
+// pool of ~5 DISTINCT images — enough to fill a gallery/card row without repeats and give
+// cross-site variety. (Was hero 5 / about 3 / service 2 / detail 2 — the thin service/
+// detail pools were why galleries repeated once stock ran out.)
 const ROLE_MARKETS: Record<string, string[]> = {
   hero: ["SG", "IN", "US", "TH", "ID"],
-  about: ["SG", "US", "IN"],
-  service: ["SG", "US"],
-  detail: ["SG", "US"],
+  about: ["SG", "IN", "US", "TH", "ID"],
+  service: ["SG", "IN", "US", "TH", "ID"],
+  detail: ["SG", "IN", "US", "TH", "ID"],
 };
 
 type RoleSpec = { aspect: string; ratio: string; frame: string; subject: (subs: string[], desc: string) => string };
@@ -76,13 +79,40 @@ function buildPrompt(desc: string, subs: string[], role: string, marketCode: str
   return `Create one photorealistic image for a ${mk.name} business website. ${spec.subject(subs, desc)}. ${mk.profile}. ${spec.frame}. Original commercial stock photography, authentic natural materials, believable proportions, controlled lighting. No text, logos, readable screens, watermark, collage, duplicated people, distorted anatomy or unsafe actions.`;
 }
 
+// For service/detail (the multi-image product/gallery roles) generate one image PER
+// blueprint imageSubject so a page gets genuinely DIFFERENT on-theme shots (e.g. a
+// jewellery collection shows earrings, a ring, a boutique display — not the same
+// offering five times). A couple of market settings per subject add further variety.
+const PRODUCT_MARKETS = ["SG", "US"];
+function buildProductPrompt(subject: string, desc: string, role: string, marketCode: string): string {
+  const mk = MARKETS[marketCode];
+  const frame = role === "detail"
+    ? "Close-up 4:3 macro detail shot, shallow depth of field, tactile texture, single subject"
+    : "Clean 4:3 product image, one clear hero subject, uncluttered background, soft natural light";
+  return `Create one photorealistic image for a ${mk.name} business website. ${subject} — for ${desc} ${frame}. ${mk.profile}. Original commercial stock photography, authentic natural materials, believable proportions, controlled lighting. No text, logos, readable screens, watermark, collage, duplicated people, distorted anatomy or unsafe actions.`;
+}
+
 // Build the row list from the real registry.
 const ALL = [...INDUSTRIES, GENERIC_INDUSTRY];
 type Row = { industry: string; role: string; aspect: string; ratio: string; market: string; subjectKey: string; prompt: string };
 const ROWS: Row[] = [];
 for (const ind of ALL) {
+  const subs = ind.imageSubjects.length ? ind.imageSubjects : [ind.description];
   for (const [role, markets] of Object.entries(ROLE_MARKETS)) {
     const spec = ROLE_SPEC[role];
+    if (role === "service" || role === "detail") {
+      // one distinct, on-theme product shot per imageSubject × a couple of markets
+      subs.forEach((sub, i) => {
+        for (const market of PRODUCT_MARKETS) {
+          ROWS.push({
+            industry: ind.id, role, aspect: spec.aspect, ratio: spec.ratio,
+            market: `${market}s${i}`, subjectKey: `${ind.id}-${role}-${i}`,
+            prompt: buildProductPrompt(sub, ind.description, role, market),
+          });
+        }
+      });
+      continue;
+    }
     for (const market of markets) {
       ROWS.push({
         industry: ind.id, role, aspect: spec.aspect, ratio: spec.ratio, market,
