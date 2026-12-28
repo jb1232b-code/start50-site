@@ -3,15 +3,20 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { generateSite, editSite, regenerateImagesPremium } from "@/lib/generator/generate";
 import { recordPurchase } from "@/app/checkout/website/actions";
-import { savePreviewSite } from "@/lib/db/records";
+import { getPublishedSite, savePreviewSite, updateSiteBySlug } from "@/lib/db/records";
 import { chargeTest } from "@/lib/payments/stripe";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 
 /**
- * GUARDED test/load endpoint — NOT a public feature. One real Vercel function per call, so a
- * concurrent burst faithfully exercises the production stack (300s cap, the admission gate,
- * Anthropic/Higgsfield/Stripe/Supabase). Drives a full guest journey:
- *   generateSite → [editSite] → [regenerateImagesPremium] → publish (paid) or preview (draft).
+ * GUARDED test/load endpoint — NOT a public feature. Each call is ONE step of a guest journey
+ * and ONE real Vercel function, exactly as in production (where build, chat edit and premium
+ * images are separate requests, each with its own 300s budget):
+ *
+ *   op "build"   → generateSite, then publish live after a real Stripe TEST charge
+ *                  (mode "paid") or save an unpaid preview draft (mode "preview").
+ *   op "edit"    → apply a chat edit to a saved draft (by slug).
+ *   op "premium" → premium (Higgsfield Soul) image pass on a saved draft (by slug).
+ *
  * Requires the secret START50_TEST_KEY in the body; a wrong/absent key is indistinguishable
  * from a missing route (404). Used only by scripts/loadtest-journey.mts.
  */
@@ -49,40 +54,52 @@ export async function POST(req: Request) {
   }
   if (!keyOk(body.key)) return new NextResponse("Not found", { status: 404 });
 
-  const idea = String(body.idea ?? "").slice(0, 2000);
-  const email = String(body.email ?? "").slice(0, 120);
-  const name = body.name ? String(body.name).slice(0, 80) : undefined;
-  const mode: "paid" | "preview" = body.mode === "paid" ? "paid" : "preview";
-  const edit = body.edit ? String(body.edit).slice(0, 500) : undefined;
-  const premium = body.premium ? String(body.premium).slice(0, 500) : undefined;
-  if (!idea) return NextResponse.json({ ok: false, error: "missing idea" }, { status: 400 });
+  const op = body.op === "edit" ? "edit" : body.op === "premium" ? "premium" : "build";
+  const done = (extra: Record<string, unknown>) => NextResponse.json({ ok: true, op, ...extra, ms: Date.now() - t0 });
 
   try {
-    let site = await generateSite({ idea });
-    if (edit) site = await editSite(site, edit);
-    if (premium) site = await regenerateImagesPremium(site, premium, 8);
-    const skin = site.design?.personality ?? null;
+    if (op === "build") {
+      const idea = String(body.idea ?? "").slice(0, 2000);
+      const email = String(body.email ?? "").slice(0, 120);
+      const name = body.name ? String(body.name).slice(0, 80) : undefined;
+      const mode: "paid" | "preview" = body.mode === "paid" ? "paid" : "preview";
+      if (!idea) return NextResponse.json({ ok: false, error: "missing idea" }, { status: 400 });
 
-    if (mode === "paid") {
-      const ref = await chargeTest(50, email);
-      const res = await recordPurchase({ site, selected: [], email, name, skin, paymentRef: ref, sandbox: false });
-      if (!res.ok) throw new Error(res.error);
-      return NextResponse.json({
-        ok: true, mode, orderId: res.orderId, slug: res.publicSlug,
-        url: res.publicSlug ? `/s/${res.publicSlug}` : null,
-        heroUrl: heroUrlOf(site), imgCount: imageCount(site), ms: Date.now() - t0,
-      });
+      const site = await generateSite({ idea });
+      const skin = site.design?.personality ?? null;
+      const info = { mode, heroUrl: heroUrlOf(site), imgCount: imageCount(site) };
+
+      if (mode === "paid") {
+        const ref = await chargeTest(50, email);
+        const res = await recordPurchase({ site, selected: [], email, name, skin, paymentRef: ref, sandbox: false });
+        if (!res.ok) throw new Error(res.error);
+        return done({ ...info, orderId: res.orderId, slug: res.publicSlug, url: res.publicSlug ? `/s/${res.publicSlug}` : null });
+      }
+      const slug = await savePreviewSite(site, skin);
+      return done({ ...info, slug, url: `/s/${slug}` });
     }
 
-    const slug = await savePreviewSite(site, skin);
-    return NextResponse.json({
-      ok: true, mode, slug, url: `/s/${slug}`,
-      heroUrl: heroUrlOf(site), imgCount: imageCount(site), ms: Date.now() - t0,
-    });
+    // edit / premium operate on a saved draft.
+    const slug = String(body.slug ?? "");
+    const current = slug ? await getPublishedSite(slug) : null;
+    if (!current) return NextResponse.json({ ok: false, error: "unknown slug" }, { status: 400 });
+
+    if (op === "edit") {
+      const instruction = String(body.edit ?? "").slice(0, 500);
+      if (!instruction) return NextResponse.json({ ok: false, error: "missing edit" }, { status: 400 });
+      const edited = await editSite(current, instruction);
+      await updateSiteBySlug(slug, edited);
+      return done({ slug, url: `/s/${slug}`, imgCount: imageCount(edited) });
+    }
+
+    const guidance = String(body.premium ?? "").slice(0, 500);
+    const upgraded = await regenerateImagesPremium(current, guidance || undefined, 8);
+    await updateSiteBySlug(slug, upgraded);
+    return done({ slug, url: `/s/${slug}`, heroUrl: heroUrlOf(upgraded), imgCount: imageCount(upgraded) });
   } catch (e) {
     // 200 with ok:false so the harness tallies failures gracefully instead of throwing.
     return NextResponse.json(
-      { ok: false, error: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 },
+      { ok: false, op, error: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 },
       { status: 200 },
     );
   }

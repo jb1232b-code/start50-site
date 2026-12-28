@@ -74,10 +74,17 @@ const PREMIUM = [
 
 function businessFor(i: number): string {
   // Interleave matched + cold so both paths run throughout the burst. 50 unique across both.
-  return i % 5 < 2 ? MATCHED[(Math.floor(i / 5) * 2 + (i % 5)) % MATCHED.length] : COLD[i % COLD.length];
+  // Each block of 5 = 2 matched + 3 cold → 20 matched + 30 cold over 50, no repeats.
+  const block = Math.floor(i / 5), pos = i % 5;
+  return pos < 2 ? MATCHED[(block * 2 + pos) % MATCHED.length] : COLD[(block * 3 + (pos - 2)) % COLD.length];
 }
 
-type Res = { i: number; ok: boolean; business: string; ms: number; url?: string; heroUrl?: string; imgCount?: number; error?: string };
+type Step = "build" | "edit" | "premium";
+type Res = {
+  i: number; ok: boolean; business: string; url?: string; imgCount?: number;
+  steps: Partial<Record<Step, number>>; // ms per completed step
+  failedAt?: Step; error?: string;
+};
 
 async function libraryCount(): Promise<number> {
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -87,39 +94,63 @@ async function libraryCount(): Promise<number> {
   return count ?? 0;
 }
 
-async function runOne(i: number): Promise<Res> {
-  const business = businessFor(i);
-  const n = String(i + 1).padStart(2, "0");
-  const body: Record<string, unknown> = {
-    key: KEY, idea: business, email: `loadtest+${n}@start50.co`, name: `Load Test ${n}`, mode: STAGE,
-  };
-  if (STAGE === "preview") {
-    body.edit = EDITS[i % EDITS.length];
-    if (i % 6 === 0) body.premium = PREMIUM[(i / 6) % PREMIUM.length | 0]; // ~1 in 6 → premium Soul
-  }
+/** One step = one HTTP call = one real Vercel function (its own 300s budget), as in prod. */
+async function call(body: Record<string, unknown>): Promise<{ ok: boolean; j: Record<string, unknown>; ms: number; error?: string }> {
   const t0 = Date.now();
   try {
     const r = await fetch(`${BASE}/api/test-build`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: KEY, ...body }),
     });
-    const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    const text = await r.text();
+    let j: Record<string, unknown> = {};
+    try { j = JSON.parse(text); } catch { /* e.g. a Vercel 504 timeout page */ }
     const ms = Date.now() - t0;
-    if (j.ok) {
-      process.stdout.write(`  \u2713 #${n} ${(ms / 1000).toFixed(1)}s  ${j.imgCount}img  ${BASE}${j.url}  ${business.slice(0, 38)}\n`);
-      return { i, ok: true, business, ms, url: `${BASE}${j.url}`, heroUrl: j.heroUrl as string, imgCount: j.imgCount as number };
-    }
-    process.stdout.write(`  \u2717 #${n} ${(ms / 1000).toFixed(1)}s  FAIL: ${j.error ?? r.status}  ${business.slice(0, 34)}\n`);
-    return { i, ok: false, business, ms, error: String(j.error ?? `http ${r.status}`) };
+    if (j.ok) return { ok: true, j, ms };
+    return { ok: false, j, ms, error: String(j.error ?? `http ${r.status}${r.status === 504 ? " (function timed out)" : ""}`) };
   } catch (e) {
-    const ms = Date.now() - t0;
-    const error = e instanceof Error ? e.message : String(e);
-    process.stdout.write(`  \u2717 #${n} ${(ms / 1000).toFixed(1)}s  ERROR: ${error}\n`);
-    return { i, ok: false, business, ms, error };
+    return { ok: false, j: {}, ms: Date.now() - t0, error: e instanceof Error ? e.message : String(e) };
   }
 }
 
+async function runOne(i: number): Promise<Res> {
+  const business = businessFor(i);
+  const n = String(i + 1).padStart(2, "0");
+  const res: Res = { i, ok: false, business, steps: {} };
+  const sec = (ms: number) => (ms / 1000).toFixed(0) + "s";
+  const fail = (step: Step, r: { ms: number; error?: string }): Res => {
+    process.stdout.write(`  \u2717 #${n} ${step} FAILED after ${sec(r.ms)}: ${r.error}  ${business.slice(0, 34)}\n`);
+    return { ...res, failedAt: step, error: `${step}: ${r.error}` };
+  };
+
+  // Step 1 — build (+ Stripe test charge & publish when paid; preview draft otherwise).
+  const b = await call({ op: "build", idea: business, email: `loadtest+${n}@start50.co`, name: `Load Test ${n}`, mode: STAGE });
+  if (!b.ok) return fail("build", b);
+  res.steps.build = b.ms;
+  res.url = `${BASE}${b.j.url}`;
+  res.imgCount = b.j.imgCount as number;
+  const slug = b.j.slug as string;
+
+  if (STAGE === "preview") {
+    // Step 2 — a chat edit, as its own request.
+    const e = await call({ op: "edit", slug, edit: EDITS[i % EDITS.length] });
+    if (!e.ok) return fail("edit", e);
+    res.steps.edit = e.ms;
+    // Step 3 — premium (Higgsfield Soul) images for ~1 in 6 customers.
+    if (i % 6 === 0) {
+      const p = await call({ op: "premium", slug, premium: PREMIUM[(i / 6) % PREMIUM.length | 0] });
+      if (!p.ok) return fail("premium", p);
+      res.steps.premium = p.ms;
+    }
+  }
+
+  const parts = (Object.entries(res.steps) as [Step, number][]).map(([k, v]) => `${k} ${sec(v)}`).join(" · ");
+  process.stdout.write(`  \u2713 #${n} ${parts}  ${res.imgCount}img  ${res.url}  ${business.slice(0, 30)}\n`);
+  return { ...res, ok: true };
+}
+
 async function main() {
-  console.log(`\nJourney load test · stage=${STAGE} · ${N} customers · concurrency ${C} · ${BASE}\n`);
+  console.log(`\nJourney load test · stage=${STAGE} · ${N} customers · concurrency ${C} · ${BASE}`);
+  console.log(`Each step is a separate request (own 300s budget), as in production.\n`);
   const libBefore = await libraryCount();
   console.log(`Image library before: ${libBefore.toLocaleString()}\n`);
 
@@ -133,16 +164,21 @@ async function main() {
 
   const ok = results.filter((r) => r.ok).sort((a, b) => a.i - b.i);
   const fail = results.filter((r) => !r.ok);
-  const times = ok.map((r) => r.ms).sort((a, b) => a - b);
-  const pct = (p: number) => (times.length ? times[Math.min(times.length - 1, Math.floor(p * times.length))] : 0);
   const s = (ms: number) => (ms / 1000).toFixed(1) + "s";
 
   console.log(`\n────────── ${STAGE.toUpperCase()} RESULTS ──────────`);
-  console.log(`Total:        ${results.length}  (${ok.length} ok, ${fail.length} failed)`);
+  console.log(`Customers:    ${results.length}  (${ok.length} completed every step, ${fail.length} failed)`);
   console.log(`Wall clock:   ${wall.toFixed(1)}s`);
-  if (times.length) {
-    console.log(`Latency  p50 ${s(pct(0.5))}  p90 ${s(pct(0.9))}  p95 ${s(pct(0.95))}  max ${s(times[times.length - 1])}`);
-    console.log(`Danger:       ${ok.filter((r) => r.ms > 240_000).length} >240s,  ${ok.filter((r) => r.ms > 300_000).length} >300s`);
+  let worst = 0;
+  for (const step of ["build", "edit", "premium"] as Step[]) {
+    const t = results.map((r) => r.steps[step]).filter((x): x is number => typeof x === "number").sort((a, b) => a - b);
+    if (!t.length) continue;
+    const pct = (p: number) => t[Math.min(t.length - 1, Math.floor(p * t.length))];
+    worst = Math.max(worst, t[t.length - 1]);
+    console.log(
+      `${step.padEnd(8)} n=${String(t.length).padStart(2)}  p50 ${s(pct(0.5))}  p90 ${s(pct(0.9))}  p95 ${s(pct(0.95))}  max ${s(t[t.length - 1])}` +
+      `   >240s: ${t.filter((x) => x > 240_000).length}`,
+    );
   }
   console.log(`Image library: ${libBefore.toLocaleString()} → ${libAfter.toLocaleString()}  (+${(libAfter - libBefore).toLocaleString()} indexed)`);
   if (fail.length) {
@@ -154,8 +190,8 @@ async function main() {
 
   const outFile = new URL(`../loadtest-${STAGE}-links.txt`, import.meta.url);
   writeFileSync(outFile, ok.map((r) => `${r.url}\t${r.business}`).join("\n") + "\n");
-  console.log(`\nLive links → ${outFile.pathname}`);
-  console.log(`Verdict: ${fail.length === 0 && (times[times.length - 1] ?? 0) < 240_000 ? "PASS" : "REVIEW"}\n`);
+  console.log(`\nLive links → loadtest-${STAGE}-links.txt`);
+  console.log(`Verdict: ${fail.length === 0 && worst < 240_000 ? "PASS" : "REVIEW"}\n`);
 }
 
 await main();

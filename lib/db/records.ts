@@ -127,6 +127,17 @@ export async function getOrderSiteSlug(orderId: string): Promise<string | null> 
   return (data?.data as GeneratedSite | undefined)?.publicSlug ?? null;
 }
 
+/** Replace a stored site's content in place (keeps its slug + status). Used by the guarded
+ *  test endpoint to apply a chat edit / premium image pass to a saved preview draft. */
+export async function updateSiteBySlug(slug: string, site: GeneratedSite): Promise<void> {
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("sites")
+    .update({ data: { ...site, publicSlug: slug }, business_name: site.businessName })
+    .eq("data->>publicSlug", slug);
+  if (error) throw new Error(error.message);
+}
+
 export async function getOrder(id: string): Promise<Order | null> {
   const admin = createAdminClient();
   const { data, error } = await admin.from("orders").select("data").eq("id", id).maybeSingle();
