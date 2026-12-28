@@ -138,16 +138,62 @@ export async function lookupRolePool(
     const admin = createAdminClient();
     const { data } = await admin
       .from("image_assets")
-      .select("id, public_url")
+      .select("id, public_url, tags, model")
       .eq("industry", industry)
       .eq("role", role)
       .eq("aspect", aspect)
       .order("times_reused", { ascending: true })
       .order("id", { ascending: true }) // stable tiebreak so the spread is deterministic
-      .limit(limit);
+      .limit(Math.max(limit * 6, 120)); // over-fetch: business-specific rows are filtered out below
     return (data ?? [])
-      .filter((d) => d.public_url)
+      .filter((d) => d.public_url && isGenericAsset(d as { tags?: string[] | null; model?: string | null }))
+      .slice(0, limit)
       .map((d) => ({ id: d.id as string, url: d.public_url as string }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Is this a GENERIC library image, safe to show on any business in its industry?
+ * Images generated for one specific niche (tagged `sub:<industry>:<niche>`) or for one
+ * owner's premium request (Soul) are business-specific: they must never surface through the
+ * broad industry pool, or one niche's photos appear on another's site (measured under load:
+ * a cheese dairy rendered with hot-sauce bottles — both "handmade-crafts").
+ */
+function isGenericAsset(row: { tags?: string[] | null; model?: string | null }): boolean {
+  if ((row.tags ?? []).some((t) => typeof t === "string" && t.startsWith("sub:"))) return false;
+  if (row.model && row.model.includes("soul")) return false;
+  return true;
+}
+
+let _nicheCache: { at: number; list: string[] } | null = null;
+/**
+ * The niches that already have images, as "industry/niche-slug" strings. Given to the
+ * classifier so it REUSES an existing slug instead of inventing a near-duplicate
+ * ("fine-diamond-gold" vs "diamond-gold-fine"), which would miss the cache and regenerate.
+ * Cached in-process for 10 minutes; returns [] on any error.
+ */
+export async function knownNiches(): Promise<string[]> {
+  if (!storeConfigured()) return [];
+  if (_nicheCache && Date.now() - _nicheCache.at < 600_000) return _nicheCache.list;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("tags")
+      .eq("role", "hero")
+      .not("tags", "is", null)
+      .limit(5000);
+    const set = new Set<string>();
+    for (const r of (data ?? []) as { tags: string[] | null }[]) {
+      for (const t of r.tags ?? []) {
+        const m = typeof t === "string" ? t.match(/^sub:([^:]+):(.+)$/) : null;
+        if (m) set.add(`${m[1]}/${m[2]}`);
+      }
+    }
+    _nicheCache = { at: Date.now(), list: [...set].sort() };
+    return _nicheCache.list;
   } catch {
     return [];
   }
@@ -197,14 +243,15 @@ export async function lookupAnyRole(
     const admin = createAdminClient();
     const { data } = await admin
       .from("image_assets")
-      .select("id, public_url")
+      .select("id, public_url, tags, model")
       .eq("role", role)
       .eq("aspect", aspect)
       .order("times_reused", { ascending: true })
       .order("id", { ascending: true })
-      .limit(limit);
+      .limit(Math.max(limit * 6, 120));
     return (data ?? [])
-      .filter((d) => d.public_url)
+      .filter((d) => d.public_url && isGenericAsset(d as { tags?: string[] | null; model?: string | null }))
+      .slice(0, limit)
       .map((d) => ({ id: d.id as string, url: d.public_url as string }));
   } catch {
     return [];

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { parseGeneratedSite, type GeneratedSite, type SiteSection, type UploadedImage } from "./site-schema";
 import { after } from "next/server";
 import { hydrateImages, backfillSubcategory } from "./images";
-import { lookupSubcatPool } from "./image-store";
+import { lookupSubcatPool, knownNiches } from "./image-store";
 import { deriveDesign, sectionKindsOf } from "./design-director";
 import { INDUSTRIES, industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
 
@@ -45,6 +45,25 @@ export async function classifyIndustry(text: string): Promise<string> {
   return fallback;
 }
 
+/**
+ * Run a short model call, WAITING (jittered backoff) when the org's concurrent-request limit
+ * or an overload rejects it, up to `waitBudgetMs`. Without this the business classifier
+ * failed silently in a traffic spike and every dependent decision degraded with it.
+ */
+async function withSlotRetry<T>(fn: () => Promise<T>, waitBudgetMs: number): Promise<T> {
+  const start = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const status = (e as { status?: number })?.status;
+      const wait = Math.min(8_000, 1_000 * 2 ** attempt) + Math.random() * 1_500;
+      if ((status !== 429 && status !== 529) || Date.now() - start + wait > waitBudgetMs) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 export type BusinessProfile = {
   /** Broad industry id (for the fallback image pool). */
   industry: string;
@@ -75,17 +94,23 @@ export async function classifyBusiness(text: string): Promise<BusinessProfile> {
   try {
     const client = new Anthropic({ apiKey });
     const list = INDUSTRIES.map((b) => `${b.id} — ${b.description}`).join("\n");
-    const msg = await client.messages.create({
+    // Niches that already have images: reusing an existing slug is a cache hit; a
+    // near-duplicate slug would regenerate the same photos.
+    const niches = await knownNiches();
+    const nicheHint = niches.length
+      ? `\n\nExisting niches (industry/subcategory). If one genuinely fits this business, REUSE its industry and subcategory EXACTLY; otherwise invent a new subcategory:\n${niches.join(", ")}`
+      : "";
+    const msg = await withSlotRetry(() => client.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 400,
+      max_tokens: 500,
       system:
         "You profile a business for an automatic website builder's IMAGE library. Return STRICT JSON: " +
         '{"industry":"<one id from the list>","subcategory":"<short-slug>","imageSubjects":["...","...","...","..."]}. ' +
         "Rules: `industry` = the broad id (a software app/platform is saas-startup; physical products = the store/retail id). " +
         "`subcategory` = a lowercase-hyphen slug for the SPECIFIC niche or speciality named or implied (e.g. a Balinese jewellery shop -> \"balinese-traditional\"; a South Indian kitchen -> \"south-indian\"; an aircon technician -> \"aircon\"; a Neapolitan pizzeria -> \"neapolitan-pizza\"). Use \"general\" only if nothing specific is implied. " +
         "`imageSubjects` = 4-6 SPECIFIC, photographable subjects this exact business's product/gallery photos should show — concrete and on-theme (for Balinese jewellery: \"balinese silver temple-motif necklace\", \"beaded shell bracelet on wrist\", \"carved bone pendant close-up\", \"artisan hands setting a stone\"). No text/logos. Reply with ONLY the JSON.",
-      messages: [{ role: "user", content: `Industry ids:\n${list}\n\nBusiness: "${text}"\n\nJSON:` }],
-    });
+      messages: [{ role: "user", content: `Industry ids:\n${list}${nicheHint}\n\nBusiness: "${text}"\n\nJSON:` }],
+    }), 45_000);
     const raw = msg.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
     const parsed = JSON.parse(extractJson(raw)) as Partial<BusinessProfile>;
     const industry = parsed.industry && (parsed.industry === "general-business" || INDUSTRIES.some((b) => b.id === parsed.industry))
@@ -95,7 +120,9 @@ export async function classifyBusiness(text: string): Promise<BusinessProfile> {
       ? parsed.imageSubjects.map((s) => String(s).slice(0, 120)).slice(0, 8)
       : industryById(industry).imageSubjects;
     return { industry, subcategory, imageSubjects };
-  } catch {
+  } catch (e) {
+    // Loud, not silent: a keyword fallback means generic images for this build.
+    console.log(`[gen] classifier FAILED → keyword fallback (${e instanceof Error ? e.message.slice(0, 120) : "error"})`);
     return fallback();
   }
 }
@@ -387,6 +414,10 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
+  site.niche = {
+    subcategory: profile.subcategory.slice(0, 60),
+    subjects: profile.imageSubjects.slice(0, 10).map((x) => x.slice(0, 160)),
+  };
   site.design = deriveDesign({
     slug: site.slug,
     industryId: blueprint.id,
@@ -431,6 +462,7 @@ export async function editSite(
   const forModel: Record<string, unknown> = { ...current };
   delete forModel.design;
   delete forModel.publicSlug;
+  delete forModel.niche;
 
   const content: Anthropic.ContentBlockParam[] = [
     {
@@ -450,9 +482,18 @@ export async function editSite(
 
   // Edits run at low effort: they're iterative and must fit the serverless window, so
   // speed matters more than squeezing the last bit of quality out of a single pass.
-  // An edit alone measures ~125-160s (it rewrites the whole site), so it gets a shorter
-  // slot-wait than a build (80s vs 110s) to keep wait + work clear of the 300s function cap.
-  const edited = await buildFrom(client, content, { industry: current.design?.industry.id }, "low", 80_000);
+  // With the double pass gone an edit runs ~70-90s, so it can afford a longer slot-wait.
+  const edited = await buildFrom(
+    client, content,
+    {
+      industry: current.design?.industry.id,
+      // Any image the edit adds or re-sources comes from the business's OWN niche pool.
+      subcategory: current.niche?.subcategory, subjects: current.niche?.subjects,
+      deadlineAt: Date.now() + 250_000,
+    },
+    "low", 120_000,
+  );
+  if (current.niche) edited.niche = current.niche;
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)

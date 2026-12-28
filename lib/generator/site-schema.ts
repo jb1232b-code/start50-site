@@ -221,6 +221,9 @@ export const generatedSiteSchema = z.object({
   /** Design spec (structure + personality). Optional for back-compat; derived by
    *  the Design Director when absent. */
   design: designSpecSchema.optional(),
+  /** The business's image niche, fixed at first build (machine-owned, never model-written):
+   *  the subcategory slug its photos are cached under + what those photos should depict. */
+  niche: z.object({ subcategory: z.string().max(60), subjects: z.array(z.string().max(160)).max(10) }).optional(),
   /** URL slug for the published, publicly-served site (start50.co/s/<publicSlug>).
    *  Assigned at purchase; absent on an unpublished draft. */
   publicSlug: z.string().optional(),

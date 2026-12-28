@@ -222,13 +222,17 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
  * fallbacks are reached ONLY for an industry with no curated images at all (unseeded).
  */
 async function libraryPool(
-  industry: string | undefined, role: string, aspect: Aspect, need: number,
+  industry: string | undefined, role: string, aspect: Aspect, need: number, themed = false,
 ): Promise<{ id: string; url: string }[]> {
   const want = Math.max(need * 2, need + 4); // headroom so cross-site rotation varies
   if (industry) {
     const pool = await lookupRolePool(industry, role, aspect, want);
     if (pool.length) return pool; // seeded industry → its own photos only (cycled if short)
   }
+  // A SPECIFIC niche whose own images could not be produced and whose industry has no
+  // generic photos gets NO photo (the renderer paints a themed gradient) rather than an
+  // unrelated one: an office shot on a mushroom farm's site is worse than no image.
+  if (themed) return [];
   // Unseeded industry → neutral fallbacks (general-business, then any role) so the build
   // still has real photos rather than a gradient.
   const out: { id: string; url: string }[] = [];
@@ -317,8 +321,10 @@ export async function hydrateImages(
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   const industry = opts.industry ?? site.design?.industry.id;
-  const subcategory = opts.subcategory ?? "general";
-  const subjects = opts.subjects ?? [];
+  // The niche travels with the site (set at first build), so a later chat edit or re-hydrate
+  // still draws from the business's OWN images instead of the broad industry pool.
+  const subcategory = opts.subcategory ?? site.niche?.subcategory ?? "general";
+  const subjects = opts.subjects ?? site.niche?.subjects ?? [];
   const slots = collectImageSlots(site);
   if (!slots.length) return site;
 
@@ -404,7 +410,7 @@ export async function hydrateImages(
     // 2. Generic industry pool — ONLY when we have nothing on-theme (an unseeded industry
     //    with no niche, or Higgsfield unavailable). Never off-theme when step 1 produced
     //    anything; never a gradient while the library has real photos.
-    if (pool.length === 0) pool = await libraryPool(industry, role, aspect, need);
+    if (pool.length === 0) pool = await libraryPool(industry, role, aspect, need, themed);
 
     if (!pool.length) continue; // library empty (not configured) → renderer gradient
     roleSlots.forEach((slot, i) => {
