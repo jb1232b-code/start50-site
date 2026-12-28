@@ -212,23 +212,30 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
 }
 
 /**
- * A distinct pool of library images for a role+aspect, deep enough to fill `need` slots.
- * Draws from the curated industry pool first, then a neutral general-business fallback,
- * then ANY image for that role — so a build ALWAYS has real, distinct photos to assign
- * (never a gradient, never a repeat while enough distinct images exist), with zero live
- * provider calls. This is what makes builds immune to stock/AI outages and rate limits.
+ * A pool of library images for a role+aspect to fill `need` slots.
+ *
+ * RELEVANCE FIRST: if the industry has ANY curated images, use ONLY those — never inject
+ * off-theme images (general-business = office/coworking photos) into a themed site. When
+ * the industry pool is smaller than `need`, the caller cycles it (a repeated *jewellery*
+ * photo is far better than a correct-count set that mixes in office photos). The neutral
+ * fallbacks are reached ONLY for an industry with no curated images at all (unseeded).
  */
 async function libraryPool(
   industry: string | undefined, role: string, aspect: Aspect, need: number,
 ): Promise<{ id: string; url: string }[]> {
+  const want = Math.max(need * 2, need + 4); // headroom so cross-site rotation varies
+  if (industry) {
+    const pool = await lookupRolePool(industry, role, aspect, want);
+    if (pool.length) return pool; // seeded industry → its own photos only (cycled if short)
+  }
+  // Unseeded industry → neutral fallbacks (general-business, then any role) so the build
+  // still has real photos rather than a gradient.
   const out: { id: string; url: string }[] = [];
   const seen = new Set<string>();
   const add = (rows: { id: string; url: string }[]) => {
     for (const r of rows) if (!seen.has(r.url)) { seen.add(r.url); out.push(r); }
   };
-  const want = Math.max(need * 2, need + 4); // headroom so cross-site rotation varies
-  if (industry) add(await lookupRolePool(industry, role, aspect, want));
-  if (out.length < need) add(await lookupRolePool("general-business", role, aspect, want));
+  add(await lookupRolePool("general-business", role, aspect, want));
   if (out.length < need) add(await lookupAnyRole(role, aspect, want));
   return out;
 }
