@@ -221,6 +221,9 @@ export const generatedSiteSchema = z.object({
   /** Design spec (structure + personality). Optional for back-compat; derived by
    *  the Design Director when absent. */
   design: designSpecSchema.optional(),
+  /** URL slug for the published, publicly-served site (start50.co/s/<publicSlug>).
+   *  Assigned at purchase; absent on an unpublished draft. */
+  publicSlug: z.string().optional(),
 });
 
 export type Theme = z.infer<typeof themeSchema>;

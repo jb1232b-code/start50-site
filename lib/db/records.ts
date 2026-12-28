@@ -12,6 +12,17 @@ function newOrderId() {
   return `ST-${t}${rand}`;
 }
 
+/** A clean, unique URL slug for a published site: slug(business name) + short suffix. */
+function makePublicSlug(businessName: string): string {
+  const base = (businessName || "site")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "site";
+  const suffix = Math.random().toString(36).slice(2, 8);
+  return `${base}-${suffix}`;
+}
+
 /** Build the full Order object (pure — no persistence). */
 export function buildOrder(
   items: CartItem[],
@@ -41,8 +52,13 @@ export function buildOrder(
   };
 }
 
-/** Persist an order (+ its generated site) to Supabase, linked to the signed-in user if any. */
-export async function saveOrder(order: Order, site: GeneratedSite | null, skin: string | null): Promise<void> {
+/**
+ * Persist an order (+ its generated site) to Supabase, linked to the signed-in user if
+ * any. The site is PUBLISHED immediately (status "live") with a public URL slug, so the
+ * customer gets a working link to their site the moment payment clears. Returns the
+ * public slug (null when there is no site).
+ */
+export async function saveOrder(order: Order, site: GeneratedSite | null, skin: string | null): Promise<string | null> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const userId = user?.id ?? null;
@@ -54,12 +70,41 @@ export async function saveOrder(order: Order, site: GeneratedSite | null, skin: 
   });
   if (error) throw new Error(error.message);
 
-  if (site) {
-    await admin.from("sites").insert({
-      user_id: userId, email, order_id: order.id,
-      business_name: site.businessName, skin, data: site, status: "queued",
-    });
-  }
+  if (!site) return null;
+
+  const publicSlug = makePublicSlug(site.businessName);
+  const published: GeneratedSite = { ...site, publicSlug };
+  await admin.from("sites").insert({
+    user_id: userId, email, order_id: order.id,
+    business_name: site.businessName, skin, data: published, status: "live",
+  });
+  return publicSlug;
+}
+
+/** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page). */
+export async function getPublishedSite(slug: string): Promise<GeneratedSite | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("sites")
+    .select("data, status")
+    .eq("data->>publicSlug", slug)
+    .eq("status", "live")
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return data.data as GeneratedSite;
+}
+
+/** The public slug of the site attached to an order (for showing the live URL on the receipt). */
+export async function getOrderSiteSlug(orderId: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("sites")
+    .select("data")
+    .eq("order_id", orderId)
+    .limit(1)
+    .maybeSingle();
+  return (data?.data as GeneratedSite | undefined)?.publicSlug ?? null;
 }
 
 export async function getOrder(id: string): Promise<Order | null> {

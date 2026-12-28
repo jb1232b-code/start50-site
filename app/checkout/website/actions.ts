@@ -9,7 +9,7 @@ import type { GeneratedSite } from "@/lib/generator/site-schema";
 const BASE_PRICE = 50;
 
 export type RecordResult =
-  | { ok: true; orderId: string }
+  | { ok: true; orderId: string; publicSlug: string | null }
   | { ok: false; error: string };
 
 /** Build the website order from the chosen plan + add-ons, persist it to Supabase. */
@@ -43,8 +43,8 @@ export async function recordPurchase(input: {
       paymentRef: input.paymentRef,
       sandbox: input.sandbox,
     });
-    await saveOrder(order, input.site, input.skin ?? null);
-    return { ok: true, orderId: order.id };
+    const publicSlug = await saveOrder(order, input.site, input.skin ?? null);
+    return { ok: true, orderId: order.id, publicSlug };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not record the order." };
   }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MessageSquare, Loader2, Undo2, Redo2 } from "lucide-react";
+import { MessageSquare, Loader2, Undo2, Redo2, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 import { runGenerate, runEdit, runPremiumImages } from "@/lib/generator/actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
@@ -99,6 +99,7 @@ export function BuilderApp({
 
   const [editMsg, setEditMsg] = useState("");
   const [editing, setEditing] = useState(false);
+  const [fullPreview, setFullPreview] = useState(false); // expand the site to full width
   const [editsUsed, setEditsUsed] = useState(0);
   const [log, setLog] = useState<{ text: string; ok: boolean }[]>([]);
   const [editStatus, setEditStatus] = useState(EDIT_STATUSES[0]);
@@ -488,6 +489,13 @@ export function BuilderApp({
               <Redo2 className="size-3.5" /> Redo{future.length ? ` (${future.length})` : ""}
             </button>
             <button
+              onClick={() => setFullPreview((v) => !v)}
+              title={fullPreview ? "Show the edit & checkout panel" : "See your full website — hide the side panel"}
+              className="ml-1 inline-flex items-center gap-1 rounded-full bg-navy px-3 py-1 text-xs font-semibold text-white transition hover:opacity-90"
+            >
+              {fullPreview ? <><Minimize2 className="size-3.5" /> Exit full view</> : <><Maximize2 className="size-3.5" /> Full preview</>}
+            </button>
+            <button
               onClick={startOver}
               className="ml-1 rounded-full px-3 py-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
             >
@@ -497,15 +505,15 @@ export function BuilderApp({
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 py-5 lg:h-[calc(100vh-57px)] lg:py-4">
-       <div className="grid h-full gap-5 lg:grid-cols-[1fr_380px]">
+      <div className={`mx-auto px-4 py-5 lg:h-[calc(100vh-57px)] lg:py-4 ${fullPreview ? "max-w-[1400px]" : "max-w-7xl"}`}>
+       <div className={`grid h-full gap-5 ${fullPreview ? "lg:grid-cols-1" : "lg:grid-cols-[1fr_380px]"}`}>
         {/* Live preview */}
         <div className="overflow-hidden rounded-2xl border bg-white shadow-sm lg:h-full lg:overflow-y-auto">
           {site && <SiteRenderer site={site} design={design} />}
         </div>
 
-        {/* Side panel — scrolls independently; checkout stays pinned at the bottom */}
-        <aside className="flex min-h-0 flex-col gap-4 lg:h-full">
+        {/* Side panel — scrolls independently; checkout stays pinned at the bottom. Hidden in full-preview. */}
+        <aside className={`flex min-h-0 flex-col gap-4 lg:h-full ${fullPreview ? "hidden" : ""}`}>
          <div className="space-y-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
           {/* Refine */}
           <section className={`relative overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition ${editing ? "ring-2 ring-violet/40" : ""}`}>
@@ -660,6 +668,17 @@ export function BuilderApp({
         </aside>
        </div>
       </div>
+
+      {/* Full-preview mode hides the side panel — keep a floating buy CTA so a customer
+          admiring their whole site can still go live without exiting the view. */}
+      {fullPreview && (
+        <button
+          onClick={goCheckout}
+          className="fixed bottom-6 right-6 z-40 rounded-full bg-gold px-6 py-3 text-base font-bold text-navy shadow-xl ring-2 ring-white transition hover:brightness-105"
+        >
+          Continue to checkout · ${total} →
+        </button>
+      )}
     </div>
   );
 }
