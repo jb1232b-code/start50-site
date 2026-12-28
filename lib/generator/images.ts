@@ -200,6 +200,20 @@ async function resolveSubject(
   return null;
 }
 
+/** The distinct image queries among some slots, in order, capped — what the site itself asks for. */
+function distinctQueries(slots: Slot[], cap: number): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const s of slots) {
+    const key = normalizeSubject(s.query);
+    if (!s.query.trim() || seen.has(key)) continue;
+    seen.add(key);
+    out.push(s.query.trim().slice(0, 160));
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
 /** Tiny concurrency limiter so we never burst dozens of provider calls at once. */
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
   const queue = [...items];
@@ -225,7 +239,9 @@ async function libraryPool(
   industry: string | undefined, role: string, aspect: Aspect, need: number, themed = false,
 ): Promise<{ id: string; url: string }[]> {
   const want = Math.max(need * 2, need + 4); // headroom so cross-site rotation varies
-  if (industry) {
+  // "general-business" is office/coworking stock: fine for an unspecific business, wrong
+  // for any specific niche that merely failed to classify into a better industry.
+  if (industry && !(themed && industry === "general-business")) {
     const pool = await lookupRolePool(industry, role, aspect, want);
     if (pool.length) return pool; // seeded industry → its own photos only (cycled if short)
   }
@@ -317,16 +333,33 @@ export async function hydrateImages(
     aiMode?: AiMode; industry?: string; subcategory?: string; subjects?: string[]; guidance?: string;
     /** Epoch ms by which in-request image generation must have finished (function-cap safety). */
     deadlineAt?: number;
+    /** No classifier result: use the site's own image queries as the niche's subjects. */
+    deriveNiche?: boolean;
   } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   const industry = opts.industry ?? site.design?.industry.id;
   // The niche travels with the site (set at first build), so a later chat edit or re-hydrate
   // still draws from the business's OWN images instead of the broad industry pool.
-  const subcategory = opts.subcategory ?? site.niche?.subcategory ?? "general";
-  const subjects = opts.subjects ?? site.niche?.subjects ?? [];
+  let subcategory = opts.subcategory ?? site.niche?.subcategory ?? "general";
+  let subjects = opts.subjects ?? site.niche?.subjects ?? [];
   const slots = collectImageSlots(site);
   if (!slots.length) return site;
+
+  // FALLBACK NICHE: the classifier couldn't run, but the site itself says exactly what each
+  // photo should show (every slot carries a specific query written for this business). Use
+  // those as the subjects, under a niche private to this business — correct images beat
+  // reusable ones. Generation below then draws each role from that role's own queries.
+  let derived = false;
+  if (opts.deriveNiche && subcategory === "general") {
+    const own = distinctQueries(slots, 8);
+    if (own.length) {
+      subcategory = `own-${site.slug}`.slice(0, 40);
+      subjects = own;
+      derived = true;
+      site.niche = { subcategory, subjects };
+    }
+  }
 
   // PREMIUM: regenerate via Higgsfield AI (user-initiated, best-effort). Each gallery/
   // service slot stays distinct; single-image roles de-dupe across pages.
@@ -388,8 +421,9 @@ export async function hydrateImages(
         // Deadline-aware: if this build already spent long waiting for a model slot, don't
         // start a batch that could carry the request past the function cap.
         if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) break;
+        const roleSubjects = derived ? distinctQueries(byRole.get(p.role) ?? [], p.count) : subjects;
         const imgs = await generateSubcatImages(
-          industry!, subcategory, p.role, "landscape", p.ratio, subjects, p.count, PER_IMAGE_MS,
+          industry!, subcategory, p.role, "landscape", p.ratio, roleSubjects.length ? roleSubjects : subjects, p.count, PER_IMAGE_MS,
         );
         if (imgs.length) freshByRole.set(p.role, imgs);
       }

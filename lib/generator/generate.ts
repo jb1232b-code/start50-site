@@ -73,6 +73,8 @@ export type BusinessProfile = {
   /** Specific photo subjects for THIS business's product/gallery images — what the
    *  images should actually show (drives relevant on-demand generation). */
   imageSubjects: string[];
+  /** True when the classifier could not run and this is the keyword fallback. */
+  fromFallback?: boolean;
 };
 
 /**
@@ -88,6 +90,7 @@ export async function classifyBusiness(text: string): Promise<BusinessProfile> {
     industry: fallbackIndustry,
     subcategory: "general",
     imageSubjects: industryById(fallbackIndustry).imageSubjects,
+    fromFallback: true,
   });
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return fallback();
@@ -317,7 +320,7 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
-  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number },
+  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number; deriveNiche?: boolean },
   effort: "low" | "medium" | "high" = "medium",
   waitBudgetMs?: number,
 ): Promise<GeneratedSite> {
@@ -408,16 +411,21 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
       // In-request image generation must be done by here, however long the build waited
       // for a model slot — keeps the whole request clear of the 300s function cap.
       deadlineAt: startedAt + 250_000,
+      // Classifier unavailable (e.g. no free slot in a spike)? Don't settle for generic
+      // photos: take the image subjects from the site the model just wrote instead.
+      deriveNiche: profile.fromFallback === true,
     },
     input.effort ?? "medium",
   );
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
-  site.niche = {
-    subcategory: profile.subcategory.slice(0, 60),
-    subjects: profile.imageSubjects.slice(0, 10).map((x) => x.slice(0, 160)),
-  };
+  if (!site.niche) {
+    site.niche = {
+      subcategory: profile.subcategory.slice(0, 60),
+      subjects: profile.imageSubjects.slice(0, 10).map((x) => x.slice(0, 160)),
+    };
+  }
   site.design = deriveDesign({
     slug: site.slug,
     industryId: blueprint.id,

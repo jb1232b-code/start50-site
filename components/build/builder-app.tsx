@@ -38,8 +38,24 @@ const EDIT_STATUSES = [
   "Almost there…",
 ];
 
-/** Guarantee an async action settles, so the editor UI never hangs on a slow/killed call. */
-function withTimeout<T>(p: Promise<T>, ms = 90000): Promise<T> {
+/**
+ * When the server says it's at capacity ("busy"), nothing has failed — a slot just wasn't
+ * free in time. Wait a few seconds and ask again (each attempt is a fresh request with its
+ * own time budget), so a traffic spike costs the customer a longer wait, not an error.
+ */
+async function retryWhileBusy<T extends { ok: boolean; busy?: boolean }>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let res = await fn();
+  for (let i = 1; i < attempts && !res.ok && res.busy; i++) {
+    await new Promise((r) => setTimeout(r, 6000));
+    res = await fn();
+  }
+  return res;
+}
+
+/** Guarantee an async action settles, so the editor UI never hangs on a slow/killed call.
+ *  The server allows a request 300s; an edit runs ~70-90s plus any wait for a free slot, so
+ *  the old 90s cutoff reported "too long" on edits that were about to succeed. */
+function withTimeout<T>(p: Promise<T>, ms = 280000): Promise<T> {
   return Promise.race([
     p,
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error("timed-out")), ms)),
@@ -197,7 +213,7 @@ export function BuilderApp({
     // A template card seeds an explicit industry; otherwise the server infers it from
     // the idea. Either way the blueprint drives content + the Director's structure.
     const industryId = seedIndustry ? matchIndustry(seedIndustry).id : undefined;
-    const res = await runGenerate({ idea, industryId, colour: colour.trim() || undefined });
+    const res = await retryWhileBusy(() => runGenerate({ idea, industryId, colour: colour.trim() || undefined }));
     if (res.ok) {
       bumpGenCount();
       setSite(res.site);
@@ -271,7 +287,7 @@ export function BuilderApp({
     // worked on (not left looking like the previous edit is still running).
     setLog((l) => [...l, { text: instruction, ok: true }]);
     try {
-      const res = await withTimeout(runEdit(site, instruction));
+      const res = await withTimeout(retryWhileBusy(() => runEdit(site, instruction), 2));
       if (res.ok) {
         pushUndo();
         setSite(res.site);
