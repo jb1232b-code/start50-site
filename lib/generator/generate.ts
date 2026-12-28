@@ -237,6 +237,7 @@ async function askModel(
   const start = Date.now();
   for (let attempt = 0; ; attempt++) {
     try {
+      const callStart = Date.now();
       const msg = await client.messages
         .stream({
           model: "claude-opus-5-5",
@@ -251,6 +252,13 @@ async function askModel(
         .filter((b): b is Anthropic.TextBlock => b.type === "text")
         .map((b) => b.text)
         .join("");
+
+      // One line per model pass in the server logs: how long it waited for a slot, how long
+      // it ran, and how much it wrote — the numbers that decide whether a request fits 300s.
+      console.log(
+        `[gen] pass effort=${effort} waited=${Math.round((callStart - start) / 1000)}s ran=${Math.round((Date.now() - callStart) / 1000)}s ` +
+        `in=${msg.usage.input_tokens} out=${msg.usage.output_tokens} stop=${msg.stop_reason}`,
+      );
 
       if (!text.trim()) throw new Error("The generator returned no content.");
 
@@ -291,6 +299,7 @@ async function buildFrom(
     return hydrateImages(parseGeneratedSite(data), { ...img });
   } catch (e) {
     if (!(e instanceof z.ZodError)) throw e;
+    console.log(`[gen] validation failed → repair pass. Issues:\n${zodIssueLines(e)}`);
 
     const repairContent: Anthropic.ContentBlockParam[] = [
       ...content,
@@ -415,12 +424,20 @@ export async function editSite(
 
   const client = new Anthropic({ apiKey });
 
+  // The model only ever sees CONTENT. The layout block (`design`) and the public slug are
+  // machine-owned: sending them made the model copy them back slightly wrong, fail validation
+  // (design.fingerprint) and trigger a full second "repair" pass on EVERY edit — doubling edit
+  // time (~90s → ~185s). Design is re-derived below; the slug is re-attached here.
+  const forModel: Record<string, unknown> = { ...current };
+  delete forModel.design;
+  delete forModel.publicSlug;
+
   const content: Anthropic.ContentBlockParam[] = [
     {
       type: "text",
       text:
         `This is an EDIT to an existing Start50 site. Here is the current site JSON:\n\n` +
-        `${JSON.stringify(current)}\n\n` +
+        `${JSON.stringify(forModel)}\n\n` +
         `The owner asked for this change:\n"${instruction}"\n\n` +
         `Return the COMPLETE updated site as one JSON object (same schema, all the ` +
         `rules above still apply). Change only what the request implies and keep ` +
@@ -439,6 +456,7 @@ export async function editSite(
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)
+  if (current.publicSlug) edited.publicSlug = current.publicSlug;
   if (current.design) {
     edited.design = deriveDesign({
       slug: current.slug,
