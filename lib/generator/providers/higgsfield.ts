@@ -42,6 +42,12 @@ export async function higgsfieldImage(
   prompt: string,
   aspectRatio: string,
   premium = false,
+  // HARD per-image ceiling. Generation polls with no timeout of its own, so without this
+  // a slow/hung/queued image (likely under concurrent load) would block until Vercel kills
+  // the whole function at 300s. On timeout we abandon this image and return null; the
+  // caller falls back to the library/gradient. Several images share the 300s build budget,
+  // so this bound is what keeps a build from ever timing out on imagery.
+  timeoutMs = 35_000,
 ): Promise<HiggsfieldResult> {
   if (!ensureConfigured()) return null;
   const model = premium ? MODEL_PREMIUM : MODEL_BULK;
@@ -53,10 +59,15 @@ export async function higgsfieldImage(
       ? { prompt, aspect_ratio: aspectRatio }
       : { prompt, resolution: "2k", aspect_ratio: aspectRatio };
 
-    const result = (await higgsfield.subscribe(model, { input, withPolling: true })) as {
+    const gen = (higgsfield.subscribe(model, { input, withPolling: true }) as Promise<{
       status?: string;
       images?: { url?: string }[];
-    };
+    }>).catch(() => null); // swallow so a loser in the race can't become an unhandled rejection
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
+    const result = await Promise.race([gen, timeout]);
+    if (timer) clearTimeout(timer);
 
     if (result?.status === "completed") {
       const url = result.images?.[0]?.url;

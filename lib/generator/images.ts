@@ -249,7 +249,7 @@ async function libraryPool(
  */
 async function generateSubcatImages(
   industry: string, subcategory: string, role: string, aspect: Aspect, ratio: string,
-  subjects: string[], count: number,
+  subjects: string[], count: number, timeoutMs?: number,
 ): Promise<{ id: string; url: string }[]> {
   const out: { id: string; url: string }[] = [];
   // Cycle subjects to fill `count` — repeats produce DIFFERENT photos (the model is
@@ -257,7 +257,7 @@ async function generateSubcatImages(
   const chosen = Array.from({ length: Math.max(1, count) }, (_, i) => subjects[i % subjects.length]);
   await mapLimit(chosen, 3, async (subject) => {
     try {
-      const ai = await higgsfieldImage(subject, ratio, false); // Muse — cheap bulk model
+      const ai = await higgsfieldImage(subject, ratio, false, timeoutMs); // Muse — cheap bulk model
       if (!ai) return;
       const url = await storeAsset(ai.url, normalizeSubject(`${subcategory}-${subject}`), {
         queryOriginal: subject, aspect, role, industry,
@@ -341,28 +341,40 @@ export async function hydrateImages(
 
   const themed = Boolean(industry && subcategory && subcategory !== "general");
 
-  // COLD NICHE → generate on-theme images up front, before any off-theme fallback.
-  // A specific business (e.g. "artisanal mezcal") we've never built has NO images in its
-  // subcategory pool yet, and the generic industry pool is the wrong subject entirely
-  // (mezcal rendered with warehouse/office stock). So generate a small, on-theme set from
-  // the classifier's own image subjects now — bounded for speed, and cached to the niche
-  // so every later site in it is instant. Only runs for a cold niche with Higgsfield up;
-  // the first site in a niche pays this once (~30s), nobody after it does.
+  // ON-THEME GUARANTEE (bounded) → generate on-theme images only when the library has
+  // NOTHING on-theme for this business, so we never show off-theme stock (warehouse photos
+  // for a mezcal brand). "Nothing on-theme" = neither a specific-subcategory pool (a niche
+  // we've built/seeded) NOR a seeded industry pool. This is the exact case KM flagged: when
+  // Haiku can't match the business to the indexed library, Higgsfield fills in immediately.
+  // A business that DOES map to a seeded industry stays fast (uses the on-theme industry
+  // pool now; its specific niche is deepened in the background for next time).
+  //
+  // TIME-BUDGETED so a build can NEVER breach Vercel's 300s cap: generation runs hero-first
+  // within a hard wall-clock budget, each image has its own hard timeout, and whatever
+  // doesn't fit the budget falls back to the library/gradient and is filled in the
+  // background for the next visitor. Worst case here ≈ budget + one in-flight batch, which
+  // with content generation still clears 300s comfortably.
   const freshByRole = new Map<string, { id: string; url: string }[]>();
-  if (themed && subjects.length && higgsfieldEnabled()) {
-    const cold = (await lookupSubcatPool(industry!, subcategory, "service", "landscape", 1)).length === 0;
-    if (cold) {
+  if (subjects.length && higgsfieldEnabled()) {
+    let onTheme = false;
+    if (themed) onTheme = (await lookupSubcatPool(industry!, subcategory, "service", "landscape", 1)).length > 0;
+    if (!onTheme && industry) onTheme = (await lookupRolePool(industry, "service", "landscape", 1)).length > 0;
+    if (!onTheme) {
+      const SYNC_BUDGET_MS = 70_000; // hard wall-clock ceiling for in-request generation
+      const PER_IMAGE_MS = 30_000;   // hard per-image ceiling (passed to the provider)
+      const started = Date.now();
       const plan: { role: string; ratio: string; count: number }[] = [
-        { role: "hero", ratio: "16:9", count: 2 },
+        { role: "hero", ratio: "16:9", count: 2 },   // most visible — always first
         { role: "about", ratio: "16:9", count: 1 },
         { role: "service", ratio: "4:3", count: 3 },
         { role: "detail", ratio: "4:3", count: 3 },
       ];
-      // Only the roles this site actually uses, sequentially (each is internally
-      // concurrency-limited) so we never burst the provider.
       for (const p of plan) {
         if (!byRole.has(p.role)) continue;
-        const imgs = await generateSubcatImages(industry!, subcategory, p.role, "landscape", p.ratio, subjects, p.count);
+        if (Date.now() - started > SYNC_BUDGET_MS) break; // budget spent → rest via background
+        const imgs = await generateSubcatImages(
+          industry!, subcategory, p.role, "landscape", p.ratio, subjects, p.count, PER_IMAGE_MS,
+        );
         if (imgs.length) freshByRole.set(p.role, imgs);
       }
     }
