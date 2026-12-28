@@ -81,18 +81,38 @@ export async function saveOrder(order: Order, site: GeneratedSite | null, skin: 
   return publicSlug;
 }
 
-/** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page). */
+/** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page).
+ *  Serves "live" (paid) and "preview" (unpaid draft) sites — a preview is reachable only
+ *  by its unguessable slug and is never listed publicly. */
 export async function getPublishedSite(slug: string): Promise<GeneratedSite | null> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("sites")
     .select("data, status")
     .eq("data->>publicSlug", slug)
-    .eq("status", "live")
+    .in("status", ["live", "preview"])
     .limit(1)
     .maybeSingle();
   if (error || !data) return null;
   return data.data as GeneratedSite;
+}
+
+/**
+ * Persist an UNPAID preview (draft) site via the admin client: a `sites` row with
+ * status "preview", a public slug, and no order. Reachable only by its unguessable slug
+ * (never listed publicly). Used by the guarded test endpoint for the no-Stripe stage so a
+ * built-but-not-purchased site can be viewed on the web.
+ */
+export async function savePreviewSite(site: GeneratedSite, skin: string | null): Promise<string> {
+  const admin = createAdminClient();
+  const publicSlug = makePublicSlug(site.businessName);
+  const published: GeneratedSite = { ...site, publicSlug };
+  const { error } = await admin.from("sites").insert({
+    user_id: null, email: null, order_id: null,
+    business_name: site.businessName, skin, data: published, status: "preview",
+  });
+  if (error) throw new Error(error.message);
+  return publicSlug;
 }
 
 /** The public slug of the site attached to an order (for showing the live URL on the receipt). */

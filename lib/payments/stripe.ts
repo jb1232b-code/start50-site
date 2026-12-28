@@ -69,3 +69,22 @@ export async function retrieveSession(
     ref: (typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id) ?? s.id,
   };
 }
+
+/**
+ * Create + confirm a TEST-mode PaymentIntent with Stripe's test Visa (`pm_card_visa`):
+ * a real test charge (shows in the Stripe test dashboard), no hosted page, no real money.
+ * Used ONLY by the guarded /api/test-build endpoint for load / end-to-end testing — it
+ * exercises a genuine Stripe charge at scale without driving 50 browser checkouts.
+ */
+export async function chargeTest(amountUsd: number, email: string): Promise<string> {
+  const stripe = getStripe();
+  const pi = await stripe.paymentIntents.create({
+    amount: Math.round(amountUsd * 100),
+    currency: "usd",
+    confirm: true,
+    payment_method: "pm_card_visa",
+    receipt_email: email || undefined,
+    automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+  });
+  return pi.id;
+}

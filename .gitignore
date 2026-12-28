@@ -16,3 +16,6 @@ next-env.d.ts
 /coverage
 /playwright-report
 /test-results
+
+# load-test output
+loadtest-*-links.txt
