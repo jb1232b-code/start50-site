@@ -102,27 +102,30 @@ function truncate(s: string, n: number) { return s.length > n ? s.slice(0, n - 1
 // ── section blocks ──────────────────────────────────────────────────────────
 
 const Hero: FC<{ s: Extract<Section, { kind: "hero" }>; site: GeneratedSite; onNavigate: (h: string) => void }> = ({ s, site, onNavigate }) => (
+  // Side-by-side editorial split: the headline + copy live in the LEFT columns, the image
+  // in its OWN right column. Because they never share horizontal space, a long headline
+  // can wrap freely without ever colliding with the image (the earlier full-width headline
+  // + image pulled up under it overlapped on multi-line headlines). The headline size is
+  // clamped so a long one scales down instead of overflowing.
   <section className={`${CONTAINER} pt-10 md:pt-16`}>
-    <Reveal>
-      <Kicker>{site.tagline ?? "Feature"}</Kicker>
-      <MH1
-        className="mt-5 max-w-5xl text-[13vw] leading-[0.95] md:text-[6.2rem]"
-        style={{ ...heading }}
-        initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}
-      >
-        {s.headline}
-      </MH1>
-    </Reveal>
-    <div className="mt-10 grid gap-8 md:grid-cols-12 md:gap-10">
-      <Reveal delay={0.1} className="md:col-span-4 md:col-start-1">
-        <MP className="text-lg leading-relaxed opacity-80">{s.subhead}</MP>
+    <div className="grid items-end gap-8 md:grid-cols-12 md:gap-10">
+      <Reveal className="md:col-span-7">
+        <Kicker>{site.tagline ?? "Feature"}</Kicker>
+        <MH1
+          className="mt-5 text-[11vw] leading-[0.98] md:text-[clamp(2.75rem,5.2vw,4.75rem)]"
+          style={{ ...heading }}
+          initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}
+        >
+          {s.headline}
+        </MH1>
+        <MP className="mt-6 max-w-md text-lg leading-relaxed opacity-80">{s.subhead}</MP>
         <div className="mt-6 flex flex-wrap items-center gap-6">
           <TextLink label={s.ctaLabel} href={s.ctaHref} onNavigate={onNavigate} large />
           {site.nav[1] && <TextLink label={site.nav[1].label} href={site.nav[1].href} onNavigate={onNavigate} />}
         </div>
       </Reveal>
-      <Reveal delay={0.15} y={40} className="md:col-span-7 md:col-start-6">
-        <div className="relative aspect-[5/4] w-full overflow-hidden md:-mt-28" style={{ borderRadius: 2 }}>
+      <Reveal delay={0.15} y={40} className="md:col-span-5 md:col-start-8">
+        <div className="relative aspect-[4/5] w-full overflow-hidden" style={{ borderRadius: 2 }}>
           <MDiv className="absolute inset-0" style={photoStyle(s.image?.url)} initial={{ scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 14, ease: "easeOut" }} aria-label={s.image?.alt} />
         </div>
       </Reveal>

@@ -340,17 +340,48 @@ export async function hydrateImages(
   for (const slot of slots) (byRole.get(slot.role) ?? byRole.set(slot.role, []).get(slot.role)!).push(slot);
 
   const themed = Boolean(industry && subcategory && subcategory !== "general");
+
+  // COLD NICHE → generate on-theme images up front, before any off-theme fallback.
+  // A specific business (e.g. "artisanal mezcal") we've never built has NO images in its
+  // subcategory pool yet, and the generic industry pool is the wrong subject entirely
+  // (mezcal rendered with warehouse/office stock). So generate a small, on-theme set from
+  // the classifier's own image subjects now — bounded for speed, and cached to the niche
+  // so every later site in it is instant. Only runs for a cold niche with Higgsfield up;
+  // the first site in a niche pays this once (~30s), nobody after it does.
+  const freshByRole = new Map<string, { id: string; url: string }[]>();
+  if (themed && subjects.length && higgsfieldEnabled()) {
+    const cold = (await lookupSubcatPool(industry!, subcategory, "service", "landscape", 1)).length === 0;
+    if (cold) {
+      const plan: { role: string; ratio: string; count: number }[] = [
+        { role: "hero", ratio: "16:9", count: 2 },
+        { role: "about", ratio: "16:9", count: 1 },
+        { role: "service", ratio: "4:3", count: 3 },
+        { role: "detail", ratio: "4:3", count: 3 },
+      ];
+      // Only the roles this site actually uses, sequentially (each is internally
+      // concurrency-limited) so we never burst the provider.
+      for (const p of plan) {
+        if (!byRole.has(p.role)) continue;
+        const imgs = await generateSubcatImages(industry!, subcategory, p.role, "landscape", p.ratio, subjects, p.count);
+        if (imgs.length) freshByRole.set(p.role, imgs);
+      }
+    }
+  }
+
   for (const [role, roleSlots] of byRole) {
     const aspect = roleSlots[0].aspect;
     const need = roleSlots.length;
 
     // 1. Specific subcategory pool (exactly on-theme for the described niche) — a cache
-    //    hit when this niche was seeded or built before. Fast, no generation.
+    //    hit when this niche was seeded or built before, PLUS anything we just generated
+    //    for a cold niche above. On-theme always wins over the generic fallback.
     let pool = themed ? await lookupSubcatPool(industry!, subcategory, role, aspect, need * 2) : [];
+    const fresh = freshByRole.get(role);
+    if (fresh?.length) pool = pool.length ? [...pool, ...fresh] : fresh;
 
-    // 2. Generic industry pool (never off-theme, never a gradient). The niche's specific
-    //    images are generated in the BACKGROUND (see backfillSubcategory) so builds stay
-    //    fast; the next site in this niche gets the specific images from step 1.
+    // 2. Generic industry pool — ONLY when we have nothing on-theme (an unseeded industry
+    //    with no niche, or Higgsfield unavailable). Never off-theme when step 1 produced
+    //    anything; never a gradient while the library has real photos.
     if (pool.length === 0) pool = await libraryPool(industry, role, aspect, need);
 
     if (!pool.length) continue; // library empty (not configured) → renderer gradient
