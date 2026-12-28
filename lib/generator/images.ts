@@ -1,7 +1,8 @@
 import "server-only";
 import type { GeneratedSite, SiteSection } from "./site-schema";
 import {
-  normalizeSubject, lookupAsset, lookupRolePool, lookupAnyRole, recordReuse, storeAsset, type Aspect,
+  normalizeSubject, lookupAsset, lookupRolePool, lookupAnyRole, lookupSubcatPool, subcatTag,
+  recordReuse, storeAsset, type Aspect,
 } from "./image-store";
 import { higgsfieldImage, higgsfieldEnabled } from "./providers/higgsfield";
 
@@ -241,20 +242,79 @@ async function libraryPool(
 }
 
 /**
- * Fill every image slot from our OWN image library — no live stock/AI call in the build
- * path, so no provider outage or rate limit can affect a generation. Each section's slots
- * get DISTINCT photos (industry pool → general-business → any-role fallback), so images
- * never repeat within a gallery/card row and a build can never fall to a flat gradient.
+ * On-demand: generate up to `count` images for a specific subcategory + role from the
+ * business's own image subjects (via Higgsfield Muse), store them tagged to the
+ * subcategory, and return them. Best-effort — returns whatever succeeded (possibly none).
+ * The first site in a niche pays this once; every future site in that niche reuses them.
+ */
+async function generateSubcatImages(
+  industry: string, subcategory: string, role: string, aspect: Aspect, ratio: string,
+  subjects: string[], count: number,
+): Promise<{ id: string; url: string }[]> {
+  const out: { id: string; url: string }[] = [];
+  // Cycle subjects to fill `count` — repeats produce DIFFERENT photos (the model is
+  // stochastic), so 8 generations off 6 subjects still gives 8 varied on-theme shots.
+  const chosen = Array.from({ length: Math.max(1, count) }, (_, i) => subjects[i % subjects.length]);
+  await mapLimit(chosen, 3, async (subject) => {
+    try {
+      const ai = await higgsfieldImage(subject, ratio, false); // Muse — cheap bulk model
+      if (!ai) return;
+      const url = await storeAsset(ai.url, normalizeSubject(`${subcategory}-${subject}`), {
+        queryOriginal: subject, aspect, role, industry,
+        tags: [subcatTag(industry, subcategory), industry, role],
+        source: "higgsfield", model: ai.model, costUsd: ai.costUsd,
+      });
+      out.push({ id: "", url });
+    } catch { /* best-effort */ }
+  });
+  return out;
+}
+
+/**
+ * Generate + cache a whole subcategory's image set (all roles) from the business's own
+ * subjects. Run in the BACKGROUND after a build (Next `after()`), so no customer waits:
+ * the first site in a niche renders instantly on the generic industry pool, this fills
+ * the niche, and every later site in that niche gets the specific images. Idempotent-ish
+ * (storeAsset de-dupes by subject) and best-effort — a failure just means it retries next
+ * time a site in the niche is built.
+ */
+export async function backfillSubcategory(
+  industry: string, subcategory: string, subjects: string[],
+): Promise<void> {
+  if (!subjects.length || subcategory === "general" || !higgsfieldEnabled()) return;
+  // Deep enough that cycling these across a multi-page site keeps it on-theme throughout.
+  const roles: { role: string; ratio: string; count: number }[] = [
+    { role: "hero", ratio: "16:9", count: 3 },
+    { role: "about", ratio: "16:9", count: 2 },
+    { role: "service", ratio: "4:3", count: 8 },
+    { role: "detail", ratio: "4:3", count: 8 },
+  ];
+  for (const r of roles) {
+    await generateSubcatImages(industry, subcategory, r.role, "landscape", r.ratio, subjects, r.count);
+  }
+}
+
+/**
+ * Fill every image slot from our OWN image library — no live stock call in the build
+ * path, so no provider outage or rate limit can affect a generation.
  *
- * Premium mode (owner asked in chat for bespoke imagery) is the one exception: it calls
- * the Higgsfield AI path (best-effort, degrades gracefully).
+ * Resolution per role, most-specific first:
+ *   1. the business SUBCATEGORY pool (jewellery/balinese-traditional) — exactly on-theme;
+ *   2. on-demand: if that niche has no images yet, generate them from the business's own
+ *      subjects (best-effort, cached so the next site in the niche is instant);
+ *   3. the generic industry pool — on-theme-ish, never off-theme, never a gradient.
+ * Each section's slots get DISTINCT photos (cycled only when the pool is short).
+ *
+ * Premium mode (owner asked in chat for bespoke imagery) still uses the Higgsfield path.
  */
 export async function hydrateImages(
   site: GeneratedSite,
-  opts: { aiMode?: AiMode; industry?: string; guidance?: string } = {},
+  opts: { aiMode?: AiMode; industry?: string; subcategory?: string; subjects?: string[]; guidance?: string } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   const industry = opts.industry ?? site.design?.industry.id;
+  const subcategory = opts.subcategory ?? "general";
+  const subjects = opts.subjects ?? [];
   const slots = collectImageSlots(site);
   if (!slots.length) return site;
 
@@ -275,19 +335,29 @@ export async function hydrateImages(
     return site;
   }
 
-  // AUTO (normal build): library only. Group slots by role; pull one distinct library
-  // image per slot from a role pool. Never calls a provider, never writes storage.
+  // AUTO (normal build): group slots by role; resolve each role's pool subcategory-first.
   const byRole = new Map<string, Slot[]>();
   for (const slot of slots) (byRole.get(slot.role) ?? byRole.set(slot.role, []).get(slot.role)!).push(slot);
 
+  const themed = Boolean(industry && subcategory && subcategory !== "general");
   for (const [role, roleSlots] of byRole) {
     const aspect = roleSlots[0].aspect;
-    const pool = await libraryPool(industry, role, aspect, roleSlots.length);
+    const need = roleSlots.length;
+
+    // 1. Specific subcategory pool (exactly on-theme for the described niche) — a cache
+    //    hit when this niche was seeded or built before. Fast, no generation.
+    let pool = themed ? await lookupSubcatPool(industry!, subcategory, role, aspect, need * 2) : [];
+
+    // 2. Generic industry pool (never off-theme, never a gradient). The niche's specific
+    //    images are generated in the BACKGROUND (see backfillSubcategory) so builds stay
+    //    fast; the next site in this niche gets the specific images from step 1.
+    if (pool.length === 0) pool = await libraryPool(industry, role, aspect, need);
+
     if (!pool.length) continue; // library empty (not configured) → renderer gradient
     roleSlots.forEach((slot, i) => {
       const pick = pool[i % pool.length];
       slot.set(pick.url);
-      void recordReuse(pick.id);
+      if (pick.id) void recordReuse(pick.id);
     });
   }
 

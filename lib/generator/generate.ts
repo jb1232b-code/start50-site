@@ -2,7 +2,9 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { parseGeneratedSite, type GeneratedSite, type SiteSection, type UploadedImage } from "./site-schema";
-import { hydrateImages } from "./images";
+import { after } from "next/server";
+import { hydrateImages, backfillSubcategory } from "./images";
+import { lookupSubcatPool } from "./image-store";
 import { deriveDesign, sectionKindsOf } from "./design-director";
 import { INDUSTRIES, industryById, matchIndustry, type IndustryBlueprint } from "@/lib/catalog/industries";
 
@@ -41,6 +43,61 @@ export async function classifyIndustry(text: string): Promise<string> {
     /* fall through to keyword match */
   }
   return fallback;
+}
+
+export type BusinessProfile = {
+  /** Broad industry id (for the fallback image pool). */
+  industry: string;
+  /** Specific niche slug — the image cache key (e.g. "balinese-traditional",
+   *  "south-indian", "aircon"). "general" when the business isn't specialised. */
+  subcategory: string;
+  /** Specific photo subjects for THIS business's product/gallery images — what the
+   *  images should actually show (drives relevant on-demand generation). */
+  imageSubjects: string[];
+};
+
+/**
+ * Classify a business into industry + SUBCATEGORY + specific image subjects in one pass.
+ * The subcategory is the unit of image reuse (all "balinese jewellery" sites share the
+ * same balinese images), and imageSubjects are what the pictures should depict — so a
+ * Balinese jewellery shop gets temple-motif silver, not generic diamond rings. Falls
+ * back to the keyword industry + "general" + the blueprint's own subjects on any error.
+ */
+export async function classifyBusiness(text: string): Promise<BusinessProfile> {
+  const fallbackIndustry = matchIndustry(text).id;
+  const fallback = (): BusinessProfile => ({
+    industry: fallbackIndustry,
+    subcategory: "general",
+    imageSubjects: industryById(fallbackIndustry).imageSubjects,
+  });
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return fallback();
+  try {
+    const client = new Anthropic({ apiKey });
+    const list = INDUSTRIES.map((b) => `${b.id} — ${b.description}`).join("\n");
+    const msg = await client.messages.create({
+      model: "claude-haiku-5-5",
+      max_tokens: 400,
+      system:
+        "You profile a business for an automatic website builder's IMAGE library. Return STRICT JSON: " +
+        '{"industry":"<one id from the list>","subcategory":"<short-slug>","imageSubjects":["...","...","...","..."]}. ' +
+        "Rules: `industry` = the broad id (a software app/platform is saas-startup; physical products = the store/retail id). " +
+        "`subcategory` = a lowercase-hyphen slug for the SPECIFIC niche or speciality named or implied (e.g. a Balinese jewellery shop -> \"balinese-traditional\"; a South Indian kitchen -> \"south-indian\"; an aircon technician -> \"aircon\"; a Neapolitan pizzeria -> \"neapolitan-pizza\"). Use \"general\" only if nothing specific is implied. " +
+        "`imageSubjects` = 4-6 SPECIFIC, photographable subjects this exact business's product/gallery photos should show — concrete and on-theme (for Balinese jewellery: \"balinese silver temple-motif necklace\", \"beaded shell bracelet on wrist\", \"carved bone pendant close-up\", \"artisan hands setting a stone\"). No text/logos. Reply with ONLY the JSON.",
+      messages: [{ role: "user", content: `Industry ids:\n${list}\n\nBusiness: "${text}"\n\nJSON:` }],
+    });
+    const raw = msg.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+    const parsed = JSON.parse(extractJson(raw)) as Partial<BusinessProfile>;
+    const industry = parsed.industry && (parsed.industry === "general-business" || INDUSTRIES.some((b) => b.id === parsed.industry))
+      ? parsed.industry : fallbackIndustry;
+    const subcategory = (parsed.subcategory || "general").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40) || "general";
+    const imageSubjects = Array.isArray(parsed.imageSubjects) && parsed.imageSubjects.length
+      ? parsed.imageSubjects.map((s) => String(s).slice(0, 120)).slice(0, 8)
+      : industryById(industry).imageSubjects;
+    return { industry, subcategory, imageSubjects };
+  } catch {
+    return fallback();
+  }
 }
 
 /**
@@ -191,12 +248,12 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
-  industry?: string,
+  img?: { industry?: string; subcategory?: string; subjects?: string[] },
   effort: "low" | "medium" | "high" = "medium",
 ): Promise<GeneratedSite> {
   const data = await askModel(client, content, effort);
   try {
-    return hydrateImages(parseGeneratedSite(data), { industry });
+    return hydrateImages(parseGeneratedSite(data), { ...img });
   } catch (e) {
     if (!(e instanceof z.ZodError)) throw e;
 
@@ -218,7 +275,7 @@ async function buildFrom(
     const repairEffort = effort === "low" ? "medium" : effort;
     const repaired = await askModel(client, repairContent, repairEffort);
     try {
-      return hydrateImages(parseGeneratedSite(repaired), { industry });
+      return hydrateImages(parseGeneratedSite(repaired), { ...img });
     } catch (e2) {
       if (e2 instanceof z.ZodError) {
         throw new Error(
@@ -240,9 +297,13 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
   // Resolve the industry blueprint: an explicit id (from a template card) wins,
   // else infer from the idea + business name. It drives CONTENT here; the Director
   // (below) owns STRUCTURE, seeded from the same industry.
-  const blueprint = input.industryId
-    ? industryById(input.industryId)
-    : industryById(await classifyIndustry(`${input.idea} ${input.businessName ?? ""}`));
+  // Profile the business into industry + SUBCATEGORY + specific image subjects, so the
+  // images match the exact niche (balinese jewellery, south-indian food, aircon) rather
+  // than the generic industry. An explicit industryId (from a template) skips inference.
+  const profile: BusinessProfile = input.industryId
+    ? { industry: input.industryId, subcategory: "general", imageSubjects: industryById(input.industryId).imageSubjects }
+    : await classifyBusiness(`${input.idea} ${input.businessName ?? ""}`);
+  const blueprint = industryById(profile.industry);
 
   const userPrompt = [
     `Business idea: ${input.idea}`,
@@ -268,7 +329,11 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     { type: "text", text: userPrompt },
   ];
 
-  const site = await buildFrom(client, content, blueprint.id, input.effort ?? "medium");
+  const site = await buildFrom(
+    client, content,
+    { industry: blueprint.id, subcategory: profile.subcategory, subjects: profile.imageSubjects },
+    input.effort ?? "medium",
+  );
   // Attach the Director's design (structure + personality), grounded in the resolved
   // industry and the sections the content actually produced. Persisted on the site so
   // the published page and any re-render stay consistent with the builder preview.
@@ -278,6 +343,19 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
     sectionKinds: sectionKindsOf(site),
     hasImages: true,
   });
+
+  // If this niche has no specific images yet, generate them in the BACKGROUND so the next
+  // site in the niche is instant + exactly on-theme. This build already rendered on the
+  // generic industry pool (fast, still on-theme). `after()` throws outside a request
+  // (e.g. seed scripts) — there we skip and seed the niche directly instead.
+  if (profile.subcategory !== "general" && profile.imageSubjects.length) {
+    const existing = await lookupSubcatPool(profile.industry, profile.subcategory, "service", "landscape", 1);
+    if (!existing.length) {
+      try {
+        after(() => backfillSubcategory(profile.industry, profile.subcategory, profile.imageSubjects));
+      } catch { /* not in a request context — the seed path handles it */ }
+    }
+  }
   return site;
 }
 
@@ -314,7 +392,7 @@ export async function editSite(
 
   // Edits run at low effort: they're iterative and must fit the serverless window, so
   // speed matters more than squeezing the last bit of quality out of a single pass.
-  const edited = await buildFrom(client, content, current.design?.industry.id, "low");
+  const edited = await buildFrom(client, content, { industry: current.design?.industry.id }, "low");
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)

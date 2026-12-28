@@ -153,6 +153,37 @@ export async function lookupRolePool(
   }
 }
 
+/** The tag that keys an image to a specific business subcategory (the reuse unit). */
+export function subcatTag(industry: string, subcategory: string): string {
+  return `sub:${industry}:${subcategory}`;
+}
+
+/**
+ * Distinct images for a specific industry SUBCATEGORY (e.g. jewellery/balinese-traditional),
+ * least-used first. This is the PRIMARY lookup for a themed build — it serves images that
+ * actually match the niche the customer described, not the generic industry pool.
+ */
+export async function lookupSubcatPool(
+  industry: string, subcategory: string, role: string, aspect: Aspect, limit: number,
+): Promise<{ id: string; url: string }[]> {
+  if (!storeConfigured() || limit < 1 || subcategory === "general") return [];
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url")
+      .eq("role", role)
+      .eq("aspect", aspect)
+      .contains("tags", [subcatTag(industry, subcategory)])
+      .order("times_reused", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+    return (data ?? []).filter((d) => d.public_url).map((d) => ({ id: d.id as string, url: d.public_url as string }));
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Last-resort pool: distinct images for a role + aspect across ANY industry, least-used
  * first. Guarantees the build always has real photos to fall back to (never a gradient)
