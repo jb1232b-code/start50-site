@@ -21,8 +21,11 @@ at the deployed site, covering every image pathway. Watch it live in the admin d
 
 ## Setup (once)
 1. `START50_TEST_KEY` must be set in Vercel production **and** in `.env.local` (same value).
-2. Open the admin dashboard: `https://start50.co/admin?key=<START50_TEST_KEY>` — note the
-   **Image library** number.
+2. Open the admin dashboard (reads the key from `.env.local`, never prints it) and note the
+   **Image library** number:
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts\open-admin.ps1
+   ```
 3. Open the Stripe dashboard in **Test mode** → Payments.
 
 ## Run
@@ -32,7 +35,8 @@ All commands from the repo root, in a terminal.
 ```
 npx tsx scripts/loadtest-journey.mts --stage preview --n 50 --c 50
 ```
-Refresh the admin page: 50 `preview` rows appear, the library count climbs. Open a few links.
+Each customer runs build → chat edit → (1 in 6) premium images as **separate requests**, like the
+real product. Refresh the admin page: 50 `preview` rows appear, the library count climbs.
 
 **Relevance check on those 50.**
 ```
@@ -65,7 +69,16 @@ any CVC) → confirm the "Your website is live" link works and the row appears i
 - Higgsfield ≈ US$11 (cold builds on Muse + ~9 premium Soul sets) — all kept in the library.
 - Stripe: US$0 (test mode). Vercel: included in Pro.
 
+## Smoke results (29 Dec, 3 preview + 1 paid)
+- build 72–83s · chat edit 125–161s · premium images 53s — all separate requests, all under 300s.
+- Stripe test charge US$50.00 `succeeded`, `livemode: false`; site published live.
+- Library grew +28 from one cold build + one premium set; a matched build generated 0.
+- Relevance: mezcal 5/5, coffee 5/5, tiki bar 5/5; South Indian 3–4/5 (seed images show thali,
+  not dosa — watch this in the full run).
+
 ## Known limits (measured 29 Dec)
+- A chat edit rewrites the whole site and takes ~2–2.5 minutes; under a burst it has the least
+  headroom of any step. Worth optimising before heavy traffic.
 - Anthropic org concurrent-request limit ≈ 25. Beyond that the admission gate makes builds
   **wait and succeed** (50-burst: 50/50 ok, p95 163s, max 181s). A sustained spike far past
   this returns a friendly "high demand" message rather than a timeout.
