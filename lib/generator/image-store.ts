@@ -162,7 +162,12 @@ export async function lookupRolePool(
  * a cheese dairy rendered with hot-sauce bottles — both "handmade-crafts").
  */
 function isGenericAsset(row: { tags?: string[] | null; model?: string | null }): boolean {
-  if ((row.tags ?? []).some((t) => typeof t === "string" && t.startsWith("sub:"))) return false;
+  const tags = (row.tags ?? []).filter((t): t is string => typeof t === "string");
+  // Curated library images are always tagged (industry, market, role). UNTAGGED rows are
+  // one business's premium (Soul) images or cached stock photos — including stock fetched
+  // with a generic fallback phrase, i.e. possibly an office photo filed under a taco query.
+  if (!tags.length) return false;
+  if (tags.some((t) => t.startsWith("sub:"))) return false;
   if (row.model && row.model.includes("soul")) return false;
   return true;
 }

@@ -113,7 +113,7 @@ export async function classifyBusiness(text: string): Promise<BusinessProfile> {
         "`subcategory` = a lowercase-hyphen slug for the SPECIFIC niche or speciality named or implied (e.g. a Balinese jewellery shop -> \"balinese-traditional\"; a South Indian kitchen -> \"south-indian\"; an aircon technician -> \"aircon\"; a Neapolitan pizzeria -> \"neapolitan-pizza\"). Use \"general\" only if nothing specific is implied. " +
         "`imageSubjects` = 4-6 SPECIFIC, photographable subjects this exact business's product/gallery photos should show — concrete and on-theme (for Balinese jewellery: \"balinese silver temple-motif necklace\", \"beaded shell bracelet on wrist\", \"carved bone pendant close-up\", \"artisan hands setting a stone\"). No text/logos. Reply with ONLY the JSON.",
       messages: [{ role: "user", content: `Industry ids:\n${list}${nicheHint}\n\nBusiness: "${text}"\n\nJSON:` }],
-    }), 45_000);
+    }), 15_000); // short: if no slot frees quickly, the site's own image queries take over
     const raw = msg.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
     const parsed = JSON.parse(extractJson(raw)) as Partial<BusinessProfile>;
     const industry = parsed.industry && (parsed.industry === "general-business" || INDUSTRIES.some((b) => b.id === parsed.industry))
@@ -410,7 +410,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
       industry: blueprint.id, subcategory: profile.subcategory, subjects: profile.imageSubjects,
       // In-request image generation must be done by here, however long the build waited
       // for a model slot — keeps the whole request clear of the 300s function cap.
-      deadlineAt: startedAt + 250_000,
+      deadlineAt: startedAt + 262_000,
       // Classifier unavailable (e.g. no free slot in a spike)? Don't settle for generic
       // photos: take the image subjects from the site the model just wrote instead.
       deriveNiche: profile.fromFallback === true,
@@ -524,9 +524,10 @@ export async function editSite(
  * A page can have ~30 image slots and each Soul image costs ≈ $0.094 and takes several
  * seconds, so regenerating all of them is slow (blows the serverless time limit) and
  * expensive. Capping keeps the upgrade fast, affordable, and focused on what's seen first.
- * Returns how many slots were cleared (and will be regenerated).
+ * Returns the cleared slots with the url each had, so a slot the AI pass fails to fill can be
+ * restored instead of left blank.
  */
-function clearImagesForPremium(site: GeneratedSite, cap: number): number {
+function clearImagesForPremium(site: GeneratedSite, cap: number): { img: { url?: string }; previous?: string }[] {
   const heroes: { url?: string }[] = [];
   const galleries: { url?: string }[] = [];
   const services: { url?: string }[] = [];
@@ -541,8 +542,12 @@ function clearImagesForPremium(site: GeneratedSite, cap: number): number {
   }
   const ordered = [...heroes, ...galleries, ...services, ...abouts];
   const take = Math.min(cap, ordered.length);
-  for (let i = 0; i < take; i++) ordered[i].url = undefined;
-  return take;
+  const cleared: { img: { url?: string }; previous?: string }[] = [];
+  for (let i = 0; i < take; i++) {
+    cleared.push({ img: ordered[i], previous: ordered[i].url });
+    ordered[i].url = undefined;
+  }
+  return cleared;
 }
 
 /**
@@ -561,6 +566,9 @@ export async function regenerateImagesPremium(
   cap = 10,
 ): Promise<GeneratedSite> {
   const site = structuredClone(current);
-  clearImagesForPremium(site, cap);
-  return hydrateImages(site, { aiMode: "premium", industry: current.design?.industry.id, guidance });
+  const cleared = clearImagesForPremium(site, cap);
+  const out = await hydrateImages(site, { aiMode: "premium", industry: current.design?.industry.id, guidance });
+  // Any slot the AI pass could not fill keeps the photo it had — never a blank, never stock.
+  for (const c of cleared) if (!c.img.url && c.previous) c.img.url = c.previous;
+  return out;
 }

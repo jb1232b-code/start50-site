@@ -162,14 +162,19 @@ async function resolveSubject(
       }
     }
     const prompt = guidance ? `${query}. ${guidance}` : query;
-    const ai = await higgsfieldImage(prompt, ratio, true);
+    // Premium runs as its own request (own 300s), so a Soul image gets a longer ceiling.
+    const ai = await higgsfieldImage(prompt, ratio, true, 75_000);
     if (ai) {
       return storeAsset(ai.url, subjectKey, {
         queryOriginal: prompt, aspect, role, industry, source: "higgsfield",
         model: ai.model, costUsd: ai.costUsd,
       });
     }
-    // premium generation unavailable → fall through to subject/stock below.
+    // Premium generation failed or timed out → NO substitute. The caller keeps the photo
+    // that was already there. (This used to fall through to free stock search with generic
+    // fallback phrases — "modern business interior" — which put office photos on taquerias
+    // and cached them in the library under the business's own subject.)
+    return null;
   }
 
   // Curated library by industry + page-role is assigned up front in hydrateImages (so a
