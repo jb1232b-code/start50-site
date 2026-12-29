@@ -1,10 +1,12 @@
+import { HOSTING_YEARLY_USD } from "@/lib/content/website-addons";
+
 export type Faq = { q: string; a: string };
 
 /** Shared FAQ source — used on the home teaser and the full /faq page. */
 export const faqs: Faq[] = [
   {
     q: "What exactly do I get for $50?",
-    a: "A functional, professional multi-page business website — mobile-first, fast and SEO-ready — published on a free Start50 subdomain so you can go live immediately. The $50 is a one-time price. Optional upgrades such as your own custom domain are shown with their renewal costs before you pay.",
+    a: `A functional, professional multi-page business website — mobile-first, fast and SEO-ready — published at a Start50 address so you can go live immediately. The $50 is paid once and includes your first year of hosting. From the second year, hosting is US$${HOSTING_YEARLY_USD} a year per website; we never charge it automatically. Your own domain name is a separate purchase, always shown with its yearly price before you pay.`,
   },
   {
     q: "Is it really live in 30 minutes?",
@@ -12,11 +14,11 @@ export const faqs: Faq[] = [
   },
   {
     q: "Do I need an account to start?",
-    a: "No. You can describe your idea, configure your package and reach checkout as a guest — no mandatory registration. Creating a Start50 account afterwards is optional and lets you manage your site, domains and future orders in one place.",
+    a: "Not to start. You can describe your idea, see your website and pay as a guest. Right after payment you create a free Start50 account, which is where you edit your website, renew hosting and add features.",
   },
   {
     q: "Can I use my own domain name?",
-    a: "Yes. You can launch on a free Start50 subdomain and connect a custom domain at any time. Domain registration and renewal pricing is always displayed up front — nothing is charged or renewed without you seeing the cost first.",
+    a: "Your website launches at a Start50 address. Buying your own domain from inside your dashboard is coming soon. It is a separate purchase from hosting, and its first-year and renewal prices will always be shown up front — nothing is charged or renewed without you seeing the cost first.",
   },
   {
     q: "Can I edit the website after it's built?",

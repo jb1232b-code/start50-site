@@ -33,12 +33,14 @@ export async function createCheckoutSession(opts: {
   successUrl: string;
   cancelUrl: string;
   clientReferenceId?: string;
+  metadata?: Record<string, string>;
 }): Promise<{ url: string; id: string }> {
   const stripe = getStripe();
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     customer_email: opts.email || undefined,
     client_reference_id: opts.clientReferenceId,
+    metadata: opts.metadata,
     line_items: opts.lines.map((l) => ({
       quantity: 1,
       price_data: {
@@ -87,4 +89,49 @@ export async function chargeTest(amountUsd: number, email: string): Promise<stri
     automatic_payment_methods: { enabled: true, allow_redirects: "never" },
   });
   return pi.id;
+}
+
+/** Everything the server needs to decide whether a checkout really paid for an order. */
+export interface CheckoutState {
+  id: string;
+  paid: boolean;
+  /** "open" (still payable), "complete" or "expired". */
+  status: string | null;
+  amountTotal: number | null; // minor units (cents)
+  currency: string | null;
+  clientReferenceId: string | null;
+  ref: string;
+}
+
+function toCheckoutState(s: Stripe.Checkout.Session): CheckoutState {
+  return {
+    id: s.id,
+    paid: s.payment_status === "paid",
+    status: s.status,
+    amountTotal: s.amount_total,
+    currency: s.currency,
+    clientReferenceId: s.client_reference_id,
+    ref: (typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id) ?? s.id,
+  };
+}
+
+export async function retrieveCheckout(id: string): Promise<CheckoutState> {
+  return toCheckoutState(await getStripe().checkout.sessions.retrieve(id));
+}
+
+export function webhookEnabled(): boolean {
+  return stripeEnabled() && !!process.env.STRIPE_WEBHOOK_SECRET;
+}
+
+/**
+ * Verify a Stripe webhook call (signature over the raw body) and return the checkout it is
+ * about, or null for event types we do not act on. Throws when the signature is wrong.
+ */
+export function readCheckoutEvent(rawBody: string, signature: string): { type: string; checkout: CheckoutState } | null {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) throw new Error("STRIPE_WEBHOOK_SECRET is not set");
+  const event = getStripe().webhooks.constructEvent(rawBody, signature, secret);
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.expired"
+    && event.type !== "checkout.session.async_payment_succeeded") return null;
+  return { type: event.type, checkout: toCheckoutState(event.data.object as Stripe.Checkout.Session) };
 }

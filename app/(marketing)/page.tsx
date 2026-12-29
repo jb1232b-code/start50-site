@@ -125,8 +125,9 @@ export default function HomePage() {
             <p className="text-[12px] font-bold uppercase tracking-wider text-violet">The $50 flagship</p>
             <h2 className="mt-2 text-3xl text-navy md:text-4xl">Everything you need to be online — for $50.</h2>
             <p className="mt-3 text-muted-foreground">
-              A functional, professional website with a clear, honest scope. One-time price; optional
-              upgrades like your own domain are shown with renewal costs before you buy. It's the
+              A functional, professional website with a clear, honest scope. You pay once, with your first
+              year of hosting included; after that hosting is US$39 a year. Your own domain is separate and
+              always shown with its yearly price before you buy. It's the
               fastest, cheapest way to put your business on the map — and your first step onto the platform.
             </p>
             <ul className="mt-6 space-y-3">

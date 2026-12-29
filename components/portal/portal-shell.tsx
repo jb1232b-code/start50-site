@@ -4,9 +4,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  LayoutDashboard, Globe, Pencil, Rocket, Server, Plus,
+  LayoutDashboard, Globe, Pencil, Server, Plus,
   Receipt, RefreshCw, LifeBuoy, Settings, LogOut, ArrowUpRight,
+  Lock, CheckCircle2, Clock, AlertTriangle,
 } from "lucide-react";
+import { startFeatureCheckout } from "@/lib/portal/feature-actions";
+import {
+  FEATURES, HOSTING_GRACE_DAYS, HOSTING_YEARLY_USD, CONTENT_KEPT_DAYS, EDIT_PACK_SIZE, FREE_EDITS_PER_DAY,
+  priceLabel, type Feature, type FeatureGroup, type SiteAccess,
+} from "@/lib/portal/features";
 import { createClient } from "@/lib/supabase/client";
 import type { Order } from "@/lib/checkout/types";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
@@ -20,14 +26,13 @@ type SiteSummary = {
 };
 
 type TabKey =
-  | "overview" | "websites" | "edit" | "publish" | "domains"
+  | "overview" | "websites" | "edit" | "domains"
   | "features" | "orders" | "hosting" | "support" | "account";
 
 const TABS: { key: TabKey; label: string; icon: typeof Globe }[] = [
   { key: "overview", label: "My Business", icon: LayoutDashboard },
   { key: "websites", label: "My Websites", icon: Globe },
   { key: "edit", label: "Edit Website", icon: Pencil },
-  { key: "publish", label: "Preview & Publish", icon: Rocket },
   { key: "domains", label: "My Domains", icon: Server },
   { key: "features", label: "Add Features", icon: Plus },
   { key: "orders", label: "Orders & Payments", icon: Receipt },
@@ -37,15 +42,50 @@ const TABS: { key: TabKey; label: string; icon: typeof Globe }[] = [
 ];
 
 const SOON: Partial<Record<TabKey, string>> = {
-  publish: "One-click preview and publish to your live start50.site address is coming with the launch.",
-  domains: "Buy a domain, connect one you own, and manage DNS — coming soon.",
-  hosting: "Hosting status, renewal dates and maintenance plans will live here.",
+  domains: "Search for a domain, pay, and have it registered and connected for you. The first-year and renewal price will be shown before you pay. Coming soon.",
   support: "Open a ticket and track replies. For now, email support@start50.co.",
 };
 
-export function PortalShell({ email, orders, sites }: { email: string; orders: Order[]; sites: SiteSummary[] }) {
+// Fixed locale and time zone so the server and the browser print the same text.
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+type Props = {
+  email: string;
+  orders: Order[];
+  sites: SiteSummary[];
+  /** What each live site has paid for (decided on the server). */
+  access: SiteAccess[];
+  /** Features unlocked by a payment confirmed on this page load. */
+  unlocked: string[];
+  returnedFromCheckout: boolean;
+  initialTab?: string;
+};
+
+export function PortalShell({ email, orders, sites, access, unlocked, returnedFromCheckout, initialTab }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState<TabKey>("overview");
+  const [tab, setTab] = useState<TabKey>(
+    returnedFromCheckout ? "features" : TABS.some((t) => t.key === initialTab) ? (initialTab as TabKey) : "overview",
+  );
+  const liveSites = sites.filter((s) => access.some((a) => a.siteId === s.id));
+  const [siteId, setSiteId] = useState<string | null>(liveSites[0]?.id ?? null);
+  const current = access.find((a) => a.siteId === siteId) ?? null;
+  const [buying, setBuying] = useState<string | null>(null);
+  const [buyError, setBuyError] = useState<string | null>(null);
+  const needsRenewal = access.filter((a) => a.hosting.state === "grace" || a.hosting.state === "offline");
+
+  // The address carries the checkout reference only for the return trip.
+  useEffect(() => {
+    if (returnedFromCheckout) window.history.replaceState({}, "", "/portal");
+  }, [returnedFromCheckout]);
+
+  async function buy(featureKey: string, forSite: string) {
+    setBuyError(null);
+    setBuying(`${forSite}:${featureKey}`);
+    const res = await startFeatureCheckout(featureKey, forSite);
+    if (res.ok) { window.location.href = res.url; return; }
+    setBuying(null);
+    setBuyError(res.error);
+  }
   const [draft, setDraft] = useState<{ site: GeneratedSite } | null>(null);
   // Arriving from the account-claim link: greet the new owner and, if they came in through
   // the emailed link (no password yet), let them set one.
@@ -144,6 +184,26 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
               {pwMsg && <p className={`mt-2 text-sm ${pwMsg.ok ? "text-emerald-800" : "text-red-600"}`}>{pwMsg.text}</p>}
             </div>
           )}
+          {unlocked.length > 0 && (
+            <div className="mb-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-5">
+              <p className="font-semibold text-emerald-900">Payment received. Unlocked: {unlocked.join(", ")}.</p>
+              <p className="mt-1 text-sm text-emerald-800">It is ready to use now.</p>
+            </div>
+          )}
+          {returnedFromCheckout && unlocked.length === 0 && (
+            <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900">
+              We have not received confirmation of your payment yet. If you paid, refresh this page in a minute; nothing is charged twice.
+            </div>
+          )}
+          {needsRenewal.length > 0 && (
+            <div className="mb-4 rounded-2xl border border-red-300 bg-red-50 p-5">
+              <p className="font-semibold text-red-900">Hosting renewal needed</p>
+              <p className="mt-1 text-sm text-red-800">
+                {needsRenewal.length === 1 ? "One of your websites is" : "Some of your websites are"} past the hosting renewal date.
+              </p>
+              <button onClick={() => setTab("hosting")} className="mt-3 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white">See hosting</button>
+            </div>
+          )}
           {tab === "overview" && (
             <Panel title="My Business">
               <p className="text-sm text-neutral-600">Welcome back. Here&apos;s a snapshot of your Start50 account.</p>
@@ -219,8 +279,84 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
 
           {tab === "features" && (
             <Panel title="Add Features">
-              <p className="text-sm text-neutral-600">Add pages, a shop section, a logo and more — from inside the builder.</p>
-              <Link href="/build" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-bold text-navy">Add features <ArrowUpRight className="size-4" /></Link>
+              {!current ? (
+                <Empty label="Features are added to a live website. Build one first." cta />
+              ) : (
+                <>
+                  <p className="text-sm text-neutral-600">
+                    Everything Start50 offers is shown here. Locked features unlock the moment you pay. Prices are in US dollars; local tax may be added at checkout. Nothing renews or is charged without you paying for it yourself.
+                  </p>
+                  {liveSites.length > 1 && (
+                    <label className="mt-4 block text-sm">
+                      <span className="font-semibold text-navy">Website</span>
+                      <select value={siteId ?? ""} onChange={(e) => setSiteId(e.target.value)} className="mt-1 block w-full max-w-sm rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm">
+                        {liveSites.map((s) => <option key={s.id} value={s.id}>{s.business_name ?? "Website"}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  {buyError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{buyError}</p>}
+                  {GROUPS.map((group) => (
+                    <div key={group} className="mt-6">
+                      <h2 className="text-xs font-bold uppercase tracking-wide text-neutral-500">{group}</h2>
+                      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                        {FEATURES.filter((f) => f.group === group).map((f) => (
+                          <FeatureTile
+                            key={f.key} feature={f} access={current}
+                            busy={buying === `${current.siteId}:${f.key}`} disabled={buying !== null}
+                            onBuy={() => buy(f.key, current.siteId)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
+            </Panel>
+          )}
+
+          {tab === "hosting" && (
+            <Panel title="Hosting & Renewals">
+              <p className="text-sm text-neutral-600">
+                Your first year of hosting is included with your website. After that, hosting is US${HOSTING_YEARLY_USD} a year for each website. We never charge it automatically: you renew it here.
+              </p>
+              {buyError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{buyError}</p>}
+              <div className="mt-4 space-y-2">
+                {liveSites.map((s) => {
+                  const a = access.find((x) => x.siteId === s.id)!;
+                  const h = a.hosting;
+                  const canRenew = h.state !== "active";
+                  return (
+                    <Card key={s.id}>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-navy">{s.business_name ?? "Website"}</p>
+                          <p className={`text-sm ${h.state === "offline" || h.state === "grace" ? "text-red-700" : "text-neutral-600"}`}>
+                            {h.state === "offline" && `Offline since ${fmtDate(h.offlineOn)}. Renew to bring it back; nothing has been deleted.`}
+                            {h.state === "grace" && `Renewal was due on ${fmtDate(h.paidThrough)}. The site goes offline on ${fmtDate(h.offlineOn)}.`}
+                            {(h.state === "active" || h.state === "due") && `Paid until ${fmtDate(h.paidThrough)}. Then US$${HOSTING_YEARLY_USD} a year.`}
+                          </p>
+                        </div>
+                        {canRenew ? (
+                          <button
+                            onClick={() => buy("hosting", s.id)} disabled={buying !== null}
+                            className="rounded-lg bg-gold px-4 py-2 text-sm font-bold text-navy disabled:opacity-50"
+                          >
+                            {buying === `${s.id}:hosting` ? "Opening checkout…" : `Renew for a year · US$${HOSTING_YEARLY_USD}`}
+                          </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"><CheckCircle2 className="size-3.5" /> Active</span>
+                        )}
+                      </div>
+                    </Card>
+                  );
+                })}
+                {liveSites.length === 0 && <Empty label="No live websites yet." cta />}
+              </div>
+              <ul className="mt-5 space-y-1.5 text-xs text-neutral-500">
+                <li>• You can renew from 60 days before the renewal date. A renewal adds one year to the date already paid.</li>
+                <li>• If hosting is not renewed, the website stays online for {HOSTING_GRACE_DAYS} days, then goes offline. Its content is kept for {CONTENT_KEPT_DAYS} days after that, so renewing brings it straight back.</li>
+                <li>• Hosting covers your website at its Start50 address. Your own domain name is separate, with its own yearly price shown before you buy it.</li>
+              </ul>
             </Panel>
           )}
 
@@ -235,11 +371,13 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-semibold text-navy">{o.items[0]?.productName}{o.items.length > 1 ? ` +${o.items.length - 1}` : ""}</p>
-                          <p className="text-xs text-neutral-500">{o.id} · {new Date(o.createdAt).toLocaleDateString()} · {o.sandbox ? "sandbox" : "test"}</p>
+                          <p className="text-xs text-neutral-500">{o.id} · {fmtDate(o.createdAt)} · {o.sandbox ? "sandbox" : "test payment"}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-bold text-navy">${o.dueToday}</p>
-                          <Link href={`/orders/${o.id}`} className="text-xs font-semibold text-violet hover:underline">View</Link>
+                          <p className="font-bold text-navy">{chargedLabel(o)}</p>
+                          {o.feature
+                            ? <span className="text-xs font-semibold text-emerald-700">Paid</span>
+                            : <Link href={`/orders/${o.id}`} className="text-xs font-semibold text-violet hover:underline">View</Link>}
                         </div>
                       </div>
                     </Card>
@@ -270,6 +408,85 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
             </Panel>
           )}
         </main>
+      </div>
+    </div>
+  );
+}
+
+/** What the customer actually paid: Stripe's figure (local currency, tax included) when known. */
+function chargedLabel(o: Order): string {
+  const c = o.feature?.charged;
+  if (c?.amount != null && c.currency) return `${c.currency.toUpperCase()} ${(c.amount / 100).toFixed(2)}`;
+  return "$" + o.dueToday;
+}
+
+const GROUPS: FeatureGroup[] = ["Your website", "Domain and email", "Sell and grow", "Business setup"];
+
+type TileState = "active" | "locked" | "soon" | "action";
+
+/** What one tile shows for this site: its state, a status line, and whether it can be bought now. */
+function tileFor(f: Feature, a: SiteAccess): { state: TileState; status: string; cta?: string } {
+  if (f.availability === "soon") return { state: "soon", status: "Coming soon" };
+  const price = priceLabel(f);
+  switch (f.key) {
+    case "hosting": {
+      const h = a.hosting;
+      if (h.state === "offline") return { state: "action", status: `Offline since ${fmtDate(h.offlineOn)}`, cta: `Renew · US$${f.price}` };
+      if (h.state === "grace") return { state: "action", status: `Goes offline on ${fmtDate(h.offlineOn)}`, cta: `Renew · US$${f.price}` };
+      if (h.state === "due") return { state: "active", status: `Paid until ${fmtDate(h.paidThrough)}`, cta: `Renew early · US$${f.price}` };
+      return { state: "active", status: `Paid until ${fmtDate(h.paidThrough)}, then ${price}` };
+    }
+    case "ai-edits":
+      return a.editCredits.left > 0
+        ? { state: "active", status: `${a.editCredits.left} extra edits left`, cta: `Add ${EDIT_PACK_SIZE} more · US$${f.price}` }
+        : { state: "locked", status: price, cta: `Unlock · US$${f.price}` };
+    case "premium-photos":
+      return a.premiumRuns.left > 0
+        ? { state: "active", status: "Ready: open the editor and ask for premium photos" }
+        : { state: "locked", status: price, cta: `Unlock · US$${f.price}` };
+    case "extra-page":
+      return a.extraPage || a.maxPages >= 6
+        ? { state: "active", status: "Unlocked: add the page in the editor" }
+        : { state: "locked", status: price, cta: `Unlock · US$${f.price}` };
+    default:
+      return { state: "locked", status: price, cta: `Unlock · US$${f.price}` };
+  }
+}
+
+const TILE_STYLE: Record<TileState, { box: string; badge: string; label: string; icon: typeof Lock }> = {
+  active: { box: "border-emerald-200 bg-white", badge: "bg-emerald-100 text-emerald-800", label: "Active", icon: CheckCircle2 },
+  locked: { box: "border-neutral-200 bg-neutral-50", badge: "bg-neutral-200 text-neutral-700", label: "Locked", icon: Lock },
+  soon: { box: "border-dashed border-neutral-200 bg-neutral-50 opacity-70", badge: "bg-neutral-100 text-neutral-500", label: "Coming soon", icon: Clock },
+  action: { box: "border-red-300 bg-red-50", badge: "bg-red-100 text-red-800", label: "Action needed", icon: AlertTriangle },
+};
+
+function FeatureTile({ feature, access, busy, disabled, onBuy }: {
+  feature: Feature; access: SiteAccess; busy: boolean; disabled: boolean; onBuy: () => void;
+}) {
+  const t = tileFor(feature, access);
+  const style = TILE_STYLE[t.state];
+  const Icon = style.icon;
+  return (
+    <div className={`flex flex-col rounded-xl border p-4 ${style.box}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className={`font-semibold ${t.state === "locked" || t.state === "soon" ? "text-neutral-600" : "text-navy"}`}>{feature.name}</p>
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${style.badge}`}>
+          <Icon className="size-3" /> {style.label}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-neutral-500">{feature.blurb}</p>
+      <div className="mt-3 flex flex-1 flex-wrap items-end justify-between gap-2">
+        <p className={`text-sm font-semibold ${t.state === "action" ? "text-red-800" : t.state === "soon" ? "text-neutral-400" : "text-navy"}`}>
+          {t.state === "soon" ? (feature.price != null ? priceLabel(feature) : "") : t.status}
+        </p>
+        {t.cta && (
+          <button
+            onClick={onBuy} disabled={disabled}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${t.state === "active" ? "border border-neutral-300 bg-white text-navy" : "bg-gold text-navy"}`}
+          >
+            {busy ? "Opening checkout…" : t.cta}
+          </button>
+        )}
       </div>
     </div>
   );

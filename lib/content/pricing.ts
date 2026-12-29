@@ -25,7 +25,8 @@ export const packages: Package[] = [
     features: [
       "Professional multi-page website",
       "Mobile-first, fast & SEO-ready",
-      "Free Start50 subdomain",
+      "Start50 web address",
+      "First year of hosting included, then US$39 a year",
       "Delivered in ~30 minutes",
       "Edit anytime from your workspace",
     ],

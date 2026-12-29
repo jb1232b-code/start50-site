@@ -30,8 +30,8 @@ export default function PricingPage() {
             Start at <span className="text-gradient-brand">$50</span>. Scale when you&apos;re ready.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
-            One-time prices with a clear scope. No subscription required to launch — add-ons and
-            renewals are always shown before you pay.
+            One-time prices with a clear scope, with your first year of hosting included. From year
+            two, hosting is US$39 a year. Add-ons and renewals are always shown before you pay.
           </p>
         </div>
         <div className="rule-brand" />
@@ -73,7 +73,7 @@ export default function PricingPage() {
           ))}
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          All packages are one-time. Not sure which fits?{" "}
+          All packages are paid once; hosting is US$39 a year from the second year. Not sure which fits?{" "}
           <Link href="/start" className="font-semibold text-violet hover:underline">
             Describe your idea
           </Link>{" "}

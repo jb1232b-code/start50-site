@@ -7,7 +7,7 @@ import { summarize } from "@/lib/checkout/summary";
 import type { CartItem, Customer, Order, TimelineEntry } from "@/lib/checkout/types";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 
-function newOrderId() {
+export function newOrderId() {
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
   const t = Date.now().toString(36).slice(-4).toUpperCase();
   return `ST-${t}${rand}`;
@@ -204,8 +204,9 @@ export async function getOwnedSite(siteId: string, userId: string): Promise<Site
 export async function saveOwnedSite(siteId: string, userId: string, site: GeneratedSite): Promise<void> {
   const row = await getOwnedSite(siteId, userId);
   if (!row) throw new Error("Site not found.");
-  const prev = row.data as GeneratedSite & { editLog?: unknown };
-  const next = { ...site, publicSlug: prev.publicSlug, editLog: prev.editLog };
+  // Account state kept beside the content (never written by the browser or the model).
+  const prev = row.data as GeneratedSite & SiteAccountState;
+  const next = { ...site, publicSlug: prev.publicSlug, editLog: prev.editLog, usage: prev.usage, hosting: prev.hosting };
   const admin = createAdminClient();
   const { error } = await admin.from("sites")
     .update({ data: next, business_name: site.businessName, skin: site.design?.personality ?? row.skin })
@@ -213,33 +214,79 @@ export async function saveOwnedSite(siteId: string, userId: string, site: Genera
   if (error) throw new Error(error.message);
 }
 
-/** Count one AI edit against the site's daily allowance; false when today's allowance is used up. */
-export async function takeEditAllowance(siteId: string, userId: string, perDay: number): Promise<boolean> {
+/** Account state stored in a site row beside its content. */
+export type SiteAccountState = {
+  editLog?: { day: string; n: number };
+  /** Paid allowances used so far. */
+  usage?: { extraEdits?: number; premiumRuns?: number };
+  /** Cache of the hosting paid-through date (the paid orders are the source of truth). */
+  hosting?: { paidThrough: string };
+};
+
+/**
+ * Count one AI edit: first against the site's free daily allowance, then against paid edit
+ * credits (`paidCredits` = credits bought for this site). False when both are used up.
+ */
+export async function takeEditAllowance(siteId: string, userId: string, perDay: number, paidCredits = 0): Promise<boolean> {
   const row = await getOwnedSite(siteId, userId);
   if (!row) return false;
-  const data = row.data as GeneratedSite & { editLog?: { day: string; n: number } };
+  const data = row.data as GeneratedSite & SiteAccountState;
   const today = new Date().toISOString().slice(0, 10);
   const used = data.editLog?.day === today ? data.editLog.n : 0;
-  if (used >= perDay) return false;
   const admin = createAdminClient();
-  await admin.from("sites").update({ data: { ...data, editLog: { day: today, n: used + 1 } } }).eq("id", siteId).eq("user_id", userId);
+  if (used < perDay) {
+    await admin.from("sites").update({ data: { ...data, editLog: { day: today, n: used + 1 } } }).eq("id", siteId).eq("user_id", userId);
+    return true;
+  }
+  const extraUsed = data.usage?.extraEdits ?? 0;
+  if (extraUsed >= paidCredits) return false;
+  await admin.from("sites").update({ data: { ...data, usage: { ...data.usage, extraEdits: extraUsed + 1 } } }).eq("id", siteId).eq("user_id", userId);
   return true;
+}
+
+/** Record one used premium photo run. */
+export async function takePremiumRun(siteId: string, userId: string): Promise<void> {
+  const row = await getOwnedSite(siteId, userId);
+  if (!row) return;
+  const data = row.data as GeneratedSite & SiteAccountState;
+  const admin = createAdminClient();
+  await admin.from("sites")
+    .update({ data: { ...data, usage: { ...data.usage, premiumRuns: (data.usage?.premiumRuns ?? 0) + 1 } } })
+    .eq("id", siteId).eq("user_id", userId);
+}
+
+/** Keep the cached paid-through date in the site row in step with the paid orders. */
+export async function cacheHostingPaidThrough(siteId: string, paidThrough: string): Promise<void> {
+  const admin = createAdminClient();
+  const { data: row } = await admin.from("sites").select("data").eq("id", siteId).maybeSingle();
+  if (!row) return;
+  const data = row.data as GeneratedSite & SiteAccountState;
+  if (data.hosting?.paidThrough === paidThrough) return;
+  await admin.from("sites").update({ data: { ...data, hosting: { paidThrough } } }).eq("id", siteId);
 }
 
 /** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page).
  *  Serves "live" (paid) and "preview" (unpaid draft) sites — a preview is reachable only
  *  by its unguessable slug and is never listed publicly. */
 export async function getPublishedSite(slug: string): Promise<GeneratedSite | null> {
+  return (await getPublishedSiteRow(slug))?.site ?? null;
+}
+
+/** The published site plus what is needed to decide whether its hosting has lapsed. */
+export async function getPublishedSiteRow(
+  slug: string,
+): Promise<{ site: GeneratedSite; status: string; createdAt: string; paidThrough: string | null } | null> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("sites")
-    .select("data, status")
+    .select("data, status, created_at")
     .eq("data->>publicSlug", slug)
     .in("status", ["live", "preview"])
     .limit(1)
     .maybeSingle();
   if (error || !data) return null;
-  return data.data as GeneratedSite;
+  const site = data.data as GeneratedSite & SiteAccountState;
+  return { site, status: data.status as string, createdAt: data.created_at as string, paidThrough: site.hosting?.paidThrough ?? null };
 }
 
 /**

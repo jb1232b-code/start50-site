@@ -231,7 +231,7 @@ export default function WebsiteCheckoutPage() {
               <span className="text-sm font-semibold text-neutral-600">Total today</span>
               <span className="text-xl font-extrabold text-navy">${total}</span>
             </div>
-            <p className="mt-1 text-[11px] text-neutral-400">USD · one-time · domain renewal priced before you pay</p>
+            <p className="mt-1 text-[11px] text-neutral-500">USD, paid once. Includes your first year of hosting; from year two hosting is US$39 a year, which you renew yourself (never charged automatically). Your own domain is separate.</p>
 
             <button
               onClick={pay}

@@ -65,4 +65,10 @@ export type Order = {
   sandbox: boolean;
   /** One-time account-claim link for a guest purchase: only the token's SHA-256 is stored. */
   claim?: { hash: string; usedAt?: string | null };
+  /** Set on a portal feature purchase (not a website order): what was bought, for which site. */
+  feature?: {
+    key: string; siteId: string; /** Catalogue price in USD. */ amount: number; sessionId?: string; paidAt?: string;
+    /** What Stripe actually charged (minor units, in the currency the customer paid in). */
+    charged?: { amount: number | null; currency: string | null };
+  };
 };

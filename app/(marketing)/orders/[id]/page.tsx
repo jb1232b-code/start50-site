@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { OrderTracker } from "@/components/checkout/order-tracker";
 import { getOrder, getOrderSiteSlug, getOrderOwner } from "@/lib/db/records";
 
@@ -17,6 +18,8 @@ export default async function OrderPage({
   const { id } = await params;
   const sp = await searchParams;
   const [order, slug, owner] = await Promise.all([getOrder(id), getOrderSiteSlug(id), getOrderOwner(id)]);
+  // A portal feature purchase has no build to track: its receipt lives in the dashboard.
+  if (order?.feature) redirect("/portal?tab=orders");
   const liveUrl = slug ? `/s/${slug}` : null;
   return (
     <section className="bg-softwhite py-10 md:py-14">

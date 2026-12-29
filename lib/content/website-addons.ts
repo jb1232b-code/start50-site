@@ -26,12 +26,14 @@ export interface WebsiteAddon {
   blurb: string;
 }
 
+/** Hosting after the included first year, per website, per year (USD). The one place this price is set. */
+export const HOSTING_YEARLY_USD = 39;
+
 /** Base scope of the $50 Instant Launch (council-defined). No "unlimited" claims. */
 export const INSTANT_LAUNCH_INCLUDES: string[] = [
   "AI-generated responsive website",
   "Up to 5 standard pages",
-  "Eligible domain allowance",
-  "Initial hosting period + SSL",
+  `First year of hosting + SSL (then US$${HOSTING_YEARLY_USD} a year)`,
   "Basic SEO setup",
   "Standard contact form",
   "Mobile optimised",
@@ -46,7 +48,7 @@ export const PACKAGES: WebsitePackage[] = [
     name: "Instant Launch",
     price: 50,
     tagline: "Your business website, live fast.",
-    highlights: ["Up to 5 pages", "Domain + hosting + SSL", "Chat to refine"],
+    highlights: ["Up to 5 pages", "First year of hosting + SSL", "Chat to refine"],
   },
   {
     id: "business-launch",
