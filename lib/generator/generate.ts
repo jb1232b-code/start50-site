@@ -155,6 +155,9 @@ export interface GenerateInput {
    *  that Vercel Pro lifts the function cap to 300s. Use "low" (~45s) for a leaner
    *  build, or "high" for maximum depth. */
   effort?: "low" | "medium" | "high";
+  /** Cap on newly generated images for this build (most visible first); the rest come from
+   *  the library. Unset = no cap. */
+  maxImages?: number;
 }
 
 /** Content guidance from the matched industry blueprint (shapes copy, not layout). */
@@ -320,7 +323,7 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
-  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number; deriveNiche?: boolean; imageTier?: "standard" | "premium" },
+  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number; deriveNiche?: boolean; imageTier?: "standard" | "premium"; maxGenerate?: number },
   effort: "low" | "medium" | "high" = "medium",
   waitBudgetMs?: number,
 ): Promise<GeneratedSite> {
@@ -414,6 +417,7 @@ export async function generateSite(input: GenerateInput): Promise<GeneratedSite>
       // Classifier unavailable (e.g. no free slot in a spike)? Don't settle for generic
       // photos: take the image subjects from the site the model just wrote instead.
       deriveNiche: profile.fromFallback === true,
+      maxGenerate: input.maxImages,
     },
     input.effort ?? "medium",
   );

@@ -395,6 +395,9 @@ export async function hydrateImages(
     deriveNiche?: boolean;
     /** Which model draws new images: "standard" (builds) or "premium" (chat edits). */
     imageTier?: "standard" | "premium";
+    /** Generate at most this many images (the most visible slots first); the rest are filled
+     *  from the library. Used to build template sample sites inside a fixed image budget. */
+    maxGenerate?: number;
   } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
@@ -455,7 +458,8 @@ export async function hydrateImages(
     const BUDGET_MS = premium ? 75_000 : 60_000; // wall-clock ceiling for launching new images
     const PER_IMAGE_MS = premium ? 45_000 : 30_000;
     const started = Date.now();
-    await mapLimit(open.filter((p) => unfilled(p.img.url)), premium ? 5 : 8, async (p) => {
+    const toGenerate = open.filter((p) => unfilled(p.img.url)).slice(0, opts.maxGenerate ?? Infinity);
+    await mapLimit(toGenerate, premium ? 5 : 8, async (p) => {
       if (Date.now() - started > BUDGET_MS) return;
       if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) return;
       const ai = await higgsfieldImage(p.img.query, p.ratio, premium, PER_IMAGE_MS);

@@ -17,10 +17,13 @@ const C = Math.max(1, parseInt(arg("c", "4"), 10));
 const LIMIT = parseInt(arg("limit", "0"), 10) || Infinity;
 const ONLY = arg("only").split(",").map((s) => s.trim()).filter(Boolean);
 const FORCE = process.argv.includes("--force");
+// --images N: generate at most N images per site (heroes, tiles, about first); gallery slots
+// beyond that are filled from the curated industry library. 0 = no cap.
+const IMAGES = parseInt(arg("images", "0"), 10) || undefined;
 
 const done = FORCE ? new Set<string>() : await listSampleIndustries();
 const todo = INDUSTRIES.filter((b) => (ONLY.length ? ONLY.includes(b.id) : true) && !done.has(b.id)).slice(0, LIMIT);
-console.log(`\nSample sites: ${done.size} already built · ${todo.length} to build now · concurrency ${C}\n`);
+console.log(`\nSample sites: ${done.size} already built · ${todo.length} to build now · concurrency ${C} · image cap ${IMAGES ?? "none"}\n`);
 
 let ok = 0, fail = 0, next = 0;
 const started = Date.now();
@@ -30,7 +33,7 @@ await Promise.all(Array.from({ length: Math.min(C, todo.length) }, async () => {
     const t = Date.now();
     try {
       // The blueprint's own description is the brief; the explicit industry id fixes content shape.
-      const site = await generateSite({ idea: `${bp.description} Invent a believable name and details for a great example business of this kind.`, industryId: bp.id });
+      const site = await generateSite({ idea: `${bp.description} Invent a believable name and details for a great example business of this kind.`, industryId: bp.id, maxImages: IMAGES });
       const urls = JSON.stringify(site).match(/"url":"https?:/g)?.length ?? 0;
       await saveSampleSite(bp.id, site);
       ok++;
