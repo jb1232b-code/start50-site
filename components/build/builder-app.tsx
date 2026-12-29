@@ -12,6 +12,7 @@ import { deriveDesign, sectionKindsOf } from "@/lib/generator/design-director";
 import { matchIndustry } from "@/lib/catalog/industries";
 import { classifyEdit } from "@/lib/generator/edit-intent";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
+import { SOCIAL_PLATFORMS, type SocialKey } from "@/lib/generator/social";
 import {
   ADDONS,
   INSTANT_LAUNCH_INCLUDES,
@@ -600,6 +601,32 @@ export function BuilderApp({
               .s50-prog { animation: s50-prog 1.1s ease-in-out infinite; }
             `}</style>
           </section>
+
+          {/* Social links — shown at the bottom of every page of the site */}
+          {site && (
+            <section className="rounded-2xl border bg-white p-4 shadow-sm">
+              <h2 className="text-sm font-bold text-navy">Social links</h2>
+              <p className="mt-0.5 text-xs text-neutral-500">
+                Paste your page address or just your handle. Leave one empty and its icon opens the platform&apos;s home page.
+              </p>
+              <div className="mt-3 space-y-2">
+                {SOCIAL_PLATFORMS.map((p) => (
+                  <label key={p.key} className="flex items-center gap-2">
+                    <span className="w-20 shrink-0 text-xs font-semibold text-navy">{p.label}</span>
+                    <input
+                      value={site.social?.[p.key as SocialKey] ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value.slice(0, 200);
+                        setSite((cur) => (cur ? { ...cur, social: { ...cur.social, [p.key]: v || undefined } } : cur));
+                      }}
+                      placeholder={p.key === "linkedin" ? "linkedin.com/company/yourname" : "@yourname"}
+                      className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Plan + total */}
           <section className="rounded-2xl border bg-white p-4 shadow-sm">

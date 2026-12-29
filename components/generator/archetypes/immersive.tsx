@@ -11,6 +11,7 @@
  * different architecture.
  */
 
+import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import type { GeneratedSite, GeneratedPage, SiteSection } from "@/lib/generator/site-schema";
@@ -314,6 +315,7 @@ export function Immersive({ site, page, ctx }: Props) {
           }
         })}
       </main>
+      <SocialBand site={site} />
       <MiniFooter site={site} onNavigate={onNavigate} />
     </div>
   );

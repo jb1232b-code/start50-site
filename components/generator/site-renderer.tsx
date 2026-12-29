@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialBand } from "@/components/generator/social-band";
 import { useMemo, useState } from "react";
 import type { GeneratedSite, GeneratedPage, DesignSpec } from "@/lib/generator/site-schema";
 import { MMain } from "@/components/generator/templates/shared";
@@ -97,6 +98,7 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
             return <Variant key={i} section={section} site={site} ctx={ctx} />;
           })}
         </MMain>
+        <SocialBand site={site} />
         <Footer site={site} ctx={ctx} />
       </div>
     </div>

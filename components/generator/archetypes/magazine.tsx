@@ -10,6 +10,7 @@
  * from classic while using the same personality tokens (serif/sans, colours).
  */
 
+import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import type { GeneratedSite, GeneratedPage, SiteSection } from "@/lib/generator/site-schema";
@@ -386,6 +387,7 @@ export function MagazineLayout({ site, page, ctx }: Props) {
           );
         })}
       </main>
+      <SocialBand site={site} />
       <Colophon site={site} onNavigate={onNavigate} />
     </div>
   );

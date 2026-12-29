@@ -19,11 +19,6 @@ const FtCentered: FC<FooterProps> = ({ site, ctx }) => (
     <nav className="mt-6 flex flex-wrap justify-center gap-6 text-sm">
       {site.nav.map((n, i) => <button key={i} onClick={() => ctx.onNavigate(n.href)} className="opacity-65 transition hover:opacity-100">{n.label}</button>)}
     </nav>
-    {site.footer.socials.length > 0 && (
-      <div className="mt-5 flex justify-center gap-5 text-sm">
-        {site.footer.socials.map((s, i) => <a key={i} href={s.url} className="opacity-55 transition hover:opacity-100">{s.platform}</a>)}
-      </div>
-    )}
     {site.footer.text && <p className="mt-6 text-sm opacity-50">{site.footer.text}</p>}
   </footer>
 );
@@ -43,11 +38,9 @@ const FtColumns: FC<FooterProps> = ({ site, ctx }) => (
         </nav>
       </div>
       <div>
-        {site.footer.socials.length > 0 && <>
-          <p className="text-xs font-semibold uppercase tracking-widest opacity-50">Follow</p>
-          <div className="mt-4 flex flex-col gap-2 text-sm">
-            {site.footer.socials.map((s, i) => <a key={i} href={s.url} className="opacity-70 transition hover:opacity-100">{s.platform}</a>)}
-          </div>
+        {site.tagline && <>
+          <p className="text-xs font-semibold uppercase tracking-widest opacity-50">About</p>
+          <p className="mt-4 text-sm opacity-70">{site.tagline}</p>
         </>}
       </div>
     </div>

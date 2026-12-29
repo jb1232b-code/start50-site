@@ -9,6 +9,7 @@
  * ~60–70% different architecture.
  */
 
+import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import type { GeneratedSite, GeneratedPage, SiteSection } from "@/lib/generator/site-schema";
@@ -293,6 +294,7 @@ export function SideRail({ site, page, ctx }: Props) {
         <div className="min-w-0 flex-1">
           <MDiv key={page.path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
             {page.sections.map((section, i) => <div key={i}>{renderBlock(section, site, onNavigate)}</div>)}
+            <SocialBand site={site} />
           </MDiv>
         </div>
       </div>

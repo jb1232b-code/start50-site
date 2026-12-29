@@ -223,6 +223,13 @@ export const generatedSiteSchema = z.object({
   design: designSpecSchema.optional(),
   /** The business's image niche, fixed at first build (machine-owned, never model-written):
    *  the subcategory slug its photos are cached under + what those photos should depict. */
+  /** The owner's own social pages (full URL or handle). Owner-entered, never model-written;
+   *  an empty entry links to the platform's home page. See lib/generator/social.ts. */
+  social: z.object({
+    instagram: z.string().max(200).optional(),
+    linkedin: z.string().max(200).optional(),
+    x: z.string().max(200).optional(),
+  }).optional(),
   niche: z.object({ subcategory: z.string().max(60), subjects: z.array(z.string().max(160)).max(10) }).optional(),
   /** URL slug for the published, publicly-served site (start50.co/s/<publicSlug>).
    *  Assigned at purchase; absent on an unpublished draft. */

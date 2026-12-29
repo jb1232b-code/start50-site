@@ -8,6 +8,7 @@
  * Best for vivid / playful / portfolio-style editorial. Same data, ~60–70% different.
  */
 
+import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
 import type { GeneratedSite, GeneratedPage, SiteSection } from "@/lib/generator/site-schema";
@@ -291,6 +292,7 @@ export function GalleryFirst({ site, page, ctx }: Props) {
       <MDiv key={page.path} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }} className="space-y-3 pt-3">
         {page.sections.map((section, i) => <div key={i}>{renderBlock(section, site, onNavigate, extras)}</div>)}
       </MDiv>
+      <SocialBand site={site} />
       <MiniFooter site={site} onNavigate={onNavigate} />
     </div>
   );
