@@ -68,8 +68,7 @@ export function BuildingOverlay({ label = "Building your website" }: { label?: s
           {BUILD_STEPS[step]}
         </p>
         <p className="mt-3 text-xs text-neutral-400">
-          Building a full multi-page site usually takes about a minute — hang tight.
-        </p>
+          We write your pages, then create a photo for every section — this usually takes one to two minutes. Hang tight.</p>
       </div>
 
       {/* indeterminate progress sweep */}

@@ -9,12 +9,21 @@ import { config, higgsfield } from "@higgsfield/client/v2";
  * so the image router falls back to stock/gradient.
  *
  * Models (see docs.higgsfield.ai):
- *   - bulk:    meta/muse-image-2.0/text-to-image  (~$0.01/image, our default)
- *   - premium: higgsfield-ai/soul/v2/standard     (~$0.094/image, chat-upgrade / hero)
+ *   - standard: meta/muse-image-2.0/text-to-image          ($0.020/image at 2k — fastest, 7-12s;
+ *               used whenever a customer is waiting on a build)
+ *   - premium:  bytedance/seedream/v5.0/pro/text-to-image  ($0.054/image at 1.5k, 16-23s — the
+ *               most photographic in a 7-model side-by-side on 29 Dec 2026; used for chat
+ *               image edits and premium requests)
+ * (Soul 2, "higgsfield-ai/soul/v2/standard", was the old "premium": ~$0.003 but clearly the
+ *  weakest of the seven and 720p by default — it was a downgrade, so it is no longer used.)
  */
 
 const MODEL_BULK = "meta/muse-image-2.0/text-to-image";
-const MODEL_PREMIUM = "higgsfield-ai/soul/v2/standard";
+const MODEL_PREMIUM = "bytedance/seedream/v5.0/pro/text-to-image";
+
+/** Every model invents shop signs, labels and uniform logos — and a customer's site must
+ *  never show somebody else's brand ("PowerHeat" on a plumber's shirt). Appended to all prompts. */
+const NO_TEXT = " No readable text, lettering, signage, logos, watermarks or brand names anywhere in the image.";
 
 let configured = false;
 function ensureConfigured(): boolean {
@@ -59,13 +68,13 @@ export async function higgsfieldImage(
 ): Promise<HiggsfieldResult> {
   if (!ensureConfigured()) return null;
   const model = premium ? MODEL_PREMIUM : MODEL_BULK;
-  const costUsd = premium ? 0.094 : 0.01;
+  const costUsd = premium ? 0.054 : 0.02;
   try {
     // Muse takes resolution + aspect_ratio; Soul's documented example is prompt-only,
     // but it accepts aspect_ratio too. Keep inputs minimal + valid per model.
     const input: Record<string, unknown> = premium
-      ? { prompt, aspect_ratio: aspectRatio }
-      : { prompt, resolution: "2k", aspect_ratio: aspectRatio };
+      ? { prompt: prompt + NO_TEXT, resolution: "1.5k", aspect_ratio: aspectRatio }
+      : { prompt: prompt + NO_TEXT, resolution: "2k", aspect_ratio: aspectRatio };
 
     const gen = (higgsfield.subscribe(model, { input, withPolling: true }) as Promise<{
       status?: string;

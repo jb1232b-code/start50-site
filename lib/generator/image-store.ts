@@ -142,9 +142,10 @@ export async function lookupRolePool(
       .eq("industry", industry)
       .eq("role", role)
       .eq("aspect", aspect)
+      .not("market", "is", null) // curated library rows carry a market; niche/premium/stock rows don't
       .order("times_reused", { ascending: true })
       .order("id", { ascending: true }) // stable tiebreak so the spread is deterministic
-      .limit(Math.max(limit * 6, 120)); // over-fetch: business-specific rows are filtered out below
+      .limit(Math.max(limit * 2, 40));
     return (data ?? [])
       .filter((d) => d.public_url && isGenericAsset(d as { tags?: string[] | null; model?: string | null }))
       .slice(0, limit)
@@ -194,7 +195,9 @@ export async function knownNiches(): Promise<string[]> {
     for (const r of (data ?? []) as { tags: string[] | null }[]) {
       for (const t of r.tags ?? []) {
         const m = typeof t === "string" ? t.match(/^sub:([^:]+):(.+)$/) : null;
-        if (m) set.add(`${m[1]}/${m[2]}`);
+        // "own-<slug>" niches are private to one business (classifier-fallback builds) — never
+        // offered for reuse, or the next cheese shop is filed under someone else's site.
+        if (m && !m[2].startsWith("own-")) set.add(`${m[1]}/${m[2]}`);
       }
     }
     _nicheCache = { at: Date.now(), list: [...set].sort() };
@@ -258,6 +261,52 @@ export async function lookupAnyRole(
       .filter((d) => d.public_url && isGenericAsset(d as { tags?: string[] | null; model?: string | null }))
       .slice(0, limit)
       .map((d) => ({ id: d.id as string, url: d.public_url as string }));
+  } catch {
+    return [];
+  }
+}
+
+export type LibraryAsset = { id: string; url: string; role: string | null; query: string };
+
+/**
+ * Every image stored for one business niche, WITH the description it was made from, so a
+ * section can be given the stored image that actually depicts its text. Least-used first.
+ */
+export async function lookupNicheAssets(industry: string, subcategory: string, limit = 400): Promise<LibraryAsset[]> {
+  if (!storeConfigured()) return [];
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url, role, query_original")
+      .contains("tags", [subcatTag(industry, subcategory)])
+      .order("times_reused", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+    return (data ?? []).filter((d) => d.public_url).map((d) => ({
+      id: d.id as string, url: d.public_url as string, role: (d.role as string) ?? null, query: (d.query_original as string) ?? "",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** The curated, generic images of an industry across all page roles (fallback only). */
+export async function lookupGenericAssets(industry: string, limit = 300): Promise<LibraryAsset[]> {
+  if (!storeConfigured()) return [];
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("image_assets")
+      .select("id, public_url, role, query_original, tags, model")
+      .eq("industry", industry)
+      .not("market", "is", null)
+      .order("times_reused", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(limit);
+    return (data ?? [])
+      .filter((d) => d.public_url && isGenericAsset(d as { tags?: string[] | null; model?: string | null }))
+      .map((d) => ({ id: d.id as string, url: d.public_url as string, role: (d.role as string) ?? null, query: (d.query_original as string) ?? "" }));
   } catch {
     return [];
   }

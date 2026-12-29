@@ -2,7 +2,7 @@ import "server-only";
 import type { GeneratedSite, SiteSection } from "./site-schema";
 import {
   normalizeSubject, lookupAsset, lookupRolePool, lookupAnyRole, lookupSubcatPool, subcatTag,
-  recordReuse, storeAsset, type Aspect,
+  lookupNicheAssets, lookupGenericAssets, recordReuse, storeAsset, type Aspect, type LibraryAsset,
 } from "./image-store";
 import { higgsfieldImage, higgsfieldEnabled } from "./providers/higgsfield";
 
@@ -154,13 +154,7 @@ async function resolveSubject(
   // is reflected. Without guidance, reuse a prior AI image for the subject (free).
   // We deliberately DON'T fall back to a cached stock photo — they asked for bespoke.
   if (aiMode === "premium" && higgsfieldEnabled()) {
-    if (!guidance) {
-      const aiHit = await lookupAsset(subjectKey, aspect, "higgsfield");
-      if (aiHit) {
-        void recordReuse(aiHit.id);
-        return aiHit.url;
-      }
-    }
+    // Always a NEW image: reusing a stored one could put a photo on the site twice.
     const prompt = guidance ? `${query}. ${guidance}` : query;
     // Premium runs as its own request (own 300s), so a Soul image gets a longer ceiling.
     const ai = await higgsfieldImage(prompt, ratio, true, 75_000);
@@ -319,18 +313,77 @@ export async function backfillSubcategory(
   }
 }
 
+/** One image on the site: where it sits and what it should show. */
+type Placed = { img: { query: string; url?: string }; role: string; ratio: string; aspect: Aspect; rank: number; page: number };
+
 /**
- * Fill every image slot from our OWN image library — no live stock call in the build
- * path, so no provider outage or rate limit can affect a generation.
+ * EVERY image on the site (filled or not), most important first: heroes and page headers,
+ * then product/service tiles, then about, then galleries — home page ahead of the others
+ * within each group. This order decides who gets a purpose-made image when time is short.
+ */
+function collectAllImages(site: GeneratedSite): Placed[] {
+  const out: Placed[] = [];
+  site.pages.forEach((page, pi) => {
+    const p = page.path === "/" ? -1 : pi; // home first
+    for (const section of page.sections as SiteSection[]) {
+      if ((section.kind === "hero" || section.kind === "pageHeader") && section.image) {
+        out.push({ img: section.image, role: "hero", ratio: "16:9", aspect: "landscape", rank: 0, page: p });
+      } else if (section.kind === "services") {
+        for (const item of section.items) if (item.image) out.push({ img: item.image, role: "service", ratio: "4:3", aspect: "landscape", rank: 1, page: p });
+      } else if (section.kind === "about" && section.image) {
+        out.push({ img: section.image, role: "about", ratio: "16:9", aspect: "landscape", rank: 2, page: p });
+      } else if (section.kind === "gallery") {
+        for (const img of section.images) out.push({ img, role: "detail", ratio: "4:3", aspect: "landscape", rank: 3, page: p });
+      }
+    }
+  });
+  return out.sort((a, b) => a.rank - b.rank || a.page - b.page);
+}
+
+/** Content words of an image description (stop-words dropped, crude singular). */
+function wordsOf(q: string): Set<string> {
+  return new Set(normalizeSubject(q).split("-").filter(Boolean).map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w)));
+}
+
+/** How much of what a section asks for does a stored image's description cover? 0..1 */
+function coverage(want: Set<string>, have: Set<string>): number {
+  if (!want.size) return 0;
+  let hit = 0;
+  for (const w of want) if (have.has(w)) hit++;
+  return hit / want.size;
+}
+
+/** The best UNUSED stored image for a section, if it covers at least `min` of the request. */
+function bestUnused(p: Placed, assets: LibraryAsset[], used: Set<string>, min: number): LibraryAsset | null {
+  const want = wordsOf(p.img.query);
+  let best: LibraryAsset | null = null, bestScore = -1;
+  for (const a of assets) {
+    if (used.has(a.url)) continue;
+    const score = coverage(want, wordsOf(a.query)) + (a.role === p.role ? 0.05 : 0); // same page-role breaks ties
+    if (score > bestScore) { best = a; bestScore = score; }
+  }
+  return best && bestScore >= min ? best : null;
+}
+
+/**
+ * Fill every empty image slot so that
+ *   (a) each section shows an image of what ITS text describes, and
+ *   (b) no image appears twice anywhere on the site.
  *
- * Resolution per role, most-specific first:
- *   1. the business SUBCATEGORY pool (jewellery/balinese-traditional) — exactly on-theme;
- *   2. on-demand: if that niche has no images yet, generate them from the business's own
- *      subjects (best-effort, cached so the next site in the niche is instant);
- *   3. the generic industry pool — on-theme-ish, never off-theme, never a gradient.
- * Each section's slots get DISTINCT photos (cycled only when the pool is short).
- *
- * Premium mode (owner asked in chat for bespoke imagery) still uses the Higgsfield path.
+ * The content model writes a specific description for every slot ("small round washed-rind
+ * cheese on slate"). Previously those were ignored and a niche's handful of role photos was
+ * cycled across all tiles — measured: 33 slots but only 10 different images per site, tiles
+ * unrelated to their captions. Now, per slot, most important first:
+ *   1. MATCH   — an unused image already stored for this niche whose description covers the
+ *                slot's request (free, instant);
+ *   2. GENERATE— otherwise make one from the slot's own description (standard model while a
+ *                customer waits on a build; the premium model for chat edits), stored under
+ *                the niche so the library deepens with every site;
+ *   3. FALL BACK (only if time or the provider ran out) — the closest UNUSED niche image,
+ *                then an unused generic industry image; never a repeat. A slot with nothing
+ *                left stays empty and the renderer paints a themed gradient.
+ * Generation is bounded (wall-clock budget, per-image timeout, build deadline) so a request
+ * can never run past the 300s function cap.
  */
 export async function hydrateImages(
   site: GeneratedSite,
@@ -338,125 +391,97 @@ export async function hydrateImages(
     aiMode?: AiMode; industry?: string; subcategory?: string; subjects?: string[]; guidance?: string;
     /** Epoch ms by which in-request image generation must have finished (function-cap safety). */
     deadlineAt?: number;
-    /** No classifier result: use the site's own image queries as the niche's subjects. */
+    /** No classifier result: file this business's images under a niche private to it. */
     deriveNiche?: boolean;
+    /** Which model draws new images: "standard" (builds) or "premium" (chat edits). */
+    imageTier?: "standard" | "premium";
   } = {},
 ): Promise<GeneratedSite> {
   const aiMode = opts.aiMode ?? "auto";
   const industry = opts.industry ?? site.design?.industry.id;
   // The niche travels with the site (set at first build), so a later chat edit or re-hydrate
-  // still draws from the business's OWN images instead of the broad industry pool.
+  // still files and finds this business's images in the same place.
   let subcategory = opts.subcategory ?? site.niche?.subcategory ?? "general";
   let subjects = opts.subjects ?? site.niche?.subjects ?? [];
   const slots = collectImageSlots(site);
   if (!slots.length) return site;
 
-  // FALLBACK NICHE: the classifier couldn't run, but the site itself says exactly what each
-  // photo should show (every slot carries a specific query written for this business). Use
-  // those as the subjects, under a niche private to this business — correct images beat
-  // reusable ones. Generation below then draws each role from that role's own queries.
-  let derived = false;
+  // The classifier couldn't run (no free slot in a spike): keep this business's images in a
+  // niche of its own rather than mixing them into the industry's "general" bucket.
   if (opts.deriveNiche && subcategory === "general") {
     const own = distinctQueries(slots, 8);
     if (own.length) {
       subcategory = `own-${site.slug}`.slice(0, 40);
       subjects = own;
-      derived = true;
       site.niche = { subcategory, subjects };
     }
   }
 
-  // PREMIUM: regenerate via Higgsfield AI (user-initiated, best-effort). Each gallery/
-  // service slot stays distinct; single-image roles de-dupe across pages.
+  // PREMIUM REQUEST (owner asked in chat for better photos): a fresh premium image per slot.
   if (aiMode === "premium") {
-    const groups = new Map<string, Slot[]>();
-    let seq = 0;
-    for (const slot of slots) {
-      const alwaysDistinct = slot.role === "detail" || slot.role === "service";
-      const key = alwaysDistinct ? `distinct#${seq++}` : `${normalizeSubject(slot.query)}|${slot.aspect}|${slot.role}`;
-      (groups.get(key) ?? groups.set(key, []).get(key)!).push(slot);
-    }
-    await mapLimit([...groups.values()], 4, async (group) => {
-      const url = await resolveSubject(group[0], industry, aiMode, opts.guidance);
-      if (url) for (const slot of group) slot.set(url);
+    await mapLimit(slots, 4, async (slot) => {
+      const url = await resolveSubject(slot, industry, aiMode, opts.guidance);
+      if (url) slot.set(url);
     });
     return site;
   }
 
-  // AUTO (normal build): group slots by role; resolve each role's pool subcategory-first.
-  const byRole = new Map<string, Slot[]>();
-  for (const slot of slots) (byRole.get(slot.role) ?? byRole.set(slot.role, []).get(slot.role)!).push(slot);
+  // ── AUTO: a build or a chat edit ────────────────────────────────────────────────────────
+  const tier = opts.imageTier ?? "standard";
+  const themed = Boolean(industry && subcategory !== "general");
+  const all = collectAllImages(site);
+  const used = new Set<string>();
+  for (const p of all) if (!unfilled(p.img.url)) used.add(p.img.url!);
+  const open = all.filter((p) => unfilled(p.img.url));
+  const place = (p: Placed, url: string, id?: string) => {
+    p.img.url = url;
+    used.add(url);
+    if (id) void recordReuse(id);
+  };
 
-  const themed = Boolean(industry && subcategory && subcategory !== "general");
-
-  // ON-THEME GUARANTEE (bounded) → generate on-theme images only when the library has
-  // NOTHING on-theme for this business, so we never show off-theme stock (warehouse photos
-  // for a mezcal brand). "Nothing on-theme" = neither a specific-subcategory pool (a niche
-  // we've built/seeded) NOR a seeded industry pool. This is the exact case KM flagged: when
-  // Haiku can't match the business to the indexed library, Higgsfield fills in immediately.
-  // A business that DOES map to a seeded industry stays fast (uses the on-theme industry
-  // pool now; its specific niche is deepened in the background for next time).
-  //
-  // TIME-BUDGETED so a build can NEVER breach Vercel's 300s cap: generation runs hero-first
-  // within a hard wall-clock budget, each image has its own hard timeout, and whatever
-  // doesn't fit the budget falls back to the library/gradient and is filled in the
-  // background for the next visitor. Worst case here ≈ budget + one in-flight batch, which
-  // with content generation still clears 300s comfortably.
-  const freshByRole = new Map<string, { id: string; url: string }[]>();
-  if (subjects.length && higgsfieldEnabled()) {
-    // A SPECIFIC niche is covered only by its OWN niche pool — the broad industry pool is
-    // merely related (an axe-throwing venue is not a cocktail bar; measured 2/5 relevance).
-    // A business with no specific niche is covered by a seeded industry pool.
-    let onTheme = false;
-    if (themed) onTheme = (await lookupSubcatPool(industry!, subcategory, "service", "landscape", 1)).length > 0;
-    else if (industry) onTheme = (await lookupRolePool(industry, "service", "landscape", 1)).length > 0;
-    if (!onTheme) {
-      const SYNC_BUDGET_MS = 70_000; // hard wall-clock ceiling for in-request generation
-      const PER_IMAGE_MS = 30_000;   // hard per-image ceiling (passed to the provider)
-      const started = Date.now();
-      const plan: { role: string; ratio: string; count: number }[] = [
-        { role: "hero", ratio: "16:9", count: 2 },   // most visible — always first
-        { role: "about", ratio: "16:9", count: 1 },
-        { role: "service", ratio: "4:3", count: 3 },
-        { role: "detail", ratio: "4:3", count: 3 },
-      ];
-      for (const p of plan) {
-        if (!byRole.has(p.role)) continue;
-        if (Date.now() - started > SYNC_BUDGET_MS) break; // budget spent → rest via background
-        // Deadline-aware: if this build already spent long waiting for a model slot, don't
-        // start a batch that could carry the request past the function cap.
-        if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) break;
-        const roleSubjects = derived ? distinctQueries(byRole.get(p.role) ?? [], p.count) : subjects;
-        const imgs = await generateSubcatImages(
-          industry!, subcategory, p.role, "landscape", p.ratio, roleSubjects.length ? roleSubjects : subjects, p.count, PER_IMAGE_MS,
-        );
-        if (imgs.length) freshByRole.set(p.role, imgs);
-      }
+  // 1. MATCH from this niche's stored images. (Chat edits skip this: an image the owner asked
+  //    to change should come back as a new, higher-tier image, not another library pick.)
+  const nicheAssets = industry ? await lookupNicheAssets(industry, subcategory) : [];
+  if (tier === "standard") {
+    for (const p of open) {
+      const hit = bestUnused(p, nicheAssets, used, 0.5);
+      if (hit) place(p, hit.url, hit.id);
     }
   }
 
-  for (const [role, roleSlots] of byRole) {
-    const aspect = roleSlots[0].aspect;
-    const need = roleSlots.length;
-
-    // 1. Specific subcategory pool (exactly on-theme for the described niche) — a cache
-    //    hit when this niche was seeded or built before, PLUS anything we just generated
-    //    for a cold niche above. On-theme always wins over the generic fallback.
-    let pool = themed ? await lookupSubcatPool(industry!, subcategory, role, aspect, need * 2) : [];
-    const fresh = freshByRole.get(role);
-    if (fresh?.length) pool = pool.length ? [...pool, ...fresh] : fresh;
-
-    // 2. Generic industry pool — ONLY when we have nothing on-theme (an unseeded industry
-    //    with no niche, or Higgsfield unavailable). Never off-theme when step 1 produced
-    //    anything; never a gradient while the library has real photos.
-    if (pool.length === 0) pool = await libraryPool(industry, role, aspect, need, themed);
-
-    if (!pool.length) continue; // library empty (not configured) → renderer gradient
-    roleSlots.forEach((slot, i) => {
-      const pick = pool[i % pool.length];
-      slot.set(pick.url);
-      if (pick.id) void recordReuse(pick.id);
+  // 2. GENERATE one image per remaining slot, from that slot's own description.
+  if (industry && higgsfieldEnabled()) {
+    const premium = tier === "premium";
+    const BUDGET_MS = premium ? 75_000 : 60_000; // wall-clock ceiling for launching new images
+    const PER_IMAGE_MS = premium ? 45_000 : 30_000;
+    const started = Date.now();
+    await mapLimit(open.filter((p) => unfilled(p.img.url)), premium ? 5 : 8, async (p) => {
+      if (Date.now() - started > BUDGET_MS) return;
+      if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) return;
+      const ai = await higgsfieldImage(p.img.query, p.ratio, premium, PER_IMAGE_MS);
+      if (!ai) return;
+      const url = await storeAsset(ai.url, normalizeSubject(`${subcategory}-${p.img.query}`), {
+        queryOriginal: p.img.query, aspect: p.aspect, role: p.role, industry,
+        tags: [subcatTag(industry, subcategory), industry, p.role],
+        source: "higgsfield", model: ai.model, costUsd: ai.costUsd,
+      });
+      place(p, url);
     });
+  }
+
+  // 3. FALL BACK for anything still empty: closest unused niche image, then an unused generic
+  //    industry image of the same page-role, then any unused generic one. Never a repeat, and
+  //    never office stock ("general-business") on a specific niche.
+  const left = open.filter((p) => unfilled(p.img.url));
+  if (left.length && industry) {
+    const generic = themed && industry === "general-business" ? [] : await lookupGenericAssets(industry);
+    for (const p of left) {
+      const pick =
+        bestUnused(p, nicheAssets, used, 0) ??
+        generic.find((a) => a.role === p.role && !used.has(a.url)) ??
+        generic.find((a) => !used.has(a.url));
+      if (pick) place(p, pick.url, pick.id);
+    }
   }
 
   return site;

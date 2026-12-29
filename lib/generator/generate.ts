@@ -320,7 +320,7 @@ async function askModel(
 async function buildFrom(
   client: Anthropic,
   content: Anthropic.ContentBlockParam[],
-  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number; deriveNiche?: boolean },
+  img?: { industry?: string; subcategory?: string; subjects?: string[]; deadlineAt?: number; deriveNiche?: boolean; imageTier?: "standard" | "premium" },
   effort: "low" | "medium" | "high" = "medium",
   waitBudgetMs?: number,
 ): Promise<GeneratedSite> {
@@ -498,6 +498,8 @@ export async function editSite(
       // Any image the edit adds or re-sources comes from the business's OWN niche pool.
       subcategory: current.niche?.subcategory, subjects: current.niche?.subjects,
       deadlineAt: Date.now() + 250_000,
+      // An image the owner asked to add or change is drawn by the premium model.
+      imageTier: "premium",
     },
     "low", 120_000,
   );
