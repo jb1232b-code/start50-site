@@ -31,6 +31,14 @@ export function higgsfieldEnabled(): boolean {
   return Boolean(process.env.HIGGSFIELD_API_KEY);
 }
 
+let lastLogged = 0;
+/** One line in the server logs per failure reason, at most every 10s (bursts fail together). */
+function logFailure(model: string, reason: string) {
+  if (Date.now() - lastLogged < 10_000) return;
+  lastLogged = Date.now();
+  console.error(`[higgsfield] image generation FAILED (${model.split("/").pop()}): ${reason.slice(0, 160)}`);
+}
+
 export type HiggsfieldResult = { url: string; model: string; costUsd: number } | null;
 
 /**
@@ -62,7 +70,12 @@ export async function higgsfieldImage(
     const gen = (higgsfield.subscribe(model, { input, withPolling: true }) as Promise<{
       status?: string;
       images?: { url?: string }[];
-    }>).catch(() => null); // swallow so a loser in the race can't become an unhandled rejection
+    }>).catch((e: unknown) => {
+      // Never throw (callers fall back), but never fail SILENTLY either: an empty credit
+      // wallet looked exactly like "no images needed" until a load test exposed it.
+      logFailure(model, e instanceof Error ? e.message : String(e));
+      return null;
+    });
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); });
@@ -73,6 +86,7 @@ export async function higgsfieldImage(
       const url = result.images?.[0]?.url;
       if (url) return { url, model, costUsd };
     }
+    if (result) logFailure(model, `status ${result.status ?? "unknown"}`);
     return null;
   } catch {
     return null;
