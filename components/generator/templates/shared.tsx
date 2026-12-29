@@ -115,9 +115,11 @@ export function GradientText({ children, className = "", style }: { children: Re
 
 export function Cta({ label, href, onNavigate, variant = "solid" }: { label: string; href: string; onNavigate: (h: string) => void; variant?: "solid" | "ghost" }) {
   const solid: CSSProperties = { background: GRADIENT, borderRadius: "var(--s50-radius)" };
-  const ghost: CSSProperties = { border: "1px solid rgba(255,255,255,.5)", borderRadius: "var(--s50-radius)" };
+  // The outline button takes the colour of the text around it: white over a photo or dark
+  // surface, dark on a light page. (It used to be white always — invisible on light pages.)
+  const ghost: CSSProperties = { border: "1px solid color-mix(in srgb, currentColor 45%, transparent)", borderRadius: "var(--s50-radius)" };
   return (
-    <MA href={href} onClick={(e: React.MouseEvent) => { if (href.startsWith("/")) { e.preventDefault(); onNavigate(href); } }} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className="inline-flex items-center gap-2 px-8 py-3.5 font-semibold text-white" style={variant === "solid" ? solid : ghost}>
+    <MA href={href} onClick={(e: React.MouseEvent) => { if (href.startsWith("/")) { e.preventDefault(); onNavigate(href); } }} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className={`inline-flex items-center gap-2 px-8 py-3.5 font-semibold ${variant === "solid" ? "text-white" : ""}`} style={variant === "solid" ? solid : ghost}>
       {label} <ArrowRight size={18} />
     </MA>
   );
