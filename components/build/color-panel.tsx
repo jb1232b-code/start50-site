@@ -121,6 +121,7 @@ export function ColorPanel({
           </div>
           <div className="min-w-0 flex-1 space-y-2">
             <p className="text-xs text-neutral-500">Click or drag. Your site changes as you move.</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Background</p>
             <div className="grid grid-cols-2 gap-1.5">
               {([["Light", false], ["Dark", true]] as const).map(([label, isDark]) => (
                 <button
@@ -129,7 +130,7 @@ export function ColorPanel({
                   onClick={() => { onBeforeChange?.(); setDark(isDark); applyPick(pick.h, pick.s, isDark); }}
                   className={`rounded-lg px-2 py-1.5 text-xs font-semibold ring-1 ${dark === isDark ? "bg-navy text-white ring-navy" : "bg-white text-neutral-600 ring-neutral-300"}`}
                 >
-                  {label} background
+                  {label}
                 </button>
               ))}
             </div>
