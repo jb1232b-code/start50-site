@@ -125,7 +125,7 @@ function choosePersonality(rng: () => number, bp: IndustryBlueprint, override?: 
  * selection is reproducible.
  */
 const KNOWN_ARCHETYPES = ["classic", "magazine", "immersive", "siderail", "gallery"] as const;
-const ARCHETYPES_BY_PERSONALITY: Record<PersonalityKey, string[]> = {
+export const ARCHETYPES_BY_PERSONALITY: Record<PersonalityKey, string[]> = {
   editorial: ["magazine", "classic"],
   luxe: ["magazine", "siderail"],
   minimal: ["siderail", "classic"],

@@ -74,9 +74,13 @@ export function BuilderApp({
   seedIdea,
   seedIndustry,
   edit,
+  template,
 }: {
   seedIdea?: string;
   seedIndustry?: string;
+  /** Picked from the template library: fixes the industry, look, layout and arrangement.
+   *  While active, the Layout row and Shuffle are hidden (Looks stay). */
+  template?: { id: string; name: string; industry: string; industryLabel: string; look: string; layout: string; seed: string };
   /** Owner editing their PUBLISHED site from the dashboard: starts from the live site, no
    *  checkout, changes go live only when they press Publish. */
   edit?: { siteId: string; site: GeneratedSite; liveUrl: string };
@@ -85,7 +89,7 @@ export function BuilderApp({
 
   const [phase, setPhase] = useState<Phase>(edit ? "ready" : "intake");
   const [idea, setIdea] = useState(
-    seedIdea ?? (seedIndustry ? `A ${seedIndustry.toLowerCase()} business` : ""),
+    seedIdea ?? (template ? `A ${template.industryLabel.toLowerCase()} business` : seedIndustry ? `A ${seedIndustry.toLowerCase()} business` : ""),
   );
   const [colour, setColour] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +100,9 @@ export function BuilderApp({
   const [personality, setPersonality] = useState<PersonalityKey | null>(null);
   const [shuffleN, setShuffleN] = useState(0);
   const [archetype, setArchetype] = useState<string | null>(null); // null = Director picks
+  // Template in force: its arrangement seed, and the layout controls stay hidden.
+  const [templateSeed, setTemplateSeed] = useState<string | null>(template?.seed ?? null);
+  const layoutLocked = templateSeed !== null;
 
   // Undo/redo: snapshot the design-relevant state before each change so any
   // refinement — content edit, look swap, layout re-roll, archetype — steps back.
@@ -159,8 +166,9 @@ export function BuilderApp({
       personality: personality ?? site.design?.personality,
       archetype: archetype ?? undefined,
       sectionKinds: sectionKindsOf(site),
+      lockSeed: templateSeed && shuffleN === 0 ? templateSeed : undefined,
     });
-  }, [site, personality, shuffleN, archetype, idea]);
+  }, [site, personality, shuffleN, archetype, idea, templateSeed]);
 
   // Restore a build in progress (so a refresh keeps the preview, selections, the edit
   // counter AND the undo/redo history — the whole editing session survives a reload).
@@ -172,6 +180,7 @@ export function BuilderApp({
         const b = JSON.parse(saved) as {
           site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number;
           archetype?: string; skin?: string; editsUsed?: number; past?: Snapshot[]; future?: Snapshot[];
+          templateSeed?: string | null;
         };
         if (b.site) {
           setSite(b.site);
@@ -179,6 +188,7 @@ export function BuilderApp({
           setPersonality(b.personality ?? (b.skin as PersonalityKey) ?? null);
           setShuffleN(b.shuffleN ?? 0);
           setArchetype(b.archetype ?? null);
+          if (!template) setTemplateSeed(b.templateSeed ?? null);
           setSelected(new Set(b.selected ?? []));
           setEditsUsed(b.editsUsed ?? 0);
           setPast(Array.isArray(b.past) ? b.past : []);
@@ -196,11 +206,11 @@ export function BuilderApp({
     if (!site || edit) return;
     try {
       localStorage.setItem(BUILD_KEY, JSON.stringify({
-        site, selected: [...selected], personality, shuffleN, archetype,
+        site, selected: [...selected], personality, shuffleN, archetype, templateSeed,
         editsUsed, past: past.slice(-5), future: future.slice(0, 5),
       }));
     } catch { /* ignore */ }
-  }, [site, selected, personality, shuffleN, archetype, editsUsed, past, future]);
+  }, [site, selected, personality, shuffleN, archetype, templateSeed, editsUsed, past, future]);
 
   function genCount(): number {
     try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
@@ -221,14 +231,16 @@ export function BuilderApp({
     setPhase("building");
     // A template card seeds an explicit industry; otherwise the server infers it from
     // the idea. Either way the blueprint drives content + the Director's structure.
-    const industryId = seedIndustry ? matchIndustry(seedIndustry).id : undefined;
+    const industryId = template ? template.industry : seedIndustry ? matchIndustry(seedIndustry).id : undefined;
     const res = await retryWhileBusy(() => runGenerate({ idea, industryId, colour: colour.trim() || undefined }));
     if (res.ok) {
       bumpGenCount();
       setSite(res.site);
-      setPersonality(null); // let the Director pick a look suited to the industry
+      // A template fixes the look, layout and arrangement; otherwise the Director picks.
+      setPersonality(template ? (template.look as PersonalityKey) : null);
       setShuffleN(0);
-      setArchetype(null);
+      setArchetype(template ? template.layout : null);
+      setTemplateSeed(template?.seed ?? null);
       setEditsUsed(0);
       setLog([]);
       resetHistory(); // a fresh build is a new undo baseline
@@ -247,6 +259,11 @@ export function BuilderApp({
 
     // Layout re-roll and look swap are handled locally by the Director — no AI call,
     // no content regen, and they don't consume a free content edit.
+    if (intent.kind === "layout" && layoutLocked) {
+      setEditMsg("");
+      setLog((l) => [...l, { text: "The layout comes from your template — pick another template to change it, or switch the Look above.", ok: false }]);
+      return;
+    }
     if (intent.kind === "layout") {
       pushUndo();
       setShuffleN((n) => n + 1);
@@ -342,6 +359,7 @@ export function BuilderApp({
     setPersonality(null);
     setShuffleN(0);
     setArchetype(null);
+    setTemplateSeed(template?.seed ?? null);
     setSelected(new Set());
     setLog([]);
     setEditsUsed(0);
@@ -361,7 +379,11 @@ export function BuilderApp({
 
   function goCheckout() {
     try {
-      localStorage.setItem(BUILD_KEY, JSON.stringify({ site, selected: [...selected], personality, shuffleN, archetype, total }));
+      // Publish what the customer is LOOKING AT: the chosen look/layout/arrangement is written
+      // into the site. (It used to be dropped here, so the live site reverted to the automatic
+      // design instead of the one the customer picked.)
+      const chosen = site && design ? { ...site, design } : site;
+      localStorage.setItem(BUILD_KEY, JSON.stringify({ site: chosen, selected: [...selected], personality, shuffleN, archetype, templateSeed, total }));
     } catch { /* ignore */ }
     router.push("/checkout/website");
   }
@@ -384,9 +406,9 @@ export function BuilderApp({
 
         <main className="relative z-10 container flex min-h-[calc(100vh-73px)] flex-col items-center justify-center py-12">
           <div className="w-full max-w-2xl text-center">
-            {seedIndustry && (
+            {(template || seedIndustry) && (
               <span className="mb-4 inline-block rounded-full bg-white/10 px-4 py-1 text-sm font-semibold text-gold">
-                {seedIndustry}
+                {template ? `Template: ${template.name} · ${template.industryLabel}` : seedIndustry}
               </span>
             )}
             <h1 className="text-balance text-3xl font-bold md:text-5xl">
@@ -478,6 +500,8 @@ export function BuilderApp({
                 {p.name}
               </button>
             ))}
+            {/* A template fixes the page layout, so its controls are hidden; Looks stay. */}
+            {!layoutLocked && (<>
             <span className="ml-2 hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
               Layout
             </span>
@@ -508,6 +532,7 @@ export function BuilderApp({
             >
               ↻ Shuffle layout
             </button>
+            </>)}
             <button
               onClick={undo}
               disabled={!past.length}

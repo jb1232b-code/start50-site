@@ -89,6 +89,35 @@ export async function saveOrder(
   return { publicSlug, userId };
 }
 
+/* ───────────────────────── template sample sites ───────────────────────── */
+
+/** The stored sample site every template of an industry is previewed with. */
+export async function getSampleSite(industryId: string): Promise<GeneratedSite | null> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("sites").select("data")
+    .eq("status", "sample").eq("data->>publicSlug", `sample-${industryId}`).limit(1).maybeSingle();
+  return (data?.data as GeneratedSite | undefined) ?? null;
+}
+
+/** Industry ids that have a sample site — only their templates can be previewed and listed. */
+export async function listSampleIndustries(): Promise<Set<string>> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("sites").select("slug:data->>publicSlug").eq("status", "sample").limit(1000);
+  return new Set(((data ?? []) as { slug: string | null }[]).map((r) => (r.slug ?? "").replace(/^sample-/, "")).filter(Boolean));
+}
+
+/** Store (or replace) an industry's sample site. Status "sample" is never served at /s/. */
+export async function saveSampleSite(industryId: string, site: GeneratedSite): Promise<void> {
+  const admin = createAdminClient();
+  const slug = `sample-${industryId}`;
+  await admin.from("sites").delete().eq("status", "sample").eq("data->>publicSlug", slug);
+  const { error } = await admin.from("sites").insert({
+    user_id: null, email: null, order_id: null,
+    business_name: site.businessName, skin: null, data: { ...site, publicSlug: slug }, status: "sample",
+  });
+  if (error) throw new Error(error.message);
+}
+
 /* ───────────────────────── account claim (guest purchase → owner account) ───────────────────────── */
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

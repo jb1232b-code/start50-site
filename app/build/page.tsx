@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BuilderApp } from "@/components/build/builder-app";
+import { getTemplate } from "@/lib/catalog/templates";
 
 export const metadata: Metadata = {
   title: "Build your website — Start50",
@@ -20,6 +21,11 @@ export default async function BuildPage({
 }) {
   const sp = await searchParams;
   const seedIdea = sp.idea ? decodeURIComponent(sp.idea) : undefined;
+  const tpl = sp.template ? getTemplate(decodeURIComponent(sp.template)) : undefined;
+  if (tpl) {
+    const { id, name, industry, industryLabel, look, layout, seed } = tpl;
+    return <BuilderApp seedIdea={seedIdea} template={{ id, name, industry, industryLabel, look, layout, seed }} />;
+  }
   const raw = sp.industry ?? sp.template;
   const seedIndustry = raw ? decodeURIComponent(raw) : undefined;
   return <BuilderApp seedIdea={seedIdea} seedIndustry={seedIndustry} />;

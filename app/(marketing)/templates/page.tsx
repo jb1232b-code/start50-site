@@ -1,30 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Section, SectionHeading } from "@/components/marketing/section";
+import { Section } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
+import { TemplateThumb } from "@/components/marketing/template-thumb";
+import { TEMPLATES, filterTemplates, templateThumb, LAYOUT_LABEL } from "@/lib/catalog/templates";
+import { listSampleIndustries } from "@/lib/db/records";
+import { PERSONALITIES, PERSONALITY_KEYS, type PersonalityKey } from "@/lib/generator/personalities";
 
 export const metadata: Metadata = {
-  title: "Templates",
-  description:
-    "Browse Start50 website styles by industry — restaurants, services, portfolios, stores and more. Pick a starting point and go live from $50.",
+  title: "Website templates",
+  description: "Browse Start50 website templates by industry, look and layout. Pick one, add your details, and go live from $50.",
 };
+export const dynamic = "force-dynamic";
 
-/** Industry starting points. Each routes into the builder pre-seeded. */
-const templates = [
-  { name: "Restaurant & café", slug: "restaurant", desc: "Menu, hours, location and bookings." },
-  { name: "Professional services", slug: "services", desc: "Credibility, services and enquiries." },
-  { name: "Online store", slug: "store", desc: "Products, pricing and checkout." },
-  { name: "Portfolio", slug: "portfolio", desc: "Show your work and get hired." },
-  { name: "Fitness & wellness", slug: "fitness", desc: "Classes, trainers and sign-ups." },
-  { name: "Events & tickets", slug: "events", desc: "Dates, details and registrations." },
-  { name: "Real estate", slug: "realestate", desc: "Listings, agents and viewings." },
-  { name: "Personal brand", slug: "personal", desc: "A sharp landing page for you." },
-  { name: "Startup / SaaS", slug: "startup", desc: "Pitch, features and sign-ups." },
-];
+const PER_PAGE = 48;
+type SP = { q?: string; category?: string; look?: string; layout?: string; page?: string };
 
-export default function TemplatesPage() {
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  // Only templates whose industry has a sample site can be previewed — list just those, so
+  // the count on this page is always what a visitor can actually open.
+  const ready = await listSampleIndustries();
+  const available = TEMPLATES.filter((t) => ready.has(t.industry));
+  const availableIds = new Set(available.map((t) => t.id));
+  const results = filterTemplates(sp).filter((t) => availableIds.has(t.id));
+
+  const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
+  const page = Math.min(pages, Math.max(1, parseInt(sp.page ?? "1", 10) || 1));
+  const shown = results.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  const cats = new Map<string, { label: string; n: number }>();
+  for (const t of available) { const c = cats.get(t.category) ?? { label: t.categoryLabel, n: 0 }; c.n++; cats.set(t.category, c); }
+  const qs = (over: Partial<SP>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...sp, ...over })) if (v) p.set(k, String(v));
+    const out = p.toString();
+    return out ? `/templates?${out}` : "/templates";
+  };
+  const field = "rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-navy";
+
   return (
     <>
       <section className="relative overflow-hidden bg-navy text-white">
@@ -32,69 +46,78 @@ export default function TemplatesPage() {
         <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-50" aria-hidden />
         <div className="container relative py-14 text-center md:py-16">
           <h1 className="text-balance text-4xl text-white md:text-5xl">
-            Start from a <span className="text-gradient-brand">proven style</span>
+            {available.length.toLocaleString()} <span className="text-gradient-brand">website templates</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-white/75">
-            Pick the starting point that fits your business. We tailor it to your content and brand —
-            then you&apos;re live from $50.
+            Pick a template, tell us about your business, and your site is written, illustrated and live in minutes — from $50.
           </p>
         </div>
         <div className="rule-brand" />
       </section>
 
       <Section tone="light">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {templates.map((t) => (
-            <Link
-              key={t.name}
-              href={`/build?industry=${encodeURIComponent(t.name)}`}
-              className="group overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5"
-            >
-              {/* Real website preview in a browser frame */}
-              <div className="overflow-hidden border-b border-border bg-neutral-100">
-                <div className="flex items-center gap-1.5 border-b border-border bg-white px-3 py-2">
-                  <span className="size-2 rounded-full bg-red-400" />
-                  <span className="size-2 rounded-full bg-amber-400" />
-                  <span className="size-2 rounded-full bg-emerald-400" />
-                  <span className="ml-2 flex-1 truncate rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-400">
-                    {t.slug}.start50.site
-                  </span>
-                </div>
-                <div className="aspect-[16/9] overflow-hidden bg-neutral-100">
-                  <img
-                    src={`/templates/${t.slug}.jpg`}
-                    alt={`${t.name} website example`}
-                    loading="lazy"
-                    className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                  />
-                </div>
-              </div>
-              <div className="p-5">
-                <p className="font-semibold text-navy">{t.name}</p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{t.desc}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-violet">
-                  Use this style <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <form method="get" action="/templates" className="mb-6 flex flex-wrap items-center gap-2">
+          <input name="q" defaultValue={sp.q ?? ""} placeholder="Search — bakery, dentist, minimal…" className={`${field} min-w-[220px] flex-1`} />
+          <select name="category" defaultValue={sp.category ?? ""} className={field}>
+            <option value="">All categories</option>
+            {[...cats.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label)).map(([id, c]) => (
+              <option key={id} value={id}>{c.label} ({c.n})</option>
+            ))}
+          </select>
+          <select name="look" defaultValue={sp.look ?? ""} className={field}>
+            <option value="">Any look</option>
+            {PERSONALITY_KEYS.map((k) => <option key={k} value={k}>{PERSONALITIES[k].name}</option>)}
+          </select>
+          <select name="layout" defaultValue={sp.layout ?? ""} className={field}>
+            <option value="">Any layout</option>
+            {Object.entries(LAYOUT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <button type="submit" className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white">Search</button>
+          {(sp.q || sp.category || sp.look || sp.layout) && <Link href="/templates" className="text-sm font-semibold text-violet hover:underline">Clear</Link>}
+        </form>
 
-        <div className="mt-10 rounded-2xl border border-border bg-softwhite p-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            A full, previewable template gallery is on the way. For now, pick a style above or just{" "}
-            <Link href="/build" className="font-semibold text-violet hover:underline">
-              describe your idea
-            </Link>{" "}
-            — we&apos;ll match you to the right starting point.
-          </p>
-        </div>
+        <p className="mb-4 text-sm text-neutral-500">
+          {results.length.toLocaleString()} template{results.length === 1 ? "" : "s"}
+          {pages > 1 ? ` · page ${page} of ${pages}` : ""}
+        </p>
+
+        {shown.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-white p-10 text-center text-neutral-500">
+            Nothing matches that search. <Link href="/templates" className="font-semibold text-violet hover:underline">See all templates</Link> or{" "}
+            <Link href="/build" className="font-semibold text-violet hover:underline">describe your business</Link> and we&apos;ll design one for you.
+          </div>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {shown.map((t) => (
+              <div key={t.id} className="group overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5">
+                <Link href={`/t/${encodeURIComponent(t.id)}`} className="block aspect-[16/10] overflow-hidden border-b border-border bg-neutral-100">
+                  <TemplateThumb src={templateThumb(t.id)} alt={`${t.name} — ${t.industryLabel} website template`} />
+                </Link>
+                <div className="p-4">
+                  <p className="font-bold text-navy">{t.name}</p>
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    {t.industryLabel} · {PERSONALITIES[t.look as PersonalityKey]?.name ?? t.look} · {LAYOUT_LABEL[t.layout] ?? t.layout}
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <Link href={`/t/${encodeURIComponent(t.id)}`} className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-center text-xs font-semibold text-navy hover:bg-neutral-50">Preview</Link>
+                    <Link href={`/build?template=${encodeURIComponent(t.id)}`} className="flex-1 rounded-lg bg-gold px-3 py-1.5 text-center text-xs font-bold text-navy hover:brightness-105">Use template</Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {pages > 1 && (
+          <nav className="mt-8 flex items-center justify-center gap-2 text-sm">
+            {page > 1 && <Link href={qs({ page: String(page - 1) })} className="rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-navy hover:bg-neutral-50">← Previous</Link>}
+            <span className="px-3 text-neutral-500">Page {page} of {pages}</span>
+            {page < pages && <Link href={qs({ page: String(page + 1) })} className="rounded-lg border border-neutral-300 bg-white px-4 py-2 font-semibold text-navy hover:bg-neutral-50">Next →</Link>}
+          </nav>
+        )}
       </Section>
 
-      <CtaBand
-        title={<>Found a style you like?</>}
-        subtitle="Describe your business and we'll tailor it — live from $50."
-      />
+      <CtaBand />
     </>
   );
 }
