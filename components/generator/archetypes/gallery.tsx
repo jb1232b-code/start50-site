@@ -8,6 +8,7 @@
  * Best for vivid / playful / portfolio-style editorial. Same data, ~60–70% different.
  */
 
+import { siteHref, SiteForm } from "@/components/generator/site-runtime";
 import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -31,7 +32,7 @@ function PillNav({ site, path, onNavigate }: { site: GeneratedSite; path: string
   return (
     <header className={`${WRAP} pt-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" style={{ ...tileStyle, background: faintSurface, border: `1px solid ${hairline}` }}>
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
+        <a href={siteHref(onNavigate, "/")} onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
           <Logo logo={site.logo} name={site.businessName} className="h-7 w-auto" />
           {!site.logo?.url && <span className="text-lg font-semibold" style={heading}>{site.businessName}</span>}
         </a>
@@ -39,7 +40,7 @@ function PillNav({ site, path, onNavigate }: { site: GeneratedSite; path: string
           {site.nav.map((item) => {
             const active = item.href === path;
             return (
-              <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm font-medium transition-opacity hover:opacity-100" style={{ opacity: active ? 1 : 0.65, color: active ? "var(--s50-accent)" : "var(--s50-text)" }}>{item.label}</a>
+              <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm font-medium transition-opacity hover:opacity-100" style={{ opacity: active ? 1 : 0.65, color: active ? "var(--s50-accent)" : "var(--s50-text)" }}>{item.label}</a>
             );
           })}
         </nav>
@@ -59,7 +60,7 @@ const Hero: FC<{ s: Extract<Section, { kind: "hero" }>; site: GeneratedSite; onN
           <MH1 className="mt-4 text-4xl font-bold leading-[1.02] md:text-6xl" style={heading} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.85, ease: EASE }}>{s.headline}</MH1>
           <div>
             <p className="mb-6 mt-5 max-w-sm text-white/85">{s.subhead}</p>
-            <a href={s.ctaHref} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-7 py-3 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={17} /></a>
+            <a href={siteHref(onNavigate, s.ctaHref)} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-7 py-3 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={17} /></a>
           </div>
         </div>
       </Reveal>
@@ -196,7 +197,7 @@ const Cta: FC<{ s: Extract<Section, { kind: "cta" }>; onNavigate: (h: string) =>
       <div className="p-10 text-center text-white md:p-16" style={{ ...tileStyle, background: GRADIENT }}>
         <h2 className="mx-auto max-w-2xl text-3xl font-bold md:text-5xl" style={heading}>{s.headline}</h2>
         <div className="mt-8 flex justify-center">
-          <a href={s.ctaHref} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={18} /></a>
+          <a href={siteHref(onNavigate, s.ctaHref)} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={18} /></a>
         </div>
       </div>
     </Reveal>
@@ -219,13 +220,13 @@ const Contact: FC<{ s: Extract<Section, { kind: "contact" }> }> = ({ s }) => (
       </Reveal>
       {s.showForm && (
         <Reveal delay={0.08}>
-          <form className="h-full space-y-3 p-8 md:p-10" style={{ ...tileStyle, background: faintSurface, border: `1px solid ${hairline}` }}>
+          <SiteForm className="h-full space-y-3 p-8 md:p-10" style={{ ...tileStyle, background: faintSurface, border: `1px solid ${hairline}` }}>
             {["Your name", "Your email"].map((p) => (
               <input key={p} placeholder={p} className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 6%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             ))}
             <textarea rows={4} placeholder="Message" className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 6%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             <button type="button" className="w-full py-3 font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>Send message</button>
-          </form>
+          </SiteForm>
         </Reveal>
       )}
     </div>
@@ -239,7 +240,7 @@ function MiniFooter({ site, onNavigate }: { site: GeneratedSite; onNavigate: (h:
         <span className="text-xl font-semibold" style={heading}>{site.businessName}</span>
         <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1">
           {site.nav.map((item) => (
-            <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm opacity-70 hover:opacity-100" style={{ color: "var(--s50-text)" }}>{item.label}</a>
+            <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm opacity-70 hover:opacity-100" style={{ color: "var(--s50-text)" }}>{item.label}</a>
           ))}
         </nav>
         <p className="text-xs opacity-55">&copy; {new Date().getFullYear()} {site.businessName}</p>

@@ -135,3 +135,9 @@ export function readCheckoutEvent(rawBody: string, signature: string): { type: s
     && event.type !== "checkout.session.async_payment_succeeded") return null;
   return { type: event.type, checkout: toCheckoutState(event.data.object as Stripe.Checkout.Session) };
 }
+
+/** Cheap proof that the Stripe key works. Returns "test" or "live". */
+export async function pingStripe(): Promise<"test" | "live"> {
+  const balance = await getStripe().balance.retrieve();
+  return balance.livemode ? "live" : "test";
+}

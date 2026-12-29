@@ -1,5 +1,6 @@
 "use client";
 
+import { siteHref } from "@/components/generator/site-runtime";
 import type { FC } from "react";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 import { MSpan, heading, GRADIENT, Logo, ArrowRight } from "@/components/generator/templates/shared";
@@ -24,15 +25,15 @@ const shellBg = { background: "color-mix(in srgb, var(--s50-bg) 82%, transparent
 const NavStandard: FC<NavProps> = ({ site, path, ctx }) => (
   <header className={`${shell} border-b`} style={shellBg}>
     <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-      <button onClick={() => ctx.onNavigate("/")} aria-label={site.businessName}><Wordmark site={site} /></button>
+      <a href={siteHref(ctx.onNavigate, "/")} onClick={(e) => { e.preventDefault(); ctx.onNavigate("/"); }} aria-label={site.businessName}><Wordmark site={site} /></a>
       <nav className="hidden gap-7 text-sm font-medium md:flex">
         {site.nav.map((n, i) => {
           const active = n.href === path;
           return (
-            <button key={i} onClick={() => ctx.onNavigate(n.href)} className="relative transition" style={{ color: active ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>
+            <a key={i} href={siteHref(ctx.onNavigate, n.href)} onClick={(e) => { e.preventDefault(); ctx.onNavigate(n.href); }} className="relative transition" style={{ color: active ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>
               {n.label}
               {active && <MSpan layoutId="nav-underline" className="absolute -bottom-1.5 left-0 right-0 h-0.5" style={{ background: GRADIENT }} />}
-            </button>
+            </a>
           );
         })}
       </nav>
@@ -44,10 +45,10 @@ const NavStandard: FC<NavProps> = ({ site, path, ctx }) => (
 const NavCentered: FC<NavProps> = ({ site, path, ctx }) => (
   <header className={`${shell} border-b`} style={shellBg}>
     <div className="mx-auto max-w-6xl px-6 py-4 text-center">
-      <button onClick={() => ctx.onNavigate("/")} aria-label={site.businessName}><Wordmark site={site} /></button>
+      <a href={siteHref(ctx.onNavigate, "/")} onClick={(e) => { e.preventDefault(); ctx.onNavigate("/"); }} aria-label={site.businessName}><Wordmark site={site} /></a>
       <nav className="mt-3 hidden flex-wrap justify-center gap-7 text-sm font-medium md:flex">
         {site.nav.map((n, i) => (
-          <button key={i} onClick={() => ctx.onNavigate(n.href)} className="transition" style={{ color: n.href === path ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 65%, transparent)" }}>{n.label}</button>
+          <a key={i} href={siteHref(ctx.onNavigate, n.href)} onClick={(e) => { e.preventDefault(); ctx.onNavigate(n.href); }} className="transition" style={{ color: n.href === path ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 65%, transparent)" }}>{n.label}</a>
         ))}
       </nav>
     </div>
@@ -58,12 +59,12 @@ const NavCentered: FC<NavProps> = ({ site, path, ctx }) => (
 const NavPill: FC<NavProps> = ({ site, path, ctx }) => (
   <header className={shell} style={{ background: "color-mix(in srgb, var(--s50-bg) 80%, transparent)" }}>
     <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-      <button onClick={() => ctx.onNavigate("/")} aria-label={site.businessName}><Wordmark site={site} /></button>
+      <a href={siteHref(ctx.onNavigate, "/")} onClick={(e) => { e.preventDefault(); ctx.onNavigate("/"); }} aria-label={site.businessName}><Wordmark site={site} /></a>
       <nav className="hidden items-center gap-1 rounded-full p-1 text-sm font-semibold md:flex" style={{ background: "color-mix(in srgb, var(--s50-text) 6%, transparent)" }}>
         {site.nav.map((n, i) => {
           const active = n.href === path;
           return (
-            <button key={i} onClick={() => ctx.onNavigate(n.href)} className="rounded-full px-4 py-1.5 transition" style={active ? { background: GRADIENT, color: "#fff" } : { color: "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>{n.label}</button>
+            <a key={i} href={siteHref(ctx.onNavigate, n.href)} onClick={(e) => { e.preventDefault(); ctx.onNavigate(n.href); }} className="rounded-full px-4 py-1.5 transition" style={active ? { background: GRADIENT, color: "#fff" } : { color: "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>{n.label}</a>
           );
         })}
       </nav>
@@ -78,17 +79,17 @@ const NavCta: FC<NavProps> = ({ site, path, ctx }) => {
   return (
     <header className={`${shell} border-b`} style={shellBg}>
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <button onClick={() => ctx.onNavigate("/")} aria-label={site.businessName}><Wordmark site={site} /></button>
+        <a href={siteHref(ctx.onNavigate, "/")} onClick={(e) => { e.preventDefault(); ctx.onNavigate("/"); }} aria-label={site.businessName}><Wordmark site={site} /></a>
         <div className="hidden items-center gap-7 md:flex">
           <nav className="flex gap-7 text-sm font-medium">
             {links.map((n, i) => (
-              <button key={i} onClick={() => ctx.onNavigate(n.href)} className="transition" style={{ color: n.href === path ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>{n.label}</button>
+              <a key={i} href={siteHref(ctx.onNavigate, n.href)} onClick={(e) => { e.preventDefault(); ctx.onNavigate(n.href); }} className="transition" style={{ color: n.href === path ? "var(--s50-primary)" : "color-mix(in srgb, var(--s50-text) 70%, transparent)" }}>{n.label}</a>
             ))}
           </nav>
           {last && (
-            <button onClick={() => ctx.onNavigate(last.href)} className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>
+            <a href={siteHref(ctx.onNavigate, last.href)} onClick={(e) => { e.preventDefault(); ctx.onNavigate(last.href); }} className="inline-flex items-center gap-1.5 px-5 py-2 text-sm font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>
               {last.label} <ArrowRight size={15} />
-            </button>
+            </a>
           )}
         </div>
       </div>

@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserRecords } from "@/lib/db/records";
 import { getSiteAccess, settleOpenCheckouts } from "@/lib/portal/entitlements";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { messageTimes } from "@/lib/db/messages";
+import type { SiteAccountState } from "@/lib/db/records";
 
 export const metadata: Metadata = {
   title: "Your dashboard — Start50",
@@ -21,7 +23,14 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   // unlocked, so a customer returning from checkout (or one who closed the tab) sees it.
   const unlocked = await settleOpenCheckouts(user.id);
   const { orders, sites } = await getUserRecords();
-  const access = await Promise.all(sites.filter((s) => s.status === "live").map((s) => getSiteAccess(s)));
+  const live = sites.filter((s) => s.status === "live");
+  const access = await Promise.all(live.map((s) => getSiteAccess(s)));
+  // Contact-form messages per site: how many, and how many arrived since the owner last looked.
+  const inbox = Object.fromEntries(await Promise.all(live.map(async (s) => {
+    const times = await messageTimes(s.id).catch(() => [] as string[]);
+    const readAt = (s.data as SiteAccountState).inbox?.readAt ?? "";
+    return [s.id, { total: times.length, unread: times.filter((t) => t > readAt).length }] as const;
+  })));
 
   return (
     <PortalShell
@@ -30,6 +39,7 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       orders={orders.filter((o) => !o.feature || o.state === "paid")}
       sites={sites}
       access={access}
+      inbox={inbox}
       unlocked={unlocked}
       returnedFromCheckout={Boolean(sp?.paid)}
       initialTab={sp?.tab}

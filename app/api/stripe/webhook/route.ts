@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readCheckoutEvent, webhookEnabled } from "@/lib/payments/stripe";
 import { fulfilFeatureOrder } from "@/lib/portal/entitlements";
+import { sendAlert } from "@/lib/ops/alert";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
   try {
     const result = await fulfilFeatureOrder(orderId);
     return NextResponse.json({ received: true, result });
-  } catch {
+  } catch (e) {
+    await sendAlert("stripe-webhook", "Website alert: a payment could not be recorded", `Order ${orderId}: ${e instanceof Error ? e.message : "error"}`);
     return new NextResponse(null, { status: 500 }); // Stripe retries later
   }
 }

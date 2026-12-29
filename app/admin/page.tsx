@@ -99,6 +99,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 4 }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Start50 · Admin</h1>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <a href="/admin/health" style={{ fontSize: 13, color: "#8ab4ff", textDecoration: "none", marginRight: 14 }}>System health</a>
           {who && <a href="/admin/profile" style={{ fontSize: 13, color: "#8ab4ff", textDecoration: "none" }}>{who} · Profile</a>}
           <AutoRefresh seconds={10} />
         </div>

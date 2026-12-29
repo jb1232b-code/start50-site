@@ -9,6 +9,7 @@
  * ~60–70% different architecture.
  */
 
+import { siteHref, SiteForm } from "@/components/generator/site-runtime";
 import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -33,7 +34,7 @@ function Rail({ site, path, onNavigate }: { site: GeneratedSite; path: string; o
       style={{ borderRight: `1px solid ${hairline}`, background: faintSurface }}
     >
       <div>
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
+        <a href={siteHref(onNavigate, "/")} onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
           <Logo logo={site.logo} name={site.businessName} className="h-8 w-auto" />
           {!site.logo?.url && <span className="text-xl font-semibold leading-tight" style={heading}>{site.businessName}</span>}
         </a>
@@ -45,7 +46,7 @@ function Rail({ site, path, onNavigate }: { site: GeneratedSite; path: string; o
           return (
             <a
               key={item.href}
-              href={item.href}
+              href={siteHref(onNavigate, item.href)}
               onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }}
               className="group flex items-center gap-3 py-2 text-sm font-medium transition-opacity"
               style={{ opacity: active ? 1 : 0.6, color: active ? "var(--s50-accent)" : "var(--s50-text)" }}
@@ -70,7 +71,7 @@ function MobileBar({ site, path, onNavigate }: { site: GeneratedSite; path: stri
   return (
     <div className="sticky top-0 z-40 md:hidden" style={{ background: "var(--s50-bg)", borderBottom: `1px solid ${hairline}` }}>
       <div className="flex items-center justify-between px-5 py-3">
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
+        <a href={siteHref(onNavigate, "/")} onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
           <Logo logo={site.logo} name={site.businessName} className="h-7 w-auto" />
           {!site.logo?.url && <span className="text-lg font-semibold" style={heading}>{site.businessName}</span>}
         </a>
@@ -79,7 +80,7 @@ function MobileBar({ site, path, onNavigate }: { site: GeneratedSite; path: stri
       {open && (
         <nav className="px-5 pb-3">
           {site.nav.map((item) => (
-            <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); setOpen(false); } }} className="block py-2 text-sm font-medium" style={{ opacity: item.href === path ? 1 : 0.7, color: item.href === path ? "var(--s50-accent)" : "var(--s50-text)" }}>{item.label}</a>
+            <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); setOpen(false); } }} className="block py-2 text-sm font-medium" style={{ opacity: item.href === path ? 1 : 0.7, color: item.href === path ? "var(--s50-accent)" : "var(--s50-text)" }}>{item.label}</a>
           ))}
         </nav>
       )}
@@ -232,7 +233,7 @@ const CtaSection: FC<{ s: Extract<Section, { kind: "cta" }>; onNavigate: (h: str
         <div className="overflow-hidden p-10 md:p-14" style={{ borderRadius: "var(--s50-radius)", background: GRADIENT, color: "#fff" }}>
           <h2 className="max-w-2xl text-3xl font-bold md:text-5xl" style={heading}>{s.headline}</h2>
           <div className="mt-8">
-            <a href={s.ctaHref} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={18} /></a>
+            <a href={siteHref(onNavigate, s.ctaHref)} onClick={(e) => { if (s.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(s.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{s.ctaLabel} <ArrowRight size={18} /></a>
           </div>
         </div>
       </Reveal>
@@ -254,13 +255,13 @@ const Contact: FC<{ s: Extract<Section, { kind: "contact" }> }> = ({ s }) => (
       </div>
       {s.showForm && (
         <Reveal delay={0.1}>
-          <form className="mt-8 max-w-lg space-y-3">
+          <SiteForm className="mt-8 max-w-lg space-y-3">
             {["Your name", "Your email"].map((p) => (
               <input key={p} placeholder={p} className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 5%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             ))}
             <textarea rows={4} placeholder="Message" className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 5%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             <button type="button" className="py-3 pl-1 font-semibold" style={{ color: "var(--s50-accent)" }}>Send message →</button>
-          </form>
+          </SiteForm>
         </Reveal>
       )}
     </div>

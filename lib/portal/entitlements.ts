@@ -115,6 +115,12 @@ export async function fulfilFeatureOrder(orderId: string): Promise<FulfilResult>
   // The state filter makes this the single winner if two confirmations race.
   const { data: won } = await admin.from("orders").update({ state: "paid", data: paid })
     .eq("id", orderId).eq("state", "payment_pending").select("id");
+  if (won?.length && order.feature!.key === "hosting") {
+    // Bring the cached paid-through date (and the public pages) up to date straight away.
+    const { data: site } = await admin.from("sites")
+      .select("id,business_name,skin,status,order_id,created_at,data").eq("id", order.feature!.siteId).maybeSingle();
+    if (site) await getSiteAccess(site as SiteRow).catch(() => {});
+  }
   return won?.length ? "paid" : "already-paid";
 }
 

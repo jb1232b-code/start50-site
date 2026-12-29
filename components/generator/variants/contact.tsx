@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteForm } from "@/components/generator/site-runtime";
 import type { FC } from "react";
 import type { SiteSection } from "@/lib/generator/site-schema";
 import {
@@ -27,12 +28,12 @@ function Details({ section }: { section: Contact }) {
 
 function Form() {
   return (
-    <form className="space-y-3">
+    <SiteForm className="space-y-3">
       <Field placeholder="Your name" />
       <Field placeholder="Your email" />
       <textarea rows={4} className="w-full px-4 py-3 text-sm" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 5%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} placeholder="Message" />
       <MButton type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="w-full py-3 font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>Send message</MButton>
-    </form>
+    </SiteForm>
   );
 }
 

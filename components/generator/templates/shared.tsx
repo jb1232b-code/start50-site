@@ -1,5 +1,6 @@
 "use client";
 
+import { siteHref, SiteForm, type Navigate } from "@/components/generator/site-runtime";
 import { useState } from "react";
 import type { CSSProperties, FC, ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -119,7 +120,7 @@ export function Cta({ label, href, onNavigate, variant = "solid" }: { label: str
   // surface, dark on a light page. (It used to be white always — invisible on light pages.)
   const ghost: CSSProperties = { border: "1px solid color-mix(in srgb, currentColor 45%, transparent)", borderRadius: "var(--s50-radius)" };
   return (
-    <MA href={href} onClick={(e: React.MouseEvent) => { if (href.startsWith("/")) { e.preventDefault(); onNavigate(href); } }} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className={`inline-flex items-center gap-2 px-8 py-3.5 font-semibold ${variant === "solid" ? "text-white" : ""}`} style={variant === "solid" ? solid : ghost}>
+    <MA href={siteHref(onNavigate, href)} onClick={(e: React.MouseEvent) => { if (href.startsWith("/")) { e.preventDefault(); onNavigate(href); } }} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }} className={`inline-flex items-center gap-2 px-8 py-3.5 font-semibold ${variant === "solid" ? "text-white" : ""}`} style={variant === "solid" ? solid : ghost}>
       {label} <ArrowRight size={18} />
     </MA>
   );
@@ -254,11 +255,11 @@ export function ContactBlock({ section, onNavigate }: { section: ContactData; on
           </Reveal>
           {section.showForm && (
             <Reveal delay={0.1}>
-              <form className="space-y-3">
+              <SiteForm className="space-y-3">
                 {["Your name", "Your email"].map((p) => <input key={p} className="w-full px-4 py-3 text-sm" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 5%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} placeholder={p} />)}
                 <textarea rows={4} className="w-full px-4 py-3 text-sm" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 5%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} placeholder="Message" />
                 <MButton type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="w-full py-3 font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>Send message</MButton>
-              </form>
+              </SiteForm>
             </Reveal>
           )}
         </div>
@@ -276,7 +277,7 @@ export function CtaBand({ section, onNavigate }: { section: CtaData; onNavigate:
           <Reveal><h2 className="text-4xl font-bold md:text-6xl" style={heading}>{section.headline}</h2></Reveal>
           <Reveal delay={0.1}>
             <div className="mt-9 flex justify-center">
-              <MA href={section.ctaHref} onClick={(e: React.MouseEvent) => { if (section.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(section.ctaHref); } }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="inline-flex items-center gap-2 bg-white px-9 py-4 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{section.ctaLabel} <ArrowRight size={18} /></MA>
+              <MA href={siteHref(onNavigate, section.ctaHref)} onClick={(e: React.MouseEvent) => { if (section.ctaHref.startsWith("/")) { e.preventDefault(); onNavigate(section.ctaHref); } }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="inline-flex items-center gap-2 bg-white px-9 py-4 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{section.ctaLabel} <ArrowRight size={18} /></MA>
             </div>
           </Reveal>
         </div>
@@ -310,7 +311,7 @@ export function ServiceDetail({ item, onClose, onNavigate }: { item: ServiceItem
             </div>
             <div className="p-6 md:p-8">
               <p className="whitespace-pre-line text-base leading-relaxed opacity-80">{item.details || item.description}</p>
-              <div className="mt-7"><Cta label="Enquire about this" href="/contact" onNavigate={(h) => { onClose(); onNavigate(h); }} /></div>
+              <div className="mt-7"><Cta label="Enquire about this" href="/contact" onNavigate={Object.assign((h: string) => { onClose(); onNavigate(h); }, { base: (onNavigate as Navigate).base })} /></div>
             </div>
           </MDiv>
         </MDiv>

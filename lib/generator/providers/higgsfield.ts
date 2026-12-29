@@ -46,6 +46,11 @@ function logFailure(model: string, reason: string) {
   if (Date.now() - lastLogged < 10_000) return;
   lastLogged = Date.now();
   console.error(`[higgsfield] image generation FAILED (${model.split("/").pop()}): ${reason.slice(0, 160)}`);
+  // Timeouts and single refusals are routine; an account-level refusal (empty wallet, bad key) is not.
+  if (/credit|balance|payment|unauthor|forbidden|401|402|403/i.test(reason)) {
+    void import("@/lib/ops/alert").then(({ sendAlert }) =>
+      sendAlert("higgsfield", "Website alert: the image generator is refusing photos", reason.slice(0, 200)));
+  }
 }
 
 export type HiggsfieldResult = { url: string; model: string; costUsd: number } | null;

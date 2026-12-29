@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { summarize } from "@/lib/checkout/summary";
@@ -206,12 +207,14 @@ export async function saveOwnedSite(siteId: string, userId: string, site: Genera
   if (!row) throw new Error("Site not found.");
   // Account state kept beside the content (never written by the browser or the model).
   const prev = row.data as GeneratedSite & SiteAccountState;
-  const next = { ...site, publicSlug: prev.publicSlug, editLog: prev.editLog, usage: prev.usage, hosting: prev.hosting };
+  const next = { ...site, publicSlug: prev.publicSlug, editLog: prev.editLog, usage: prev.usage, hosting: prev.hosting, inbox: prev.inbox };
   const admin = createAdminClient();
   const { error } = await admin.from("sites")
     .update({ data: next, business_name: site.businessName, skin: site.design?.personality ?? row.skin })
     .eq("id", siteId).eq("user_id", userId);
   if (error) throw new Error(error.message);
+  // Old and new page lists: a removed page must stop being served too.
+  if (prev.publicSlug) refreshPublishedSite(prev.publicSlug, [...new Set([...(prev.pages ?? []), ...site.pages].map((p) => p.path))]);
 }
 
 /** Account state stored in a site row beside its content. */
@@ -221,6 +224,8 @@ export type SiteAccountState = {
   usage?: { extraEdits?: number; premiumRuns?: number };
   /** Cache of the hosting paid-through date (the paid orders are the source of truth). */
   hosting?: { paidThrough: string };
+  /** When the owner last opened the messages from their contact form. */
+  inbox?: { readAt: string };
 };
 
 /**
@@ -263,6 +268,28 @@ export async function cacheHostingPaidThrough(siteId: string, paidThrough: strin
   const data = row.data as GeneratedSite & SiteAccountState;
   if (data.hosting?.paidThrough === paidThrough) return;
   await admin.from("sites").update({ data: { ...data, hosting: { paidThrough } } }).eq("id", siteId);
+  if (data.publicSlug) refreshPublishedSite(data.publicSlug, data.pages?.map((p) => p.path) ?? []);
+}
+
+/** Mark the owner's inbox as read up to now. */
+export async function markInboxRead(siteId: string, userId: string): Promise<void> {
+  const row = await getOwnedSite(siteId, userId);
+  if (!row) return;
+  const admin = createAdminClient();
+  await admin.from("sites").update({ data: { ...row.data, inbox: { readAt: new Date().toISOString() } } }).eq("id", siteId).eq("user_id", userId);
+}
+
+/**
+ * Published pages are cached at the edge. After a site changes, drop its cached pages so
+ * visitors see the new version at once. Only possible from an action or route handler; when
+ * called while a page is rendering it does nothing and the cache refreshes by itself within
+ * ten minutes.
+ */
+export function refreshPublishedSite(slug: string, pagePaths: string[]): void {
+  try {
+    revalidatePath(`/s/${slug}`);
+    for (const p of pagePaths) if (p !== "/") revalidatePath(`/s/${slug}${p}`);
+  } catch { /* rendering: time-based refresh covers it */ }
 }
 
 /** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page).
@@ -285,8 +312,9 @@ export async function getPublishedSiteRow(
     .limit(1)
     .maybeSingle();
   if (error || !data) return null;
-  const site = data.data as GeneratedSite & SiteAccountState;
-  return { site, status: data.status as string, createdAt: data.created_at as string, paidThrough: site.hosting?.paidThrough ?? null };
+  // The visitor's browser receives the site content only, never the account state beside it.
+  const { editLog: _e, usage: _u, hosting, inbox: _i, ...site } = data.data as GeneratedSite & SiteAccountState;
+  return { site: site as GeneratedSite, status: data.status as string, createdAt: data.created_at as string, paidThrough: hosting?.paidThrough ?? null };
 }
 
 /**
@@ -328,6 +356,7 @@ export async function updateSiteBySlug(slug: string, site: GeneratedSite): Promi
     .update({ data: { ...site, publicSlug: slug }, business_name: site.businessName })
     .eq("data->>publicSlug", slug);
   if (error) throw new Error(error.message);
+  refreshPublishedSite(slug, site.pages.map((p) => p.path));
 }
 
 export async function getOrder(id: string): Promise<Order | null> {

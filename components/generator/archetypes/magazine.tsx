@@ -10,6 +10,7 @@
  * from classic while using the same personality tokens (serif/sans, colours).
  */
 
+import { siteHref, SiteForm } from "@/components/generator/site-runtime";
 import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -45,7 +46,7 @@ const Index = ({ n }: { n: number }) => (
 function TextLink({ label, href, onNavigate, large }: { label: string; href: string; onNavigate: (h: string) => void; large?: boolean }) {
   return (
     <a
-      href={href}
+      href={siteHref(onNavigate, href)}
       onClick={(e) => { if (href.startsWith("/")) { e.preventDefault(); onNavigate(href); } }}
       className={`group inline-flex items-center gap-2 font-semibold ${large ? "text-base" : "text-sm"}`}
       style={{ color: "var(--s50-text)", borderBottom: "2px solid var(--s50-accent)", paddingBottom: 2 }}
@@ -71,7 +72,7 @@ function Masthead({ site, path, onNavigate }: { site: GeneratedSite; path: strin
       <div className={`${CONTAINER} flex flex-col items-center gap-3 py-6 text-center`}>
         <Logo logo={site.logo} name={site.businessName} className="h-9 w-auto" />
         {!site.logo?.url && (
-          <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="text-3xl md:text-4xl" style={{ ...heading, letterSpacing: "0.02em" }}>
+          <a href={siteHref(onNavigate, "/")} onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="text-3xl md:text-4xl" style={{ ...heading, letterSpacing: "0.02em" }}>
             {site.businessName}
           </a>
         )}
@@ -83,7 +84,7 @@ function Masthead({ site, path, onNavigate }: { site: GeneratedSite; path: strin
           return (
             <a
               key={item.href}
-              href={item.href}
+              href={siteHref(onNavigate, item.href)}
               onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }}
               className="text-xs font-semibold uppercase tracking-[0.18em] transition-opacity hover:opacity-100"
               style={{ opacity: active ? 1 : 0.55, color: active ? "var(--s50-accent)" : "var(--s50-text)" }}
@@ -315,7 +316,7 @@ const Contact: FC<{ s: Extract<Section, { kind: "contact" }> }> = ({ s }) => (
       </Reveal>
       {s.showForm && (
         <Reveal delay={0.1} className="md:col-span-6 md:col-start-7">
-          <form className="space-y-4">
+          <SiteForm className="space-y-4">
             {["Your name", "Your email"].map((p) => (
               <input key={p} placeholder={p} className="w-full border-0 border-b bg-transparent px-0 py-3 text-base outline-none" style={{ borderColor: hairline, color: "var(--s50-text)" }} />
             ))}
@@ -323,7 +324,7 @@ const Contact: FC<{ s: Extract<Section, { kind: "contact" }> }> = ({ s }) => (
             <button type="button" className="mt-2 inline-flex items-center gap-2 text-base font-semibold" style={{ color: "var(--s50-text)", borderBottom: "2px solid var(--s50-accent)", paddingBottom: 2 }}>
               Send message <ArrowRight size={17} style={{ color: "var(--s50-accent)" }} />
             </button>
-          </form>
+          </SiteForm>
         </Reveal>
       )}
     </div>
@@ -351,7 +352,7 @@ function Colophon({ site, onNavigate }: { site: GeneratedSite; onNavigate: (h: s
           <span className="text-3xl md:text-4xl" style={{ ...heading, letterSpacing: "0.02em" }}>{site.businessName}</span>
           <nav className="flex flex-wrap justify-center gap-x-7 gap-y-1">
             {site.nav.map((item) => (
-              <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-xs font-semibold uppercase tracking-[0.18em] opacity-70 hover:opacity-100">
+              <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-xs font-semibold uppercase tracking-[0.18em] opacity-70 hover:opacity-100">
                 {item.label}
               </a>
             ))}

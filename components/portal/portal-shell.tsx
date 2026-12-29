@@ -6,8 +6,10 @@ import Link from "next/link";
 import {
   LayoutDashboard, Globe, Pencil, Server, Plus,
   Receipt, RefreshCw, LifeBuoy, Settings, LogOut, ArrowUpRight,
-  Lock, CheckCircle2, Clock, AlertTriangle,
+  Lock, CheckCircle2, Clock, AlertTriangle, Mail, Trash2,
 } from "lucide-react";
+import { openInbox, removeMessage } from "@/lib/portal/message-actions";
+import type { SiteMessage } from "@/lib/db/messages";
 import { startFeatureCheckout } from "@/lib/portal/feature-actions";
 import {
   FEATURES, HOSTING_GRACE_DAYS, HOSTING_YEARLY_USD, CONTENT_KEPT_DAYS, EDIT_PACK_SIZE, FREE_EDITS_PER_DAY,
@@ -26,13 +28,14 @@ type SiteSummary = {
 };
 
 type TabKey =
-  | "overview" | "websites" | "edit" | "domains"
+  | "overview" | "websites" | "edit" | "messages" | "domains"
   | "features" | "orders" | "hosting" | "support" | "account";
 
 const TABS: { key: TabKey; label: string; icon: typeof Globe }[] = [
   { key: "overview", label: "My Business", icon: LayoutDashboard },
   { key: "websites", label: "My Websites", icon: Globe },
   { key: "edit", label: "Edit Website", icon: Pencil },
+  { key: "messages", label: "Messages", icon: Mail },
   { key: "domains", label: "My Domains", icon: Server },
   { key: "features", label: "Add Features", icon: Plus },
   { key: "orders", label: "Orders & Payments", icon: Receipt },
@@ -55,13 +58,15 @@ type Props = {
   sites: SiteSummary[];
   /** What each live site has paid for (decided on the server). */
   access: SiteAccess[];
+  /** Contact-form messages per live site. */
+  inbox: Record<string, { total: number; unread: number }>;
   /** Features unlocked by a payment confirmed on this page load. */
   unlocked: string[];
   returnedFromCheckout: boolean;
   initialTab?: string;
 };
 
-export function PortalShell({ email, orders, sites, access, unlocked, returnedFromCheckout, initialTab }: Props) {
+export function PortalShell({ email, orders, sites, access, inbox, unlocked, returnedFromCheckout, initialTab }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>(
     returnedFromCheckout ? "features" : TABS.some((t) => t.key === initialTab) ? (initialTab as TabKey) : "overview",
@@ -71,6 +76,30 @@ export function PortalShell({ email, orders, sites, access, unlocked, returnedFr
   const current = access.find((a) => a.siteId === siteId) ?? null;
   const [buying, setBuying] = useState<string | null>(null);
   const [buyError, setBuyError] = useState<string | null>(null);
+  // Messages are opened only when the owner looks at them.
+  const [messages, setMessages] = useState<{ siteId: string; list: SiteMessage[] } | null>(null);
+  const [inboxError, setInboxError] = useState<string | null>(null);
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const unreadOf = (id: string) => (seen.has(id) ? 0 : inbox[id]?.unread ?? 0);
+  const unreadTotal = Object.keys(inbox).reduce((n, id) => n + unreadOf(id), 0);
+  useEffect(() => {
+    if (tab !== "messages" || !siteId || messages?.siteId === siteId) return;
+    let stale = false;
+    setInboxError(null);
+    openInbox(siteId).then((res) => {
+      if (stale) return;
+      if (!res.ok) return setInboxError(res.error);
+      setMessages({ siteId, list: res.messages });
+      setSeen((s) => new Set(s).add(siteId));
+    }).catch(() => { if (!stale) setInboxError("Could not load your messages. Please refresh the page."); });
+    return () => { stale = true; };
+  }, [tab, siteId, messages?.siteId]);
+  async function dropMessage(id: string) {
+    if (!messages) return;
+    setMessages({ siteId: messages.siteId, list: messages.list.filter((m) => m.id !== id) });
+    await removeMessage(messages.siteId, id);
+  }
+
   const needsRenewal = access.filter((a) => a.hosting.state === "grace" || a.hosting.state === "offline");
 
   // The address carries the checkout reference only for the return trip.
@@ -160,6 +189,9 @@ export function PortalShell({ email, orders, sites, access, unlocked, returnedFr
                 }`}
               >
                 <Icon className="size-4 shrink-0" /> {t.label}
+                {t.key === "messages" && unreadTotal > 0 && (
+                  <span className="ml-auto rounded-full bg-gold px-1.5 text-[11px] font-bold text-navy">{unreadTotal}</span>
+                )}
               </button>
             );
           })}
@@ -311,6 +343,40 @@ export function PortalShell({ email, orders, sites, access, unlocked, returnedFr
                   ))}
                 </>
               )}
+            </Panel>
+          )}
+
+          {tab === "messages" && (
+            <Panel title="Messages">
+              <p className="text-sm text-neutral-600">
+                What visitors send through the contact form on your website arrives here. Reply to them from your own email.
+              </p>
+              {liveSites.length > 1 && (
+                <label className="mt-4 block text-sm">
+                  <span className="font-semibold text-navy">Website</span>
+                  <select value={siteId ?? ""} onChange={(e) => setSiteId(e.target.value)} className="mt-1 block w-full max-w-sm rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm">
+                    {liveSites.map((s) => <option key={s.id} value={s.id}>{s.business_name ?? "Website"}{unreadOf(s.id) ? ` (${unreadOf(s.id)} new)` : ""}</option>)}
+                  </select>
+                </label>
+              )}
+              {inboxError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{inboxError}</p>}
+              <div className="mt-4 space-y-2">
+                {!siteId && <Empty label="Messages arrive once you have a live website." cta />}
+                {siteId && !inboxError && messages?.siteId !== siteId && <p className="text-sm text-neutral-500">Loading…</p>}
+                {messages?.siteId === siteId && messages.list.length === 0 && <Empty label="No messages yet. They appear here as soon as a visitor uses your contact form." />}
+                {messages?.siteId === siteId && messages.list.map((m) => (
+                  <Card key={m.id}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-navy">{m.name} <a href={`mailto:${m.email}`} className="ml-1 text-sm font-normal text-violet hover:underline">{m.email}</a></p>
+                        <p className="text-xs text-neutral-500">{fmtDate(m.at)}{m.page && m.page !== "/" ? ` · from ${m.page}` : ""}</p>
+                      </div>
+                      <button onClick={() => dropMessage(m.id)} aria-label="Delete message" className="shrink-0 rounded-lg border border-neutral-200 p-1.5 text-neutral-500 hover:bg-neutral-50"><Trash2 className="size-4" /></button>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm text-neutral-700">{m.message}</p>
+                  </Card>
+                ))}
+              </div>
             </Panel>
           )}
 

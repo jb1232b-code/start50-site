@@ -11,6 +11,7 @@
  * different architecture.
  */
 
+import { siteHref, SiteForm } from "@/components/generator/site-runtime";
 import { SocialBand } from "@/components/generator/social-band";
 import { useState } from "react";
 import type { FC, ReactNode } from "react";
@@ -39,7 +40,7 @@ function FloatingNav({ site, path, onNavigate }: { site: GeneratedSite; path: st
   return (
     <header className="sticky top-0 z-50 px-4 pt-4 md:px-8 md:pt-6">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 md:px-6" style={GLASS}>
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
+        <a href={siteHref(onNavigate, "/")} onClick={(e) => { e.preventDefault(); onNavigate("/"); }} className="flex items-center gap-2">
           <Logo logo={site.logo} name={site.businessName} className="h-7 w-auto" />
           {!site.logo?.url && <span className="text-lg font-semibold" style={heading}>{site.businessName}</span>}
         </a>
@@ -49,7 +50,7 @@ function FloatingNav({ site, path, onNavigate }: { site: GeneratedSite; path: st
             return (
               <a
                 key={item.href}
-                href={item.href}
+                href={siteHref(onNavigate, item.href)}
                 onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }}
                 className="text-sm font-medium transition-opacity hover:opacity-100"
                 style={{ opacity: active ? 1 : 0.7, color: active ? "var(--s50-accent)" : "var(--s50-text)" }}
@@ -66,7 +67,7 @@ function FloatingNav({ site, path, onNavigate }: { site: GeneratedSite; path: st
       {open && (
         <div className="mx-auto mt-2 max-w-6xl p-3 md:hidden" style={GLASS}>
           {site.nav.map((item) => (
-            <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); setOpen(false); } }} className="block px-3 py-2 text-sm font-medium" style={{ color: "var(--s50-text)" }}>
+            <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); setOpen(false); } }} className="block px-3 py-2 text-sm font-medium" style={{ color: "var(--s50-text)" }}>
               {item.label}
             </a>
           ))}
@@ -260,13 +261,13 @@ const Contact: FC<{ s: Extract<Section, { kind: "contact" }> }> = ({ s }) => (
       </Reveal>
       {s.showForm && (
         <Reveal delay={0.1}>
-          <form className="space-y-3 p-7" style={GLASS}>
+          <SiteForm className="space-y-3 p-7" style={GLASS}>
             {["Your name", "Your email"].map((p) => (
               <input key={p} placeholder={p} className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 6%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             ))}
             <textarea rows={4} placeholder="Message" className="w-full px-4 py-3 text-sm outline-none" style={{ borderRadius: "var(--s50-radius)", background: "color-mix(in srgb, var(--s50-text) 6%, transparent)", border: `1px solid ${hairline}`, color: "var(--s50-text)" }} />
             <button type="button" className="w-full py-3 font-semibold text-white" style={{ background: GRADIENT, borderRadius: "var(--s50-radius)" }}>Send message</button>
-          </form>
+          </SiteForm>
         </Reveal>
       )}
     </div>
@@ -280,7 +281,7 @@ function MiniFooter({ site, onNavigate }: { site: GeneratedSite; onNavigate: (h:
         <span className="text-xl font-semibold" style={heading}>{site.businessName}</span>
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-1">
           {site.nav.map((item) => (
-            <a key={item.href} href={item.href} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm opacity-70 hover:opacity-100" style={{ color: "var(--s50-text)" }}>{item.label}</a>
+            <a key={item.href} href={siteHref(onNavigate, item.href)} onClick={(e) => { if (item.href.startsWith("/")) { e.preventDefault(); onNavigate(item.href); } }} className="text-sm opacity-70 hover:opacity-100" style={{ color: "var(--s50-text)" }}>{item.label}</a>
           ))}
         </nav>
         <p className="text-xs opacity-55">&copy; {new Date().getFullYear()} {site.businessName}</p>

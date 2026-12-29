@@ -1,5 +1,6 @@
 "use client";
 
+import { siteHref } from "@/components/generator/site-runtime";
 import type { FC } from "react";
 import type { SiteSection } from "@/lib/generator/site-schema";
 import {
@@ -89,8 +90,8 @@ const HeroCard: FC<P> = (p) => (
         <MH1 className="mt-5 text-5xl font-extrabold leading-[1.02] md:text-7xl" style={heading} initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, delay: 0.1, ease: EASE }}>{p.section.headline}</MH1>
         <MP className="mt-5 max-w-md text-lg leading-relaxed text-white/90" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25, ease: EASE }}>{p.section.subhead}</MP>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={p.section.ctaHref} onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }} className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 font-bold" style={{ color: "var(--s50-primary)" }}>{p.section.ctaLabel}</a>
-          {p.site.nav[1] && <a href={p.site.nav[1].href} onClick={(e) => { e.preventDefault(); p.ctx.onNavigate(p.site.nav[1].href); }} className="inline-flex items-center gap-2 rounded-full border border-white/60 px-8 py-3.5 font-bold text-white">{p.site.nav[1].label}</a>}
+          <a href={siteHref(p.ctx.onNavigate, p.section.ctaHref)} onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }} className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-3.5 font-bold" style={{ color: "var(--s50-primary)" }}>{p.section.ctaLabel}</a>
+          {p.site.nav[1] && <a href={siteHref(p.ctx.onNavigate, p.site.nav[1].href)} onClick={(e) => { e.preventDefault(); p.ctx.onNavigate(p.site.nav[1].href); }} className="inline-flex items-center gap-2 rounded-full border border-white/60 px-8 py-3.5 font-bold text-white">{p.site.nav[1].label}</a>}
         </div>
       </div>
       <MDiv initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, ease: EASE }} className="relative aspect-[4/3] w-full overflow-hidden md:aspect-[5/6]" style={{ borderRadius: "22px" }}>
@@ -110,7 +111,7 @@ const HeroBanner: FC<P> = (p) => (
         <MH1 className="mt-4 text-5xl font-bold leading-[1.03] md:text-7xl" style={heading} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, ease: EASE }}>{p.section.headline}</MH1>
         <MP className="mx-auto mt-6 max-w-xl text-lg text-white/90" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }}>{p.section.subhead}</MP>
         <div className="mt-9 flex justify-center">
-          <a href={p.section.ctaHref} onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-9 py-4 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{p.section.ctaLabel}</a>
+          <a href={siteHref(p.ctx.onNavigate, p.section.ctaHref)} onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }} className="inline-flex items-center gap-2 bg-white px-9 py-4 font-semibold" style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}>{p.section.ctaLabel}</a>
         </div>
       </div>
     </div>
@@ -123,7 +124,7 @@ const HeroBanner: FC<P> = (p) => (
 const onDark = "[&_a]:text-white";
 const WhiteCta: FC<P> = (p) => (
   <a
-    href={p.section.ctaHref}
+    href={siteHref(p.ctx.onNavigate, p.section.ctaHref)}
     onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }}
     className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-bold"
     style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}
