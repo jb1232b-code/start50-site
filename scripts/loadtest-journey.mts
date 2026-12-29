@@ -27,6 +27,10 @@ const BASE = arg("base", "https://start50.co").replace(/\/$/, "");
 const STAGE = (arg("stage", "preview") === "paid" ? "paid" : "preview") as "paid" | "preview";
 const N = Math.max(1, parseInt(arg("n", "50"), 10));
 const C = Math.max(1, parseInt(arg("c", "50"), 10));
+// --mix cold  → only the novel businesses (forces niche image generation); default mixed.
+// --steps build → stop after the build step (no chat edit / premium); default full.
+const MIX = arg("mix", "mixed") === "cold" ? "cold" : "mixed";
+const STEPS = arg("steps", "full") === "build" ? "build" : "full";
 const KEY = process.env.START50_TEST_KEY;
 if (!KEY) { console.error("START50_TEST_KEY missing from .env.local"); process.exit(1); }
 
@@ -75,6 +79,7 @@ const PREMIUM = [
 function businessFor(i: number): string {
   // Interleave matched + cold so both paths run throughout the burst. 50 unique across both.
   // Each block of 5 = 2 matched + 3 cold → 20 matched + 30 cold over 50, no repeats.
+  if (MIX === "cold") return COLD[i % COLD.length];
   const block = Math.floor(i / 5), pos = i % 5;
   return pos < 2 ? MATCHED[(block * 2 + pos) % MATCHED.length] : COLD[(block * 3 + (pos - 2)) % COLD.length];
 }
@@ -143,7 +148,7 @@ async function runOne(i: number): Promise<Res> {
   res.imgCount = b.j.imgCount as number;
   const slug = b.j.slug as string;
 
-  if (STAGE === "preview") {
+  if (STAGE === "preview" && STEPS === "full") {
     // Step 2 — a chat edit, as its own request.
     const e = await callLikeUi({ op: "edit", slug, edit: EDITS[i % EDITS.length] }, 2);
     if (!e.ok) return fail("edit", e);
@@ -162,7 +167,7 @@ async function runOne(i: number): Promise<Res> {
 }
 
 async function main() {
-  console.log(`\nJourney load test · stage=${STAGE} · ${N} customers · concurrency ${C} · ${BASE}`);
+  console.log(`\nJourney load test · stage=${STAGE} · mix=${MIX} · steps=${STEPS} · ${N} customers · concurrency ${C} · ${BASE}`);
   console.log(`Each step is a separate request (own 300s budget), as in production.\n`);
   const libBefore = await libraryCount();
   console.log(`Image library before: ${libBefore.toLocaleString()}\n`);
