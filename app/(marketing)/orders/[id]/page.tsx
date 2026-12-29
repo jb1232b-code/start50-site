@@ -37,7 +37,7 @@ export default async function OrderPage({
             </p>
           </div>
         )}
-        <OrderTracker order={order} id={id} isNew={sp?.new === "1"} />
+        <OrderTracker order={order} id={id} isNew={sp?.new === "1"} liveUrl={liveUrl} />
       </div>
     </section>
   );

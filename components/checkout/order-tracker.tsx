@@ -39,7 +39,11 @@ const META: Record<string, { label: string; icon: typeof Circle }> = {
   live: { label: "Live", icon: PartyPopper },
 };
 
-export function OrderTracker({ order, id, isNew }: { order: Order | null; id: string; isNew?: boolean }) {
+/** An instant website is built before payment and published the moment payment clears — there
+ *  is no queue, review or approval stage to wait for. */
+const INSTANT_PATH: OrderState[] = ["payment_pending", "paid", "building", "live"];
+
+export function OrderTracker({ order, id, isNew, liveUrl }: { order: Order | null; id: string; isNew?: boolean; liveUrl?: string | null }) {
   if (!order) {
     return (
       <div className="mx-auto max-w-md rounded-2xl border border-border bg-white p-10 text-center">
@@ -55,8 +59,15 @@ export function OrderTracker({ order, id, isNew }: { order: Order | null; id: st
     );
   }
 
-  const currentIdx = HAPPY_PATH.indexOf(order.state);
-  const eventAt = (s: OrderState) => order.timeline.find((t) => t.state === s)?.at;
+  // A published site is the source of truth: if it is live, the order is complete — whatever
+  // state the order record was written with.
+  const isLive = Boolean(liveUrl) || order.state === "live";
+  const path = liveUrl ? INSTANT_PATH : HAPPY_PATH;
+  const state: OrderState = isLive ? "live" : order.state;
+  const currentIdx = isLive ? path.length : path.indexOf(state); // live → every step done
+  const eventAt = (s: OrderState) =>
+    order.timeline.find((t) => t.state === s)?.at ?? (isLive ? order.createdAt : undefined);
+  const labelOf = (s: OrderState) => (s === "building" && isLive ? "Built" : META[s]?.label ?? s);
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -78,8 +89,13 @@ export function OrderTracker({ order, id, isNew }: { order: Order | null; id: st
           <p className="text-sm text-muted-foreground">Order</p>
           <h1 className="font-mono text-2xl text-navy">{order.id}</h1>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full bg-violet/10 px-4 py-1.5 text-sm font-semibold text-violet">
-          {META[order.state]?.label ?? order.state}
+        <span
+          className={cn(
+            "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold",
+            isLive ? "bg-emerald-100 text-emerald-800" : "bg-violet/10 text-violet",
+          )}
+        >
+          {labelOf(state)}
         </span>
       </div>
 
@@ -101,7 +117,7 @@ export function OrderTracker({ order, id, isNew }: { order: Order | null; id: st
           <div className="rounded-2xl border border-border bg-white p-6">
             <h3 className="font-semibold text-navy">Progress</h3>
             <ol className="mt-5 space-y-1">
-              {HAPPY_PATH.map((s, i) => {
+              {path.map((s, i) => {
                 const done = i < currentIdx;
                 const active = i === currentIdx;
                 const m = META[s];
@@ -120,12 +136,12 @@ export function OrderTracker({ order, id, isNew }: { order: Order | null; id: st
                       >
                         <IconC className="size-4" />
                       </span>
-                      {i < HAPPY_PATH.length - 1 && (
+                      {i < path.length - 1 && (
                         <span className={cn("my-1 w-px flex-1", done ? "bg-violet" : "bg-border")} aria-hidden />
                       )}
                     </div>
                     <div className={cn("pb-5", !done && !active && "opacity-60")}>
-                      <p className={cn("text-sm font-semibold", active ? "text-navy" : "text-navy/90")}>{m.label}</p>
+                      <p className={cn("text-sm font-semibold", active ? "text-navy" : "text-navy/90")}>{labelOf(s)}</p>
                       {at ? (
                         <p className="text-xs text-muted-foreground">
                           {new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
@@ -145,11 +161,22 @@ export function OrderTracker({ order, id, isNew }: { order: Order | null; id: st
             <h3 className="flex items-center gap-2 font-semibold text-navy">
               <Mail className="size-4 text-violet" /> What happens next
             </h3>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              <li>• We confirm the scope and anything we need from you.</li>
-              <li>• You’ll get updates by email at <span className="font-medium text-navy">{order.customer.email}</span>.</li>
-              <li>• You review the draft and we publish once you’re happy.</li>
-            </ul>
+            {liveUrl ? (
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>• Your website is live now — open it from the link above and share it.</li>
+                <li>• Keep this page: it is your receipt and always shows your site’s address.</li>
+                <li>
+                  • Want changes, your own domain or extras?{" "}
+                  <Link href="/contact" className="font-semibold text-violet hover:underline">Get in touch</Link>.
+                </li>
+              </ul>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <li>• We confirm the scope and anything we need from you.</li>
+                <li>• You’ll get updates by email at <span className="font-medium text-navy">{order.customer.email}</span>.</li>
+                <li>• You review the draft and we publish once you’re happy.</li>
+              </ul>
+            )}
           </div>
         </div>
 

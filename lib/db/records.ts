@@ -27,14 +27,19 @@ function makePublicSlug(businessName: string): string {
 export function buildOrder(
   items: CartItem[],
   customer: Customer,
-  opts: { paymentRef: string; sandbox: boolean },
+  opts: { paymentRef: string; sandbox: boolean; /** Instant website: already built, published on payment. */ live?: boolean },
 ): Order {
   const s = summarize(items);
   const now = new Date().toISOString();
   const timeline: TimelineEntry[] = [
     { state: "payment_pending", at: now, note: opts.sandbox ? "Sandbox checkout started" : "Checkout started" },
     { state: "paid", at: now, note: opts.sandbox ? "Sandbox payment confirmed — no card charged" : "Payment confirmed" },
-    { state: "queued", at: now, note: "Your order is in the queue" },
+    ...(opts.live
+      ? ([
+          { state: "building", at: now, note: "Website built" },
+          { state: "live", at: now, note: "Website published" },
+        ] as TimelineEntry[])
+      : ([{ state: "queued", at: now, note: "Your order is in the queue" }] as TimelineEntry[])),
   ];
   return {
     id: newOrderId(),
@@ -45,7 +50,7 @@ export function buildOrder(
     tax: s.tax,
     recurring: s.recurring,
     currency: "USD",
-    state: "queued",
+    state: opts.live ? "live" : "queued",
     timeline,
     paymentRef: opts.paymentRef,
     sandbox: opts.sandbox,

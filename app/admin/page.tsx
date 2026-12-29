@@ -1,7 +1,6 @@
-import { notFound, redirect } from "next/navigation";
 import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/admin/access";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 
@@ -22,10 +21,6 @@ function keyOk(provided?: string): boolean {
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function adminEmails(): string[] {
-  return (process.env.START50_ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
 type Row = {
@@ -67,14 +62,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { key, show } = await searchParams;
 
   let who = "";
-  if (!keyOk(key)) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) redirect("/login?next=/admin");
-    const email = (user.email ?? "").toLowerCase();
-    if (!email || !adminEmails().includes(email)) notFound();
-    who = email;
-  }
+  if (!keyOk(key)) who = await requireAdmin("/admin");
 
   const admin = createAdminClient();
   let q = admin
@@ -114,7 +102,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 4 }}>
         <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Start50 · Admin</h1>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {who && <span style={{ fontSize: 13, color: "#8a93a6" }}>Signed in as {who}</span>}
+          {who && <a href="/admin/profile" style={{ fontSize: 13, color: "#8ab4ff", textDecoration: "none" }}>{who} · Profile</a>}
           <AutoRefresh seconds={10} />
         </div>
       </div>

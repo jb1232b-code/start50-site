@@ -42,6 +42,7 @@ export async function recordPurchase(input: {
     const order = buildOrder([item], { name: input.name?.trim() || "Guest", email: input.email.trim() }, {
       paymentRef: input.paymentRef,
       sandbox: input.sandbox,
+      live: true, // the site already exists and is published by saveOrder below
     });
     const publicSlug = await saveOrder(order, input.site, input.skin ?? null);
     return { ok: true, orderId: order.id, publicSlug };
