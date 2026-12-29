@@ -16,6 +16,7 @@ type SiteSummary = {
   business_name: string | null;
   status: string;
   order_id: string | null;
+  data?: { publicSlug?: string };
 };
 
 type TabKey =
@@ -46,6 +47,32 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("overview");
   const [draft, setDraft] = useState<{ site: GeneratedSite } | null>(null);
+  // Arriving from the account-claim link: greet the new owner and, if they came in through
+  // the emailed link (no password yet), let them set one.
+  const [claimed, setClaimed] = useState(false);
+  const [needPw, setNeedPw] = useState(false);
+  const [pw, setPw] = useState("");
+  const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("claimed") === "1") {
+      setClaimed(true);
+      setNeedPw(p.get("setpw") === "1");
+      setTab("websites");
+      window.history.replaceState({}, "", "/portal");
+    }
+  }, []);
+
+  async function savePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (pw.length < 10) return setPwMsg({ ok: false, text: "Use at least 10 characters." });
+    const { error } = await createClient().auth.updateUser({ password: pw });
+    if (error) return setPwMsg({ ok: false, text: error.message });
+    setPw("");
+    setNeedPw(false);
+    setPwMsg({ ok: true, text: "Password saved. You can now sign in with your email and password." });
+  }
 
   useEffect(() => {
     try {
@@ -100,6 +127,23 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
 
         {/* Content */}
         <main className="min-w-0">
+          {claimed && (
+            <div className="mb-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-5">
+              <p className="font-semibold text-emerald-900">Welcome — your website is now in your account.</p>
+              <p className="mt-1 text-sm text-emerald-800">Open it, edit it or add features from here any time.</p>
+              {needPw && (
+                <form onSubmit={savePassword} className="mt-3 flex flex-wrap items-center gap-2">
+                  <input
+                    type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
+                    placeholder="Set a password (10+ characters)"
+                    className="min-w-0 flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm"
+                  />
+                  <button type="submit" className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white">Save password</button>
+                </form>
+              )}
+              {pwMsg && <p className={`mt-2 text-sm ${pwMsg.ok ? "text-emerald-800" : "text-red-600"}`}>{pwMsg.text}</p>}
+            </div>
+          )}
           {tab === "overview" && (
             <Panel title="My Business">
               <p className="text-sm text-neutral-600">Welcome back. Here&apos;s a snapshot of your Start50 account.</p>
@@ -139,9 +183,15 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
                         <p className="font-semibold text-navy">{s.business_name ?? "Website"}</p>
                         <p className="text-xs text-neutral-500">{s.status}{s.order_id ? ` · order ${s.order_id}` : ""}</p>
                       </div>
-                      {s.order_id && (
-                        <Link href={`/orders/${s.order_id}`} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-neutral-50">View</Link>
-                      )}
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {s.data?.publicSlug && (
+                          <a href={`/s/${s.data.publicSlug}`} target="_blank" rel="noopener" className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-neutral-50">Open site ↗</a>
+                        )}
+                        <Link href={`/portal/edit/${s.id}`} className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white">Edit</Link>
+                        {s.order_id && (
+                          <Link href={`/orders/${s.order_id}`} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-neutral-50">Order</Link>
+                        )}
+                      </div>
                     </div>
                   </Card>
                 ))}
@@ -152,8 +202,18 @@ export function PortalShell({ email, orders, sites }: { email: string; orders: O
 
           {tab === "edit" && (
             <Panel title="Edit Website">
-              <p className="text-sm text-neutral-600">Refine your site by chatting with the builder — change copy, add pages, switch the look.</p>
-              <Link href="/build" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-bold text-navy">Open the builder <ArrowUpRight className="size-4" /></Link>
+              <p className="text-sm text-neutral-600">Refine your site by chatting with the builder — change copy, add pages, switch the look. Changes go live when you publish.</p>
+              {sites.length > 0 ? (
+                <div className="mt-4 space-y-2">
+                  {sites.map((s) => (
+                    <Link key={s.id} href={`/portal/edit/${s.id}`} className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-navy hover:bg-neutral-50">
+                      {s.business_name ?? "Website"} <ArrowUpRight className="size-4" />
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Link href="/build" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-bold text-navy">Open the builder <ArrowUpRight className="size-4" /></Link>
+              )}
             </Panel>
           )}
 

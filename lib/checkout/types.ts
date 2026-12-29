@@ -63,4 +63,6 @@ export type Order = {
   attribution?: Record<string, string>;
   /** True for mock/sandbox orders; false once paid through the real (test/live) gateway. */
   sandbox: boolean;
+  /** One-time account-claim link for a guest purchase: only the token's SHA-256 is stored. */
+  claim?: { hash: string; usedAt?: string | null };
 };

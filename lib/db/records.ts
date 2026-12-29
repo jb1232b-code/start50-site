@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -63,7 +64,9 @@ export function buildOrder(
  * customer gets a working link to their site the moment payment clears. Returns the
  * public slug (null when there is no site).
  */
-export async function saveOrder(order: Order, site: GeneratedSite | null, skin: string | null): Promise<string | null> {
+export async function saveOrder(
+  order: Order, site: GeneratedSite | null, skin: string | null,
+): Promise<{ publicSlug: string | null; userId: string | null }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const userId = user?.id ?? null;
@@ -75,7 +78,7 @@ export async function saveOrder(order: Order, site: GeneratedSite | null, skin: 
   });
   if (error) throw new Error(error.message);
 
-  if (!site) return null;
+  if (!site) return { publicSlug: null, userId };
 
   const publicSlug = makePublicSlug(site.businessName);
   const published: GeneratedSite = { ...site, publicSlug };
@@ -83,7 +86,115 @@ export async function saveOrder(order: Order, site: GeneratedSite | null, skin: 
     user_id: userId, email, order_id: order.id,
     business_name: site.businessName, skin, data: published, status: "live",
   });
-  return publicSlug;
+  return { publicSlug, userId };
+}
+
+/* ───────────────────────── account claim (guest purchase → owner account) ───────────────────────── */
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** A fresh one-time claim token and the hash to store with the order. */
+export function newClaim(): { token: string; hash: string } {
+  const token = randomBytes(24).toString("hex");
+  return { token, hash: sha256(token) };
+}
+
+function tokenMatches(order: Order, token: string): boolean {
+  const want = order.claim?.hash;
+  if (!want || !token) return false;
+  const a = Buffer.from(sha256(token));
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export type ClaimInfo = {
+  valid: boolean;            // the token matches this order
+  ownerId: string | null;    // set once an account owns the order
+  email: string | null;      // the email given at checkout
+  businessName: string | null;
+  publicSlug: string | null;
+};
+
+/** What the welcome step needs to know about an order + token (reveals nothing unless valid). */
+export async function getClaimInfo(orderId: string, token: string): Promise<ClaimInfo> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("orders").select("user_id, email, data").eq("id", orderId).maybeSingle();
+  const order = data?.data as Order | undefined;
+  if (!order || !tokenMatches(order, token)) return { valid: false, ownerId: null, email: null, businessName: null, publicSlug: null };
+  const { data: siteRow } = await admin.from("sites").select("business_name, data").eq("order_id", orderId).limit(1).maybeSingle();
+  return {
+    valid: true,
+    ownerId: (data!.user_id as string | null) ?? null,
+    email: (data!.email as string | null) ?? order.customer.email ?? null,
+    businessName: (siteRow?.business_name as string | null) ?? null,
+    publicSlug: (siteRow?.data as GeneratedSite | undefined)?.publicSlug ?? null,
+  };
+}
+
+/** Who owns an order (null = still an unclaimed guest purchase). */
+export async function getOrderOwner(orderId: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("orders").select("user_id").eq("id", orderId).maybeSingle();
+  return (data?.user_id as string | null) ?? null;
+}
+
+/**
+ * Attach a guest purchase (order + its site) to an account. The token is single-use:
+ * once an account owns the order it cannot be claimed by a different one.
+ */
+export async function claimOrder(orderId: string, token: string, userId: string): Promise<"ok" | "already-yours" | "invalid" | "taken"> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("orders").select("user_id, data").eq("id", orderId).maybeSingle();
+  const order = data?.data as Order | undefined;
+  if (!order || !tokenMatches(order, token)) return "invalid";
+  const owner = (data!.user_id as string | null) ?? null;
+  if (owner) return owner === userId ? "already-yours" : "taken";
+  const claimed: Order = { ...order, claim: { hash: order.claim!.hash, usedAt: new Date().toISOString() } };
+  // "is user_id null" makes the claim atomic: a second, concurrent claim updates nothing.
+  const { data: upd, error } = await admin.from("orders").update({ user_id: userId, data: claimed })
+    .eq("id", orderId).is("user_id", null).select("id");
+  if (error) throw new Error(error.message);
+  if (!upd?.length) return "taken";
+  await admin.from("sites").update({ user_id: userId }).eq("order_id", orderId);
+  return "ok";
+}
+
+/* ───────────────────────── owner editing of a published site ───────────────────────── */
+
+/** A site row, only if this account owns it. */
+export async function getOwnedSite(siteId: string, userId: string): Promise<SiteRow | null> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("sites")
+    .select("id,business_name,skin,status,order_id,created_at,data")
+    .eq("id", siteId).eq("user_id", userId).maybeSingle();
+  return (data as SiteRow | null) ?? null;
+}
+
+/** Publish an owner's edited site in place (same address). Slug and edit counter are preserved. */
+export async function saveOwnedSite(siteId: string, userId: string, site: GeneratedSite): Promise<void> {
+  const row = await getOwnedSite(siteId, userId);
+  if (!row) throw new Error("Site not found.");
+  const prev = row.data as GeneratedSite & { editLog?: unknown };
+  const next = { ...site, publicSlug: prev.publicSlug, editLog: prev.editLog };
+  const admin = createAdminClient();
+  const { error } = await admin.from("sites")
+    .update({ data: next, business_name: site.businessName, skin: site.design?.personality ?? row.skin })
+    .eq("id", siteId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}
+
+/** Count one AI edit against the site's daily allowance; false when today's allowance is used up. */
+export async function takeEditAllowance(siteId: string, userId: string, perDay: number): Promise<boolean> {
+  const row = await getOwnedSite(siteId, userId);
+  if (!row) return false;
+  const data = row.data as GeneratedSite & { editLog?: { day: string; n: number } };
+  const today = new Date().toISOString().slice(0, 10);
+  const used = data.editLog?.day === today ? data.editLog.n : 0;
+  if (used >= perDay) return false;
+  const admin = createAdminClient();
+  await admin.from("sites").update({ data: { ...data, editLog: { day: today, n: used + 1 } } }).eq("id", siteId).eq("user_id", userId);
+  return true;
 }
 
 /** Fetch a PUBLISHED site by its public URL slug (for the public /s/[slug] page).

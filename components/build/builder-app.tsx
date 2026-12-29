@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MessageSquare, Loader2, Undo2, Redo2, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
 import { runGenerate, runEdit, runPremiumImages } from "@/lib/generator/actions";
+import { runOwnerEdit, runOwnerPremium, publishOwnerSite } from "@/lib/portal/site-actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
 import { PERSONALITIES, type PersonalityKey } from "@/lib/generator/personalities";
@@ -72,20 +73,26 @@ const STATUS_BADGE: Record<AddonStatus, { label: string; cls: string }> = {
 export function BuilderApp({
   seedIdea,
   seedIndustry,
+  edit,
 }: {
   seedIdea?: string;
   seedIndustry?: string;
+  /** Owner editing their PUBLISHED site from the dashboard: starts from the live site, no
+   *  checkout, changes go live only when they press Publish. */
+  edit?: { siteId: string; site: GeneratedSite; liveUrl: string };
 }) {
   const router = useRouter();
 
-  const [phase, setPhase] = useState<Phase>("intake");
+  const [phase, setPhase] = useState<Phase>(edit ? "ready" : "intake");
   const [idea, setIdea] = useState(
     seedIdea ?? (seedIndustry ? `A ${seedIndustry.toLowerCase()} business` : ""),
   );
   const [colour, setColour] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const [site, setSite] = useState<GeneratedSite | null>(null);
+  const [site, setSite] = useState<GeneratedSite | null>(edit?.site ?? null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishMsg, setPublishMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [personality, setPersonality] = useState<PersonalityKey | null>(null);
   const [shuffleN, setShuffleN] = useState(0);
   const [archetype, setArchetype] = useState<string | null>(null); // null = Director picks
@@ -158,6 +165,7 @@ export function BuilderApp({
   // Restore a build in progress (so a refresh keeps the preview, selections, the edit
   // counter AND the undo/redo history — the whole editing session survives a reload).
   useEffect(() => {
+    if (edit) return; // editing a published site: never mix in a local draft
     try {
       const saved = localStorage.getItem(BUILD_KEY);
       if (saved) {
@@ -185,7 +193,7 @@ export function BuilderApp({
   // Undo/redo history is capped (keep the last 5 steps each way) so it survives a refresh
   // without bloating storage.
   useEffect(() => {
-    if (!site) return;
+    if (!site || edit) return;
     try {
       localStorage.setItem(BUILD_KEY, JSON.stringify({
         site, selected: [...selected], personality, shuffleN, archetype,
@@ -261,7 +269,7 @@ export function BuilderApp({
       setEditMsg("");
       setLog((l) => [...l, { text: `✨ ${instruction}`, ok: true }]);
       try {
-        const res = await withTimeout(runPremiumImages(site, instruction));
+        const res = await withTimeout(edit ? runOwnerPremium(edit.siteId, site, instruction) : runPremiumImages(site, instruction));
         if (res.ok) {
           pushUndo();
           setSite(res.site);
@@ -288,7 +296,7 @@ export function BuilderApp({
     // worked on (not left looking like the previous edit is still running).
     setLog((l) => [...l, { text: instruction, ok: true }]);
     try {
-      const res = await withTimeout(retryWhileBusy(() => runEdit(site, instruction), 2));
+      const res = await withTimeout(retryWhileBusy(() => (edit ? runOwnerEdit(edit.siteId, site, instruction) : runEdit(site, instruction)), 2));
       if (res.ok) {
         pushUndo();
         setSite(res.site);
@@ -339,6 +347,16 @@ export function BuilderApp({
     setEditsUsed(0);
     resetHistory();
     setPhase("intake");
+  }
+
+  /** Owner edit mode: write the current site (with the chosen look/layout) to the live address. */
+  async function publish() {
+    if (!site || !edit || publishing) return;
+    setPublishing(true);
+    setPublishMsg(null);
+    const res = await publishOwnerSite(edit.siteId, { ...site, design: design ?? site.design });
+    setPublishing(false);
+    setPublishMsg(res.ok ? { ok: true, text: "Published. Your live site is updated." } : { ok: false, text: res.error });
   }
 
   function goCheckout() {
@@ -439,7 +457,8 @@ export function BuilderApp({
             <img src="/img/logo.png" alt="Start50" className="h-7 w-auto" />
             <span className="font-bold text-navy">Start50</span>
           </Link>
-          <span className="hidden text-sm text-neutral-400 sm:inline">/ Your website</span>
+          <span className="hidden text-sm text-neutral-400 sm:inline">{edit ? "/ Editing your live site" : "/ Your website"}</span>
+          {edit && <Link href="/portal" className="text-xs font-semibold text-violet hover:underline">← Dashboard</Link>}
 
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <span className="hidden text-xs font-semibold uppercase tracking-wide text-neutral-400 sm:inline">
@@ -512,12 +531,14 @@ export function BuilderApp({
             >
               {fullPreview ? <><Minimize2 className="size-3.5" /> Exit full view</> : <><Maximize2 className="size-3.5" /> Full preview</>}
             </button>
-            <button
-              onClick={startOver}
-              className="ml-1 rounded-full px-3 py-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
-            >
-              Start over
-            </button>
+            {!edit && (
+              <button
+                onClick={startOver}
+                className="ml-1 rounded-full px-3 py-1 text-xs font-semibold text-neutral-500 hover:bg-neutral-100"
+              >
+                Start over
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -628,6 +649,7 @@ export function BuilderApp({
             </section>
           )}
 
+          {!edit && (<>
           {/* Plan + total */}
           <section className="rounded-2xl border bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
@@ -690,8 +712,24 @@ export function BuilderApp({
               })}
             </div>
           </section>
+          </>)}
          </div>
 
+          {edit ? (
+            <section className="shrink-0 rounded-2xl border bg-white p-4 shadow-sm">
+              <p className="text-sm font-semibold text-navy">Publish your changes</p>
+              <p className="mt-0.5 text-xs text-neutral-500">Nothing changes on your live site until you publish.</p>
+              <button
+                onClick={publish}
+                disabled={publishing || editing}
+                className="mt-3 w-full rounded-xl bg-gold py-3 text-base font-bold text-navy transition hover:brightness-105 disabled:opacity-60"
+              >
+                {publishing ? "Publishing…" : "Publish changes"}
+              </button>
+              {publishMsg && <p className={`mt-2 text-center text-xs ${publishMsg.ok ? "text-emerald-700" : "text-red-600"}`}>{publishMsg.text}</p>}
+              <a href={edit.liveUrl} target="_blank" rel="noopener" className="mt-2 block text-center text-xs font-semibold text-violet hover:underline">Open my live site ↗</a>
+            </section>
+          ) : (<>
           {/* Checkout — pinned so it's always reachable */}
           <section className="shrink-0 rounded-2xl border bg-white p-4 shadow-sm">
             <div className="flex items-center justify-between">
@@ -705,16 +743,17 @@ export function BuilderApp({
               Continue to checkout →
             </button>
             <p className="mt-2 text-center text-[11px] text-neutral-400">
-              Guest checkout · no account needed · domain renewal priced before you pay
+              No account needed to pay · you create one after, to manage your site
             </p>
           </section>
+          </>)}
         </aside>
        </div>
       </div>
 
       {/* Full-preview mode hides the side panel — keep a floating buy CTA so a customer
           admiring their whole site can still go live without exiting the view. */}
-      {fullPreview && (
+      {fullPreview && !edit && (
         <button
           onClick={goCheckout}
           className="fixed bottom-6 right-6 z-40 rounded-full bg-gold px-6 py-3 text-base font-bold text-navy shadow-xl ring-2 ring-white transition hover:brightness-105"

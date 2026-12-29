@@ -1,7 +1,9 @@
 "use server";
 
 import { stripeEnabled, createCheckoutSession, retrieveSession, type CheckoutLine } from "@/lib/payments/stripe";
-import { buildOrder, saveOrder } from "@/lib/db/records";
+import { after } from "next/server";
+import { buildOrder, saveOrder, newClaim } from "@/lib/db/records";
+import { sendClaimEmail } from "@/lib/email/claim-link";
 import { ADDONS } from "@/lib/content/website-addons";
 import type { CartItem } from "@/lib/checkout/types";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
@@ -9,7 +11,7 @@ import type { GeneratedSite } from "@/lib/generator/site-schema";
 const BASE_PRICE = 50;
 
 export type RecordResult =
-  | { ok: true; orderId: string; publicSlug: string | null }
+  | { ok: true; orderId: string; publicSlug: string | null; /** Set for a guest purchase: the one-time account-claim token. */ claimToken: string | null }
   | { ok: false; error: string };
 
 /** Build the website order from the chosen plan + add-ons, persist it to Supabase. */
@@ -21,6 +23,8 @@ export async function recordPurchase(input: {
   skin?: string | null;
   paymentRef: string;
   sandbox: boolean;
+  /** false = don't email the account link (load tests use made-up addresses). Default true. */
+  notify?: boolean;
 }): Promise<RecordResult> {
   try {
     const ids = new Set(input.selected);
@@ -44,8 +48,19 @@ export async function recordPurchase(input: {
       sandbox: input.sandbox,
       live: true, // the site already exists and is published by saveOrder below
     });
-    const publicSlug = await saveOrder(order, input.site, input.skin ?? null);
-    return { ok: true, orderId: order.id, publicSlug };
+    // A guest purchase carries a one-time claim token: the buyer must create an account to
+    // manage the site. Only the token's hash is stored; the token goes to the buyer's browser
+    // (the welcome step) and, best-effort, to their email.
+    const claim = newClaim();
+    order.claim = { hash: claim.hash, usedAt: null };
+    const { publicSlug, userId } = await saveOrder(order, input.site, input.skin ?? null);
+    if (userId) return { ok: true, orderId: order.id, publicSlug, claimToken: null }; // bought while signed in
+    if (input.notify !== false) {
+      try {
+        after(() => sendClaimEmail(order.customer.email, order.id, claim.token));
+      } catch { /* outside a request (scripts) — skip the email */ }
+    }
+    return { ok: true, orderId: order.id, publicSlug, claimToken: claim.token };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Could not record the order." };
   }

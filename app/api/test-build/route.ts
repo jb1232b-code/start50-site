@@ -71,9 +71,9 @@ export async function POST(req: Request) {
 
       if (mode === "paid") {
         const ref = await chargeTest(50, email);
-        const res = await recordPurchase({ site, selected: [], email, name, skin, paymentRef: ref, sandbox: false });
+        const res = await recordPurchase({ site, selected: [], email, name, skin, paymentRef: ref, sandbox: false, notify: false });
         if (!res.ok) throw new Error(res.error);
-        return done({ ...info, orderId: res.orderId, slug: res.publicSlug, url: res.publicSlug ? `/s/${res.publicSlug}` : null });
+        return done({ ...info, orderId: res.orderId, slug: res.publicSlug, url: res.publicSlug ? `/s/${res.publicSlug}` : null, claimToken: res.claimToken });
       }
       const slug = await savePreviewSite(site, skin);
       return done({ ...info, slug, url: `/s/${slug}` });

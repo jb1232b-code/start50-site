@@ -57,7 +57,7 @@ export default function WebsiteCheckoutPage() {
           });
           if (rec.ok) {
             localStorage.removeItem(BUILD_KEY);
-            router.push(`/orders/${rec.orderId}?new=1`);
+            router.push(rec.claimToken ? `/welcome/${rec.orderId}?t=${rec.claimToken}` : `/orders/${rec.orderId}?new=1`);
             return;
           }
           setErr(rec.error);
@@ -117,7 +117,7 @@ export default function WebsiteCheckoutPage() {
     });
     if (rec.ok) {
       localStorage.removeItem(BUILD_KEY);
-      router.push(`/orders/${rec.orderId}?new=1`);
+      router.push(rec.claimToken ? `/welcome/${rec.orderId}?t=${rec.claimToken}` : `/orders/${rec.orderId}?new=1`);
     } else {
       setErr(rec.error);
       setPlacing(false);
@@ -158,7 +158,7 @@ export default function WebsiteCheckoutPage() {
 
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-2xl font-bold text-navy">Review &amp; checkout</h1>
-        <p className="mt-1 text-sm text-neutral-500">Guest checkout — no account needed. We&apos;ll email you a link to manage your site.</p>
+        <p className="mt-1 text-sm text-neutral-500">No account needed to pay. Right after payment you create your account, which is where you manage your site.</p>
 
         {canceled && (
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
