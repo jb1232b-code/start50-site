@@ -230,6 +230,16 @@ export const generatedSiteSchema = z.object({
     linkedin: z.string().max(200).optional(),
     x: z.string().max(200).optional(),
   }).optional(),
+  /** Colour theme chosen by the owner (a preset or one derived from the colour wheel).
+   *  Recolours the whole site, overriding both the content theme and the look's surface. */
+  palette: z.object({
+    id: z.string().max(40),
+    name: z.string().max(40),
+    background: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    text: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    primary: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  }).optional(),
   niche: z.object({ subcategory: z.string().max(60), subjects: z.array(z.string().max(160)).max(10) }).optional(),
   /** URL slug for the published, publicly-served site (start50.co/s/<publicSlug>).
    *  Assigned at purchase; absent on an unpublished draft. */

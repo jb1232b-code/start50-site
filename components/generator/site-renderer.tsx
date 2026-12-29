@@ -44,7 +44,7 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const ctx: VariantCtx = { personality: pers, density: design.layout.density, tone: toneOf(pers), onNavigate };
+  const ctx: VariantCtx = { personality: pers, density: design.layout.density, tone: toneOf(pers, site.palette), onNavigate };
 
   // Whole-page architecture. Each named archetype owns its own nav + composition +
   // footer — a fundamentally different page language, not a recolour. "classic" is
@@ -59,7 +59,7 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
       : null;
     if (Archetype) {
       return (
-        <div style={personalityVars(pers, site.theme)}>
+        <div style={personalityVars(pers, site.theme, site.palette)}>
           <Archetype site={site} page={page} ctx={ctx} />
         </div>
       );
@@ -73,11 +73,13 @@ export function SiteRenderer({ site, design: designProp, personality }: { site: 
   // top of the page. It shows through transparent heroes (centered/split) and sits
   // under opaque ones. Opacity is tuned per surface so it never hurts text contrast
   // — faint for bright/saturated fields, stronger for dark looks whose glow is the point.
-  const heroBg = resolveHeroBg(pers.key);
+  // The per-look backdrop artwork is tuned to that look's own surface; under a chosen colour
+  // theme it would fight the new background, so the theme's own wash is used instead.
+  const heroBg = site.palette ? null : resolveHeroBg(pers.key);
   const bgOpacity = pers.imagery === "bright" ? 0.32 : pers.surface === "dark" ? 0.9 : 0.5;
 
   return (
-    <div className="relative" style={personalityVars(pers, site.theme)}>
+    <div className="relative" style={personalityVars(pers, site.theme, site.palette)}>
       {heroBg && (
         <div
           aria-hidden

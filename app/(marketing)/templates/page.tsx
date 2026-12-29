@@ -6,6 +6,7 @@ import { TemplateThumb } from "@/components/marketing/template-thumb";
 import { TEMPLATES, filterTemplates, templateThumb, LAYOUT_LABEL } from "@/lib/catalog/templates";
 import { listSampleIndustries } from "@/lib/db/records";
 import { PERSONALITIES, PERSONALITY_KEYS, type PersonalityKey } from "@/lib/generator/personalities";
+import { PALETTES, getPalette } from "@/lib/generator/palettes";
 
 export const metadata: Metadata = {
   title: "Website templates",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 const PER_PAGE = 48;
-type SP = { q?: string; category?: string; look?: string; layout?: string; page?: string };
+type SP = { q?: string; category?: string; look?: string; layout?: string; colour?: string; page?: string };
 
 export default async function TemplatesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -72,8 +73,13 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
             <option value="">Any layout</option>
             {Object.entries(LAYOUT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
+          <select name="colour" defaultValue={sp.colour ?? ""} className={field}>
+            <option value="">Any colour</option>
+            <option value="original">Original</option>
+            {PALETTES.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
           <button type="submit" className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white">Search</button>
-          {(sp.q || sp.category || sp.look || sp.layout) && <Link href="/templates" className="text-sm font-semibold text-violet hover:underline">Clear</Link>}
+          {(sp.q || sp.category || sp.look || sp.layout || sp.colour) && <Link href="/templates" className="text-sm font-semibold text-violet hover:underline">Clear</Link>}
         </form>
 
         <p className="mb-4 text-sm text-neutral-500">
@@ -96,7 +102,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
                 <div className="p-4">
                   <p className="font-bold text-navy">{t.name}</p>
                   <p className="mt-0.5 text-xs text-neutral-500">
-                    {t.industryLabel} · {PERSONALITIES[t.look as PersonalityKey]?.name ?? t.look} · {LAYOUT_LABEL[t.layout] ?? t.layout}
+                    {t.industryLabel} · {PERSONALITIES[t.look as PersonalityKey]?.name ?? t.look} · {LAYOUT_LABEL[t.layout] ?? t.layout} · {getPalette(t.palette)?.name ?? "Original"}
                   </p>
                   <div className="mt-3 flex gap-2">
                     <Link href={`/t/${encodeURIComponent(t.id)}`} className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-center text-xs font-semibold text-navy hover:bg-neutral-50">Preview</Link>

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { GeneratedSite, Theme } from "@/lib/generator/site-schema";
 import type { Density, Personality } from "@/lib/generator/personalities";
 import { HEADING_FONT, RADIUS, themeVars } from "@/components/generator/templates/shared";
+import { isDarkColor, type Palette } from "@/lib/generator/palettes";
 
 /**
  * Personality → CSS variable tokens, and the shared context every variant reads.
@@ -25,7 +26,9 @@ export function padY(density: Density): string {
   return density === "compact" ? "py-14 md:py-16" : density === "spacious" ? "py-24 md:py-28" : "py-20 md:py-24";
 }
 
-export function toneOf(p: Personality): "light" | "dark" {
+export function toneOf(p: Personality, palette?: Palette): "light" | "dark" {
+  // A chosen colour theme decides light-vs-dark, not the look.
+  if (palette) return isDarkColor(palette.background) ? "dark" : "light";
   return p.surface === "dark" ? "dark" : "light";
 }
 
@@ -35,10 +38,10 @@ export function toneOf(p: Personality): "light" | "dark" {
  * none, cinematic ≈ rich); dark surfaces get a stronger glow. Returns the gradient
  * layers only (the base colour is composited under them by personalityVars).
  */
-export function pageWash(p: Personality): string {
+export function pageWash(p: Personality, darkOverride?: boolean): string {
   const w = p.bgWash ?? 0;
   if (w <= 0.02) return "";
-  const dark = p.surface === "dark";
+  const dark = darkOverride ?? p.surface === "dark";
   const k1 = Math.round(w * (dark ? 24 : 13));
   const k2 = Math.round(w * (dark ? 17 : 9));
   return [
@@ -52,13 +55,18 @@ export function pageWash(p: Personality): string {
  * the existing themeVars() and layers the personality's font, radius, surface,
  * heading weight/tracking and a brand background wash.
  */
-export function personalityVars(p: Personality, theme: Theme): CSSProperties {
-  const over = p.surface === "dark" || p.surface === "warm"
-    ? { bg: p.baseBg, text: p.baseText }
-    : undefined;
-  const wash = pageWash(p);
+export function personalityVars(p: Personality, theme: Theme, palette?: Palette): CSSProperties {
+  // A colour theme, when chosen, supplies all four colours; the look keeps type, radius,
+  // density and motion. Without one, the look's own surface applies as before.
+  const colours: Theme = palette ? { ...theme, primary: palette.primary, accent: palette.accent } : theme;
+  const over = palette
+    ? { bg: palette.background, text: palette.text }
+    : p.surface === "dark" || p.surface === "warm"
+      ? { bg: p.baseBg, text: p.baseText }
+      : undefined;
+  const wash = pageWash(p, palette ? isDarkColor(palette.background) : undefined);
   return {
-    ...themeVars(theme, over),
+    ...themeVars(colours, over),
     ["--s50-heading" as string]: p.headingFont || HEADING_FONT[theme.font],
     ["--s50-heading-weight" as string]: String(p.headingWeight),
     ["--s50-heading-tracking" as string]: p.headingTracking,

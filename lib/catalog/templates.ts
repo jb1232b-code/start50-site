@@ -19,6 +19,8 @@ export type Template = {
   look: string;           // personality key
   layout: string;         // page archetype
   seed: string;           // locks the section arrangement
+  hero?: string;          // hero composition (classic layout only)
+  palette?: string;       // colour theme id; absent = the site's original colours
 };
 
 export const TEMPLATES = catalogue as Template[];
@@ -37,7 +39,7 @@ export const LAYOUT_LABEL: Record<string, string> = {
   classic: "Classic", magazine: "Magazine", immersive: "Immersive", siderail: "Side rail", gallery: "Gallery",
 };
 
-export type TemplateFilter = { q?: string; category?: string; look?: string; layout?: string; industry?: string };
+export type TemplateFilter = { q?: string; category?: string; look?: string; layout?: string; industry?: string; colour?: string };
 
 export function filterTemplates(f: TemplateFilter): Template[] {
   const q = (f.q ?? "").trim().toLowerCase();
@@ -47,6 +49,7 @@ export function filterTemplates(f: TemplateFilter): Template[] {
     if (f.industry && t.industry !== f.industry) return false;
     if (f.look && t.look !== f.look) return false;
     if (f.layout && t.layout !== f.layout) return false;
+    if (f.colour && (t.palette ?? "original") !== f.colour) return false;
     if (!words.length) return true;
     const hay = `${t.name} ${t.industryLabel} ${t.categoryLabel} ${t.look} ${LAYOUT_LABEL[t.layout] ?? t.layout}`.toLowerCase();
     return words.every((w) => hay.includes(w));

@@ -476,6 +476,7 @@ export async function editSite(
   delete forModel.publicSlug;
   delete forModel.niche;
   delete forModel.social;
+  delete forModel.palette;
 
   const content: Anthropic.ContentBlockParam[] = [
     {
@@ -510,6 +511,7 @@ export async function editSite(
   );
   if (current.niche) edited.niche = current.niche;
   if (current.social) edited.social = current.social;
+  if (current.palette) edited.palette = current.palette;
   // Keep structure + look stable across a content edit: re-derive from the current
   // design's locked seed + industry + personality, accommodating any section the edit
   // added or removed. (Stage 4 makes structural/look edits intent-aware.)

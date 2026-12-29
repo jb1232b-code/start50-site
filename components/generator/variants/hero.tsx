@@ -117,6 +117,144 @@ const HeroBanner: FC<P> = (p) => (
   </section>
 );
 
+/* ── Six further compositions. Each uses ONLY the hero's own photo, so no picture on the
+      site is ever shown twice. ───────────────────────────────────────────────────── */
+
+const onDark = "[&_a]:text-white";
+const WhiteCta: FC<P> = (p) => (
+  <a
+    href={p.section.ctaHref}
+    onClick={(e) => { if (p.section.ctaHref.startsWith("/")) { e.preventDefault(); p.ctx.onNavigate(p.section.ctaHref); } }}
+    className="inline-flex items-center gap-2 bg-white px-8 py-3.5 font-bold"
+    style={{ color: "var(--s50-primary)", borderRadius: "var(--s50-radius)" }}
+  >
+    {p.section.ctaLabel}
+  </a>
+);
+
+/** hero-wordmark — full-bleed photo carrying the business name as a giant wordmark. */
+const HeroWordmark: FC<P> = (p) => {
+  const n = p.site.businessName.length;
+  const size = n > 22 ? "text-[9vw] md:text-[6.4vw]" : n > 13 ? "text-[12vw] md:text-[8.6vw]" : "text-[17vw] md:text-[12.5vw]";
+  return (
+    <section className="relative flex min-h-[90vh] items-end overflow-hidden">
+      <MDiv className="absolute inset-0" style={photoStyle(p.section.image?.url)} initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 14, ease: "easeOut" }} />
+      <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,.78) 0%, rgba(0,0,0,.25) 45%, rgba(0,0,0,.05) 100%)" }} />
+      <div className="relative w-full px-6 pb-10 text-white md:px-10">
+        <MDiv className={`${size} font-bold leading-[0.86]`} style={{ ...heading, letterSpacing: "-0.045em" }} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }}>
+          {p.site.businessName}
+        </MDiv>
+        <div className="mt-6 grid gap-6 border-t border-white/30 pt-6 md:grid-cols-[1.2fr_1fr] md:items-end">
+          <MH1 className="max-w-2xl text-2xl leading-snug md:text-4xl" style={heading} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }}>{p.section.headline}</MH1>
+          <div className="md:justify-self-end">
+            <p className="max-w-sm text-white/80">{p.section.subhead}</p>
+            <div className={onDark}><Actions {...p} /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/** hero-colorblock — a solid brand-colour stage with bold type and a photo rising from the base. */
+const HeroColorblock: FC<P> = (p) => (
+  <section className="relative overflow-hidden text-white" style={{ background: "var(--s50-primary)" }}>
+    <div className="absolute -right-24 -top-24 size-[30rem] rounded-full opacity-25" style={{ background: "var(--s50-accent)" }} />
+    <div className="relative mx-auto grid max-w-6xl items-end gap-10 px-6 pt-16 md:grid-cols-[1.1fr_.9fr] md:pt-24">
+      <div className="pb-14 md:pb-24">
+        {p.site.tagline && <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em]">{p.site.tagline}</span>}
+        <MH1 className="mt-6 text-6xl font-extrabold leading-[0.95] md:text-8xl" style={heading} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, ease: EASE }}>{p.section.headline}</MH1>
+        <MP className="mt-6 max-w-md text-lg text-white/85" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }}>{p.section.subhead}</MP>
+        <div className="mt-8"><WhiteCta {...p} /></div>
+      </div>
+      <MDiv className="relative" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.15, ease: EASE }}>
+        <div className="aspect-[4/5] w-full overflow-hidden rounded-t-[2.5rem] shadow-2xl" style={photoStyle(p.section.image?.url)} />
+        <div className="absolute -left-5 top-10 flex size-24 -rotate-12 items-center justify-center rounded-full text-center text-[11px] font-extrabold uppercase leading-tight shadow-lg md:size-28" style={{ background: "var(--s50-accent)" }}>
+          {p.section.ctaLabel}
+        </div>
+      </MDiv>
+    </div>
+  </section>
+);
+
+/** hero-halves — a true 50/50 split screen: edge-to-edge photo beside a tinted text panel. */
+const HeroHalves: FC<P> = (p) => (
+  <section className="grid min-h-[86vh] md:grid-cols-2">
+    <div className="relative min-h-[46vh] overflow-hidden">
+      <MDiv className="absolute inset-0" style={photoStyle(p.section.image?.url)} initial={{ scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 14, ease: "easeOut" }} />
+    </div>
+    <div className="flex items-center px-8 py-16 md:px-14" style={{ background: "color-mix(in srgb, var(--s50-primary) 11%, var(--s50-bg))" }}>
+      <div className="max-w-lg">
+        {p.site.tagline && <Eyebrow>{p.site.tagline}</Eyebrow>}
+        <MH1 className="mt-5 text-5xl font-bold leading-[1.02] md:text-7xl" style={heading} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.75, ease: EASE }}>{p.section.headline}</MH1>
+        <div className="mt-6 h-1 w-16" style={{ background: "var(--s50-accent)" }} />
+        <MP className="mt-6 text-lg leading-relaxed opacity-80" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }}>{p.section.subhead}</MP>
+        <Actions {...p} />
+      </div>
+    </div>
+  </section>
+);
+
+/** hero-triptych — centered statement over three staggered panels cut from the one photo. */
+const HeroTriptych: FC<P> = (p) => (
+  <section className="relative overflow-hidden px-6 pb-16 pt-16 md:pt-24">
+    <div className="mx-auto max-w-4xl text-center">
+      {p.site.tagline && <Eyebrow>{p.site.tagline}</Eyebrow>}
+      <MH1 className="mt-5 text-5xl font-bold leading-[1.03] md:text-7xl" style={heading} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, ease: EASE }}>{p.section.headline}</MH1>
+      <MP className="mx-auto mt-6 max-w-xl text-lg opacity-75" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }}>{p.section.subhead}</MP>
+      <div className="flex justify-center"><Actions {...p} /></div>
+    </div>
+    <div className="mx-auto mt-14 grid max-w-6xl grid-cols-3 gap-3 md:gap-5">
+      {(["0% 50%", "50% 50%", "100% 50%"] as const).map((pos, i) => (
+        <MDiv
+          key={pos}
+          className={`h-64 overflow-hidden md:h-[26rem] ${i === 1 ? "" : i === 0 ? "mt-8 md:mt-14" : "mt-4 md:mt-24"}`}
+          style={{ ...photoStyle(p.section.image?.url), backgroundSize: "320% auto", backgroundPosition: pos, borderRadius: "var(--s50-radius)" }}
+          initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.25 + i * 0.12, ease: EASE }}
+        />
+      ))}
+    </div>
+  </section>
+);
+
+/** hero-arch — the photo in a tall arched window, text flanking it on either side. */
+const HeroArch: FC<P> = (p) => (
+  <section className="relative overflow-hidden px-6 pb-16 pt-14 md:pt-20">
+    <div className="absolute inset-x-0 top-0 h-2/3 opacity-70" style={{ background: "linear-gradient(to bottom, color-mix(in srgb, var(--s50-accent) 14%, transparent), transparent)" }} />
+    <div className="relative mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-[1fr_minmax(0,22rem)_1fr]">
+      <div>
+        {p.site.tagline && <Eyebrow>{p.site.tagline}</Eyebrow>}
+        <MH1 className="mt-5 text-5xl font-bold leading-[1.04] md:text-6xl" style={heading} initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.75, ease: EASE }}>{p.section.headline}</MH1>
+      </div>
+      <MDiv className="relative mx-auto w-full max-w-[22rem]" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE }}>
+        <div className="absolute -inset-3 rounded-t-full" style={{ border: "1px solid color-mix(in srgb, var(--s50-text) 25%, transparent)" }} />
+        <div className="aspect-[3/4.4] w-full overflow-hidden rounded-t-full" style={photoStyle(p.section.image?.url)} />
+      </MDiv>
+      <div>
+        <MP className="text-lg leading-relaxed opacity-80" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.75, delay: 0.15, ease: EASE }}>{p.section.subhead}</MP>
+        <Actions {...p} />
+      </div>
+    </div>
+  </section>
+);
+
+/** hero-poster — full-bleed photo with the message on a solid card, like a gallery label. */
+const HeroPoster: FC<P> = (p) => (
+  <section className="relative flex min-h-[88vh] items-end overflow-hidden p-5 md:p-10">
+    <MDiv className="absolute inset-0" style={photoStyle(p.section.image?.url)} initial={{ scale: 1.1 }} animate={{ scale: 1 }} transition={{ duration: 14, ease: "easeOut" }} />
+    <MDiv
+      className="relative w-full max-w-xl p-8 shadow-2xl md:p-11"
+      style={{ background: "var(--s50-bg)", color: "var(--s50-text)", borderRadius: "var(--s50-radius)" }}
+      initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}
+    >
+      {p.site.tagline && <Eyebrow>{p.site.tagline}</Eyebrow>}
+      <MH1 className="mt-4 text-4xl font-bold leading-[1.05] md:text-5xl" style={heading}>{p.section.headline}</MH1>
+      <p className="mt-4 leading-relaxed opacity-75">{p.section.subhead}</p>
+      <Actions {...p} />
+    </MDiv>
+  </section>
+);
+
 export const HERO_VARIANTS: Record<string, FC<P>> = {
   "hero-fullbleed": HeroFullbleed,
   "hero-split-right": HeroSplitRight,
@@ -124,4 +262,10 @@ export const HERO_VARIANTS: Record<string, FC<P>> = {
   "hero-centered": HeroCentered,
   "hero-card": HeroCard,
   "hero-banner": HeroBanner,
+  "hero-wordmark": HeroWordmark,
+  "hero-colorblock": HeroColorblock,
+  "hero-halves": HeroHalves,
+  "hero-triptych": HeroTriptych,
+  "hero-arch": HeroArch,
+  "hero-poster": HeroPoster,
 };

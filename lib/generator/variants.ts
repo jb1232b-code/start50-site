@@ -35,13 +35,19 @@ export const VARIANTS: Variant[] = [
   { id: "nav-pill", slot: "nav", label: "Pill nav bar", compatible: ["vivid", "playful", "minimal", "studio"] },
   { id: "nav-cta", slot: "nav", label: "Links + CTA button", compatible: ["corporate", "studio", "vivid", "playful", "minimal"] },
 
-  // ── hero (6) ──
+  // ── hero (12) ──
   { id: "hero-fullbleed", slot: "hero", label: "Full-bleed photo", compatible: ["editorial", "luxe", "cinematic", "corporate"], needsImage: true },
   { id: "hero-split-right", slot: "hero", label: "Text left, image right", compatible: ALL, needsImage: true },
   { id: "hero-split-left", slot: "hero", label: "Image left, text right", compatible: ALL, needsImage: true },
   { id: "hero-centered", slot: "hero", label: "Centered statement", compatible: ["minimal", "editorial", "luxe", "corporate", "cinematic"] },
   { id: "hero-card", slot: "hero", label: "Gradient hero card", compatible: ["vivid", "playful", "minimal"], needsImage: true },
   { id: "hero-banner", slot: "hero", label: "Centered banner", compatible: ["corporate", "studio", "minimal"] },
+  { id: "hero-wordmark", slot: "hero", label: "Giant brand wordmark over photo", compatible: ["editorial", "cinematic", "studio", "luxe", "vivid"], needsImage: true },
+  { id: "hero-colorblock", slot: "hero", label: "Solid colour stage", compatible: ["vivid", "playful", "corporate", "studio", "minimal"], needsImage: true },
+  { id: "hero-halves", slot: "hero", label: "50/50 split screen", compatible: ALL, needsImage: true },
+  { id: "hero-triptych", slot: "hero", label: "Statement over a three-panel photo", compatible: ["editorial", "luxe", "minimal", "playful", "vivid"], needsImage: true },
+  { id: "hero-arch", slot: "hero", label: "Arched photo window", compatible: ["luxe", "editorial", "minimal", "playful"], needsImage: true },
+  { id: "hero-poster", slot: "hero", label: "Photo with a solid message card", compatible: ["editorial", "luxe", "cinematic", "corporate", "minimal"], needsImage: true },
 
   // ── features (4) ──
   { id: "feat-grid", slot: "features", label: "Icon card grid", compatible: ALL },

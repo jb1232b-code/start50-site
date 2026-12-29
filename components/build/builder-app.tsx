@@ -14,6 +14,8 @@ import { matchIndustry } from "@/lib/catalog/industries";
 import { classifyEdit } from "@/lib/generator/edit-intent";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 import { SOCIAL_PLATFORMS, type SocialKey } from "@/lib/generator/social";
+import { ColorPanel } from "@/components/build/color-panel";
+import { getPalette } from "@/lib/generator/palettes";
 import {
   ADDONS,
   INSTANT_LAUNCH_INCLUDES,
@@ -80,7 +82,7 @@ export function BuilderApp({
   seedIndustry?: string;
   /** Picked from the template library: fixes the industry, look, layout and arrangement.
    *  While active, the Layout row and Shuffle are hidden (Looks stay). */
-  template?: { id: string; name: string; industry: string; industryLabel: string; look: string; layout: string; seed: string };
+  template?: { id: string; name: string; industry: string; industryLabel: string; look: string; layout: string; seed: string; hero?: string; palette?: string };
   /** Owner editing their PUBLISHED site from the dashboard: starts from the live site, no
    *  checkout, changes go live only when they press Publish. */
   edit?: { siteId: string; site: GeneratedSite; liveUrl: string };
@@ -103,6 +105,7 @@ export function BuilderApp({
   // Template in force: its arrangement seed, and the layout controls stay hidden.
   const [templateSeed, setTemplateSeed] = useState<string | null>(template?.seed ?? null);
   const layoutLocked = templateSeed !== null;
+  const [templateHero, setTemplateHero] = useState<string | null>(template?.hero ?? null);
 
   // Undo/redo: snapshot the design-relevant state before each change so any
   // refinement — content edit, look swap, layout re-roll, archetype — steps back.
@@ -160,7 +163,8 @@ export function BuilderApp({
     // Default view uses the server-attached design verbatim, so the builder preview
     // matches the published site exactly. Overriding the Look or shuffling re-derives.
     if (site.design && personality === null && shuffleN === 0 && archetype === null) return site.design;
-    return deriveDesign({
+    // A template's hero composition applies to its classic layout until the customer shuffles.
+    const d = deriveDesign({
       slug: shuffleN ? `${site.slug}~${shuffleN}` : site.slug,
       industryId: site.design?.industry.id ?? matchIndustry(`${site.businessName} ${site.tagline ?? ""} ${idea}`).id,
       personality: personality ?? site.design?.personality,
@@ -168,7 +172,10 @@ export function BuilderApp({
       sectionKinds: sectionKindsOf(site),
       lockSeed: templateSeed && shuffleN === 0 ? templateSeed : undefined,
     });
-  }, [site, personality, shuffleN, archetype, idea, templateSeed]);
+    return templateHero && shuffleN === 0 && d.layout.archetype === "classic"
+      ? { ...d, layout: { ...d.layout, sectionVariants: { ...d.layout.sectionVariants, hero: templateHero } } }
+      : d;
+  }, [site, personality, shuffleN, archetype, idea, templateSeed, templateHero]);
 
   // Restore a build in progress (so a refresh keeps the preview, selections, the edit
   // counter AND the undo/redo history — the whole editing session survives a reload).
@@ -180,7 +187,7 @@ export function BuilderApp({
         const b = JSON.parse(saved) as {
           site: GeneratedSite; selected?: string[]; personality?: PersonalityKey; shuffleN?: number;
           archetype?: string; skin?: string; editsUsed?: number; past?: Snapshot[]; future?: Snapshot[];
-          templateSeed?: string | null;
+          templateSeed?: string | null; templateHero?: string | null;
         };
         if (b.site) {
           setSite(b.site);
@@ -188,7 +195,7 @@ export function BuilderApp({
           setPersonality(b.personality ?? (b.skin as PersonalityKey) ?? null);
           setShuffleN(b.shuffleN ?? 0);
           setArchetype(b.archetype ?? null);
-          if (!template) setTemplateSeed(b.templateSeed ?? null);
+          if (!template) { setTemplateSeed(b.templateSeed ?? null); setTemplateHero(b.templateHero ?? null); }
           setSelected(new Set(b.selected ?? []));
           setEditsUsed(b.editsUsed ?? 0);
           setPast(Array.isArray(b.past) ? b.past : []);
@@ -206,11 +213,11 @@ export function BuilderApp({
     if (!site || edit) return;
     try {
       localStorage.setItem(BUILD_KEY, JSON.stringify({
-        site, selected: [...selected], personality, shuffleN, archetype, templateSeed,
+        site, selected: [...selected], personality, shuffleN, archetype, templateSeed, templateHero,
         editsUsed, past: past.slice(-5), future: future.slice(0, 5),
       }));
     } catch { /* ignore */ }
-  }, [site, selected, personality, shuffleN, archetype, templateSeed, editsUsed, past, future]);
+  }, [site, selected, personality, shuffleN, archetype, templateSeed, templateHero, editsUsed, past, future]);
 
   function genCount(): number {
     try { return Number(localStorage.getItem(GEN_COUNT_KEY) ?? "0"); } catch { return 0; }
@@ -235,7 +242,10 @@ export function BuilderApp({
     const res = await retryWhileBusy(() => runGenerate({ idea, industryId, colour: colour.trim() || undefined }));
     if (res.ok) {
       bumpGenCount();
-      setSite(res.site);
+      // A template also brings its colour theme (the customer can change it under Colours).
+      const tplPalette = getPalette(template?.palette);
+      setSite(tplPalette ? { ...res.site, palette: tplPalette } : res.site);
+      setTemplateHero(template?.hero ?? null);
       // A template fixes the look, layout and arrangement; otherwise the Director picks.
       setPersonality(template ? (template.look as PersonalityKey) : null);
       setShuffleN(0);
@@ -360,6 +370,7 @@ export function BuilderApp({
     setShuffleN(0);
     setArchetype(null);
     setTemplateSeed(template?.seed ?? null);
+    setTemplateHero(template?.hero ?? null);
     setSelected(new Set());
     setLog([]);
     setEditsUsed(0);
@@ -647,6 +658,15 @@ export function BuilderApp({
               .s50-prog { animation: s50-prog 1.1s ease-in-out infinite; }
             `}</style>
           </section>
+
+          {/* Colour themes + colour wheel */}
+          {site && (
+            <ColorPanel
+              palette={site.palette}
+              onBeforeChange={pushUndo}
+              onChange={(pal) => setSite((cur) => (cur ? { ...cur, palette: pal } : cur))}
+            />
+          )}
 
           {/* Social links — shown at the bottom of every page of the site */}
           {site && (

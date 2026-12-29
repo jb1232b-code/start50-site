@@ -23,8 +23,8 @@ export default async function BuildPage({
   const seedIdea = sp.idea ? decodeURIComponent(sp.idea) : undefined;
   const tpl = sp.template ? getTemplate(decodeURIComponent(sp.template)) : undefined;
   if (tpl) {
-    const { id, name, industry, industryLabel, look, layout, seed } = tpl;
-    return <BuilderApp seedIdea={seedIdea} template={{ id, name, industry, industryLabel, look, layout, seed }} />;
+    const { id, name, industry, industryLabel, look, layout, seed, hero, palette } = tpl;
+    return <BuilderApp seedIdea={seedIdea} template={{ id, name, industry, industryLabel, look, layout, seed, hero, palette }} />;
   }
   const raw = sp.industry ?? sp.template;
   const seedIndustry = raw ? decodeURIComponent(raw) : undefined;
