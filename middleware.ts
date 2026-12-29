@@ -46,5 +46,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/portal/:path*", "/preview/:path*"],
+  // /admin is included so its session cookie is refreshed; the page itself decides access.
+  matcher: ["/portal/:path*", "/preview/:path*", "/admin/:path*"],
 };
