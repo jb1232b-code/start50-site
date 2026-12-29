@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/admin/access";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
+import { LocalTime } from "@/components/admin/local-time";
 import type { GeneratedSite } from "@/lib/generator/site-schema";
 
 /**
@@ -82,10 +83,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const live = liveRes.count ?? 0;
   const preview = previewRes.count ?? 0;
 
-  const fmt = (iso: string) => {
-    const d = new Date(iso);
-    return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
-  };
   const cell: React.CSSProperties = { padding: "8px 12px", borderBottom: "1px solid #1f2430", whiteSpace: "nowrap", verticalAlign: "middle" };
   const chip = (color: string): React.CSSProperties => ({
     display: "inline-block", padding: "2px 8px", borderRadius: 999, fontSize: 12, fontWeight: 600,
@@ -168,10 +165,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </span>
                   </td>
                   <td style={{ ...cell, color: "#aab2c5" }}>{r.data?.niche?.subcategory ?? "—"}</td>
-                  <td style={{ ...cell, color: "#aab2c5" }}>{r.skin ?? "—"}</td>
+                  <td style={{ ...cell, color: "#aab2c5" }}>{r.skin ?? r.data?.design?.personality ?? "—"}</td>
                   <td style={{ ...cell, color: "#aab2c5" }}>{r.email ?? "—"}</td>
                   <td style={{ ...cell, color: "#aab2c5" }}>{r.order_id ?? "—"}</td>
-                  <td style={{ ...cell, color: "#8a93a6" }}>{fmt(r.created_at)}</td>
+                  <td style={{ ...cell, color: "#8a93a6" }}><LocalTime iso={r.created_at} /></td>
                 </tr>
               );
             })}
