@@ -19,7 +19,7 @@ import { faqs } from "@/lib/content/faqs";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "Describe your business, see your finished website in a minute or two, change it by chat, and pay $50 only when you like it. Here is each step.",
+    "Describe your business, see your finished website within five minutes, change it by chat, and pay $50 only when you like it. Here is each step.",
 };
 
 const steps = [
@@ -33,7 +33,7 @@ const steps = [
     icon: SlidersHorizontal,
     n: "02",
     t: "See your website",
-    d: "Your website is designed, written and illustrated while you wait, usually in one to two minutes. Change the look, the colours or the words by chat until you like it. Nothing is charged yet.",
+    d: "Your website is designed, written and illustrated while you wait, within five minutes. Change the look, the colours or the words by chat until you like it. Nothing is charged yet.",
   },
   {
     icon: CreditCard,
@@ -102,7 +102,7 @@ export default function HowItWorksPage() {
           <ul className="mt-5 space-y-3 text-[15px] text-navy">
             <li className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 size-5 shrink-0 text-violet" />
-              <strong className="font-semibold">Building your website takes one to two minutes.</strong> You see it before you pay anything.
+              <strong className="font-semibold">Building your website takes five minutes or less.</strong> You see it before you pay anything.
             </li>
             <li className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 size-5 shrink-0 text-violet" />

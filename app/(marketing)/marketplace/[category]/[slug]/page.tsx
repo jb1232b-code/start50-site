@@ -129,6 +129,11 @@ export default async function ProductPage({
                   Coming soon
                 </span>
               )}
+              {!soon && pkg.enquiry && (
+                <span className="absolute -top-3 left-6 rounded-full bg-navy px-3 py-0.5 text-[11px] font-bold text-white">
+                  Automated: coming soon
+                </span>
+              )}
               <h3 className="text-lg text-navy">{pkg.name}</h3>
               <p className="mt-2 font-display text-3xl font-extrabold text-navy">
                 {pkg.quote ? <span className="text-xl">Price on request</span> : formatUSD(pkg.price)}
@@ -147,6 +152,13 @@ export default async function ProductPage({
               </ul>
               {soon || pkg.soon ? (
                 <p className="mt-5 rounded-full border border-dashed border-neutral-300 py-2.5 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : pkg.enquiry ? (
+                <>
+                  <Button asChild className="mt-5 w-full" variant="outline">
+                    <Link href={`/contact?order=${encodeURIComponent(`${pkg.name} (custom build)`)}`}>Enquire</Link>
+                  </Button>
+                  <p className="mt-2 text-center text-xs text-muted-foreground">Built to order by our team today.</p>
+                </>
               ) : byRequest ? (
                 <Button asChild className="mt-5 w-full" variant={pkg.highlight ? "default" : "outline"}>
                   <Link href={orderHref(pkg.name)}>{pkg.quote ? "Ask for a price" : "Order"}</Link>

@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, Clock, Quote } from "lucide-react";
 import { Section } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { posts } from "@/lib/content/posts";
+import { SHOWCASE } from "@/lib/content/showcase";
+
+const STORIES = SHOWCASE.filter((s) => s.quote?.approved);
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -78,6 +81,30 @@ export default function ResourcesPage() {
           ))}
         </div>
       </Section>
+
+      {STORIES.length > 0 && (
+        <Section tone="soft">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-[12px] font-bold uppercase tracking-wider text-violet">Customer stories</p>
+              <h2 className="mt-2 text-3xl text-navy md:text-4xl">In our customers&apos; own words</h2>
+            </div>
+            <Link href="/resources/customer-stories" className="inline-flex items-center gap-1 text-sm font-semibold text-violet hover:underline">
+              Read the stories <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <div className="mt-8 grid gap-5 md:grid-cols-2">
+            {STORIES.map((s) => (
+              <Link key={s.name} href="/resources/customer-stories" className="group flex h-full flex-col rounded-2xl border border-border bg-white p-7 transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5">
+                <Quote className="size-6 text-gold" aria-hidden />
+                <p className="mt-3 flex-1 text-lg font-medium leading-snug text-navy">{s.quote!.text}</p>
+                <p className="mt-5 text-sm font-semibold text-navy">{s.quote!.author}</p>
+                <p className="text-sm text-muted-foreground">{s.quote!.role}</p>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <CtaBand />
     </>

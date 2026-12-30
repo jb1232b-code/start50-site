@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // Keep the authenticated app + admin out of the index (not production security).
-        disallow: ["/studio", "/admin", "/api"],
+        disallow: ["/studio", "/admin", "/api", "/go"],
       },
     ],
     sitemap: `${site.url}/sitemap.xml`,

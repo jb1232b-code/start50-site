@@ -23,6 +23,12 @@ import { OfferStage, JourneyCards, CompareFan, PricingGlass } from "@/components
 import { Reveal } from "@/components/marketing/motion";
 import { TEMPLATES, templateThumb } from "@/lib/catalog/templates";
 
+/** Two real templates that float behind the price card; each opens its template. */
+const OFFER_SITES = ["florist", "cafe"].flatMap((industry) => {
+  const pick = TEMPLATES.filter((t) => t.industry === industry)[3] ?? TEMPLATES.find((t) => t.industry === industry);
+  return pick ? [{ src: templateThumb(pick.id), href: `/t/${pick.id}`, label: pick.industryLabel }] : [];
+});
+
 /** The animated hero demo: one sentence in, a real Start50 website out. */
 const HERO_DEMOS: HeroDemoItem[] = ([
   ["Home bakery", "A home bakery in Singapore making custom celebration cakes, delivered island-wide.", "home-bakery", "poster"],
@@ -87,7 +93,7 @@ export default function HomePage() {
       </Section>
 
       {/* ---------- 3–9 · the offer, what is next, how it compares, pricing ---------- */}
-      <OfferStage thumbs={WALL.slice(3, 5)} />
+      <OfferStage sites={OFFER_SITES} />
       <JourneyCards />
       <CompareFan />
       <PricingGlass />

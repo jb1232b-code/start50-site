@@ -23,6 +23,9 @@ export const packageSchema = z.object({
   soon: z.boolean().optional(),
   /** Priced per customer: shown as "Price on request", never as a number. */
   quote: z.boolean().optional(),
+  /** Built to order by our team today, by enquiry. The automated (instant) version is still
+      coming, so it is labelled "Automated: coming soon" and gets an Enquire button. */
+  enquiry: z.boolean().optional(),
   /** What the price buys, e.g. "per blog" or "50 blogs". */
   unit: z.string().optional(),
 });

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ArrowRight, Check, X, FileText, ShieldCheck, MessageSquareText, Mail, Sparkles, Globe, Palette, Building2, Search, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tilt } from "@/components/marketing/tilt";
+import { OfferExplorer, type OfferSite } from "@/components/marketing/offer-explorer";
 import { Layer, ParallaxStage, Reveal, SpotlightGroup } from "@/components/marketing/motion";
-import { packages } from "@/lib/content/pricing";
+import { packages, enquiryHref } from "@/lib/content/pricing";
 import { formatUSD } from "@/lib/utils";
 
 /* The home page sections below the hero. Each one is built from a few shared pieces
@@ -14,14 +15,8 @@ const eyebrow = "text-[12px] font-bold uppercase tracking-[0.2em]";
 
 /* ------------------------------------------------------------------ 1 · the $50 offer */
 
-const CHIPS: { icon: LucideIcon; label: string; sub: string; pos: string; depth: number; dur: string; delay: string; r: string }[] = [
-  { icon: FileText, label: "Up to 5 pages", sub: "Written for you", pos: "left-0 top-4 md:-left-6", depth: 26, dur: "7s", delay: "0s", r: "-4deg" },
-  { icon: ShieldCheck, label: "Hosting, year one", sub: "Included", pos: "right-0 top-0 md:-right-4", depth: 34, dur: "8.5s", delay: "-2s", r: "3deg" },
-  { icon: Mail, label: "Contact form", sub: "Messages in your dashboard", pos: "left-2 bottom-6 md:-left-10", depth: 38, dur: "9s", delay: "-4s", r: "3deg" },
-  { icon: MessageSquareText, label: "Edit by chat", sub: "10 free edits a day", pos: "right-0 bottom-14 md:-right-8", depth: 22, dur: "7.5s", delay: "-1s", r: "-3deg" },
-];
 
-export function OfferStage({ thumbs }: { thumbs: string[] }) {
+export function OfferStage({ sites }: { sites: OfferSite[] }) {
   return (
     <section className="relative isolate overflow-hidden bg-[#07061a] py-20 text-white md:py-28">
       <div className="s50-drift pointer-events-none absolute -left-40 top-10 -z-10 size-[520px] rounded-full bg-[#7824E8] opacity-25 blur-[120px]" aria-hidden />
@@ -37,47 +32,7 @@ export function OfferStage({ thumbs }: { thumbs: string[] }) {
           </div>
         </Reveal>
 
-        <ParallaxStage className="relative mx-auto flex h-[460px] w-full max-w-lg items-center justify-center md:h-[520px]">
-          {/* turning light behind everything */}
-          <div className="pointer-events-none absolute size-[420px] rounded-full opacity-60 blur-3xl" aria-hidden
-            style={{ background: "conic-gradient(from 0deg, #FF7900, #E50091, #7824E8, #00DFF5, #FFC400, #FF7900)", animation: "s50spin 22s linear infinite" }} />
-          {/* two real websites, floating behind the card */}
-          {thumbs.slice(0, 2).map((src, n) => (
-            <Layer key={src} depth={n ? -18 : -26} className={`absolute hidden sm:block ${n ? "right-2 top-16" : "left-0 bottom-20"}`}>
-              <div className="s50-float w-44 overflow-hidden rounded-xl opacity-70 shadow-2xl ring-1 ring-white/15"
-                style={{ ["--r" as string]: n ? "9deg" : "-10deg", ["--dur" as string]: n ? "10s" : "11s", ["--delay" as string]: n ? "-3s" : "-6s" }}>
-                <img src={src} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover object-top" />
-              </div>
-            </Layer>
-          ))}
-          {/* the price card */}
-          <Layer depth={10} className="relative z-10">
-            <Tilt max={7} className="rounded-[26px]">
-              <div className="s50-aurora rounded-[26px] shadow-[0_40px_120px_-30px_rgba(120,36,232,0.8)]">
-                <div className="w-[270px] rounded-[24.5px] bg-[#0d0b24] p-8 text-center">
-                  <p className="text-sm font-semibold text-white/60">Start50 Launch</p>
-                  <p className="mt-2 font-display text-7xl font-extrabold leading-none text-white">$50</p>
-                  <p className="mt-2 text-sm text-white/60">one-time</p>
-                  <div className="my-6 h-px bg-white/10" />
-                  <p className="text-sm font-semibold text-gold">See it before you pay</p>
-                </div>
-              </div>
-            </Tilt>
-          </Layer>
-          {/* what is in it, floating around the card */}
-          {CHIPS.map((c) => (
-            <Layer key={c.label} depth={c.depth} className={`absolute z-20 ${c.pos}`}>
-              <div className="s50-float flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 shadow-xl ring-1 ring-white/15 backdrop-blur-md"
-                style={{ ["--r" as string]: c.r, ["--dur" as string]: c.dur, ["--delay" as string]: c.delay }}>
-                <span className="inline-flex size-9 items-center justify-center rounded-xl bg-white/10 text-gold"><c.icon className="size-[18px]" /></span>
-                <span className="text-left">
-                  <span className="block text-sm font-semibold text-white">{c.label}</span>
-                  <span className="block text-[11px] text-white/55">{c.sub}</span>
-                </span>
-              </div>
-            </Layer>
-          ))}
-        </ParallaxStage>
+        <OfferExplorer sites={sites} />
       </div>
     </section>
   );
@@ -215,14 +170,23 @@ export function PricingGlass() {
         <SpotlightGroup className="mx-auto mt-14 grid max-w-5xl items-stretch gap-6 md:grid-cols-3">
           {packages.map((p, n) => (
             <Reveal key={p.slug} delay={n * 110} className="h-full">
-              {p.soon ? (
+              {p.soon || p.enquiry ? (
                 <div className="s50-spot h-full" style={dark}>
                   <div className="s50-spot-in flex h-full flex-col p-7">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-white/45">Coming soon</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-white/45">{p.enquiry ? "Automated: coming soon" : "Coming soon"}</p>
                     <h3 className="mt-3 text-xl text-white/85">{p.name}</h3>
-                    <p className="mt-3 font-display text-5xl font-extrabold text-white/70">{formatUSD(p.price)}</p>
-                    <p className="mt-3 flex-1 text-sm text-white/50">{p.tagline}</p>
-                    <p className="mt-6 rounded-full border border-dashed border-white/20 py-2.5 text-center text-sm font-semibold text-white/50">Coming soon</p>
+                    <p className="mt-3 font-display text-5xl font-extrabold text-white/80">{formatUSD(p.price)}</p>
+                    <p className="mt-3 flex-1 text-sm text-white/55">{p.tagline}</p>
+                    {p.enquiry ? (
+                      <>
+                        <Link href={enquiryHref(p.name)} className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-full bg-white/10 py-2.5 text-center text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white hover:text-navy">
+                          Enquire <ArrowRight className="size-4" />
+                        </Link>
+                        <p className="mt-2 text-center text-[11px] text-white/45">Built to order by our team today.</p>
+                      </>
+                    ) : (
+                      <p className="mt-6 rounded-full border border-dashed border-white/20 py-2.5 text-center text-sm font-semibold text-white/50">Coming soon</p>
+                    )}
                   </div>
                 </div>
               ) : (

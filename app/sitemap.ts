@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/help",
     "/partners",
     "/resources",
+    "/resources/customer-stories",
     "/marketplace",
     ...getCategories().map((c) => `/marketplace/${c.slug}`),
     ...getProductParams().map((p) => `/marketplace/${p.category}/${p.slug}`),

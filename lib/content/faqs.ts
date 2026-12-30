@@ -10,7 +10,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Is it really live in 30 minutes?",
-    a: "Usually faster. Your website is built in one to two minutes and you see it before you pay. Most people then spend a few minutes changing words, colours and photos by chat. It goes live the moment your payment clears, so about 30 minutes covers the whole journey.",
+    a: "Usually faster. Your website is built within five minutes and you see it before you pay. Most people then spend a few minutes changing words, colours and photos by chat. It goes live the moment your payment clears, so about 30 minutes covers the whole journey.",
   },
   {
     q: "Do I need an account to start?",
@@ -34,7 +34,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Is Start50 only for websites?",
-    a: "No. Today you can buy the website, add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal), blog posts from US$10, and SEO, GEO and AEO plans. Your own domain, business email, online stores, branding and business setup are coming soon and are marked that way across the site.",
+    a: "No. Today you can buy the website, add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal), blog posts from US$10, and SEO, GEO and AEO plans. The larger Launch Business and Launch Growth websites are built to order by our team: send an enquiry (their automated version is coming soon). Your own domain, business email, online stores, branding and business setup are coming soon and are marked that way across the site.",
   },
   {
     q: "Are my payments secure?",

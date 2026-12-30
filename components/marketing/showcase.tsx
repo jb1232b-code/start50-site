@@ -1,8 +1,9 @@
-import { ArrowUpRight, Quote } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Quote } from "lucide-react";
 import { SHOWCASE } from "@/lib/content/showcase";
 import { Tilt } from "@/components/marketing/tilt";
 
-/** Homepage: real websites built by the Start50 team. Quotes appear only once approved by the person quoted. */
+/** Homepage: real websites built by the Start50 team. The owners' words are on the Customer stories page, linked from each card once approved. */
 export function Showcase() {
   return (
     <div>
@@ -28,11 +29,9 @@ export function Showcase() {
               </div>
               <p className="mt-3 text-sm text-muted-foreground">{s.blurb}</p>
               {s.quote?.approved && (
-                <figure className="mt-5 rounded-xl bg-softwhite p-4">
-                  <Quote className="size-4 text-violet" aria-hidden />
-                  <blockquote className="mt-1.5 text-sm text-navy">{s.quote.text}</blockquote>
-                  <figcaption className="mt-2 text-xs font-semibold text-neutral-600">{s.quote.author}, {s.quote.role}</figcaption>
-                </figure>
+                <Link href="/resources/customer-stories" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-violet hover:underline">
+                  <Quote className="size-4" aria-hidden /> Read what {s.quote.author.split(" ")[0]} says <ArrowRight className="size-3.5" />
+                </Link>
               )}
             </div>
           </article>

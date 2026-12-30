@@ -21,7 +21,23 @@ export type Solution = {
   explore: { title: string; body: string; href: string }[];
   /** The closing line of the page. */
   closing: string;
+  /** The four big numbers under the hero. They differ by audience: the $50 start leads only for
+      people starting out and small businesses. Every one must be true of the product today. */
+  facts: { big: string; small: string }[];
+  /** The two buttons in the hero. */
+  cta: { primary: { label: string; href: string }; secondary: { label: string; href: string } };
+  /** For audiences that need more than one $50 site: what else there is, right under the numbers. */
+  beyond?: { title: string; lead: string; items: { title: string; body: string; href: string; tag?: string }[] };
 };
+
+const STARTER_FACTS = [
+  { big: "$50", small: "once, for the website" },
+  { big: "5 min", small: "to see your finished site" },
+  { big: "1,200+", small: "templates to start from" },
+  { big: "10", small: "free edits by chat, every day" },
+];
+const STARTER_CTA = { primary: { label: "Start for $50", href: "/build" }, secondary: { label: "Browse templates", href: "/templates" } };
+const SALES_CTA = { primary: { label: "Talk to sales", href: "/contact#sales" }, secondary: { label: "Try the builder", href: "/build" } };
 
 const EXPLORE = {
   templates: { title: "Templates", body: "1,200+ designs for 100+ kinds of business.", href: "/templates" },
@@ -50,7 +66,7 @@ export const solutions: Solution[] = [
       "You need to look credible from day one",
     ],
     outcomes: [
-      { title: "Live in ~30 minutes", body: "Describe your idea and see your finished site in a minute or two. No account needed to start." },
+      { title: "Live in ~30 minutes", body: "Describe your idea and see your finished site within five minutes. No account needed to start." },
       { title: "$50 to begin", body: "A one-time price with your first year of hosting included. You see the site before you pay." },
       { title: "Room to grow", body: "Your own domain, a store, SEO and more are coming soon to the same dashboard." },
     ],
@@ -61,12 +77,14 @@ export const solutions: Solution[] = [
     statement: "Stop planning the website. Have one tonight.",
     steps: [
       { title: "Say what your business is", body: "One sentence. Or pick a template that is close and change it." },
-      { title: "See your website", body: "Designed, written and illustrated in a minute or two. Change anything by chat. Nothing is charged yet." },
+      { title: "See your website", body: "Designed, written and illustrated within five minutes. Change anything by chat. Nothing is charged yet." },
       { title: "Go live for $50", body: "Pay once, create your account, and your site is online. Share the link the same evening." },
     ],
     industries: ["personal-brand", "home-bakery", "online-tutoring", "photographer", "handmade-crafts", "personal-trainer"],
     explore: [EXPLORE.templates, EXPLORE.how, EXPLORE.pricing, EXPLORE.setup, EXPLORE.seo, EXPLORE.faq],
     closing: "Your idea deserves a real address.",
+    facts: STARTER_FACTS,
+    cta: STARTER_CTA,
   },
   {
     slug: "sme",
@@ -98,6 +116,8 @@ export const solutions: Solution[] = [
     industries: ["restaurant", "salon", "cleaning-service", "dental-clinic", "tuition-centre", "plumber"],
     explore: [EXPLORE.templates, EXPLORE.pricing, EXPLORE.seo, EXPLORE.blogs, EXPLORE.how, EXPLORE.faq],
     closing: "The website your business should already have.",
+    facts: STARTER_FACTS,
+    cta: { primary: { label: "Start for $50", href: "/build" }, secondary: { label: "See pricing", href: "/pricing" } },
   },
   {
     slug: "enterprise",
@@ -105,14 +125,14 @@ export const solutions: Solution[] = [
     eyebrow: "For enterprises & teams",
     name: "Enterprises",
     headline: "Simple sites and campaign pages in minutes, at a fixed price.",
-    lead: "Landing pages and small sites pile up in internal queues and tie up expensive teams. Start50 builds them in minutes for a fixed $50 each. Start50 is self-service; dedicated support is a separate offering for larger businesses, so talk to us if you need it.",
+    lead: "Landing pages and small sites pile up in internal queues and tie up expensive teams. Start50 builds them in minutes at a fixed price per site. Enterprise SEO, content at volume and dedicated support are arranged separately with sales.",
     painPoints: [
       "Campaign pages and microsites stuck in long internal queues",
       "Expensive teams tied up on repeatable, low-complexity builds",
       "Inconsistent quality and unpredictable cost across quick jobs",
     ],
     outcomes: [
-      { title: "Speed to market", body: "A small site or campaign page is ready to review in a minute or two." },
+      { title: "Speed to market", body: "A small site or campaign page is ready to review within five minutes." },
       { title: "Predictable cost", body: "$50 per website, hosting US$39 a year from year two. Easy to approve and budget." },
       { title: "Consistent delivery", body: "The same repeatable process every time, so every site meets a known standard." },
     ],
@@ -123,12 +143,29 @@ export const solutions: Solution[] = [
     statement: "Small sites should not need a project plan.",
     steps: [
       { title: "Brief it in a sentence", body: "A campaign, an event, a product line, a location. Describe it or start from a template." },
-      { title: "Review it the same hour", body: "A complete site to look at in a minute or two. Adjust the words and look by chat before anyone pays." },
+      { title: "Review it the same hour", body: "A complete site to look at within five minutes. Adjust the words and look by chat before anyone pays." },
       { title: "Publish at a fixed cost", body: "$50 per site, hosting US$39 a year from year two. No retainers and nothing charged automatically." },
     ],
     industries: ["consulting", "saas-startup", "it-services", "event-planner", "recruitment", "real-estate"],
     explore: [EXPLORE.contact, EXPLORE.pricing, EXPLORE.seo, EXPLORE.templates, EXPLORE.how, EXPLORE.faq],
     closing: "Ship the small site today.",
+    facts: [
+      { big: "5 min", small: "from a one-line brief to a site you can review" },
+      { big: "1,200+", small: "designs across 100+ kinds of business" },
+      { big: "Fixed", small: "price per site, known before you start" },
+      { big: "0", small: "retainers. Nothing is charged automatically" },
+    ],
+    cta: SALES_CTA,
+    beyond: {
+      title: "More than a single website.",
+      lead: "The $50 website is where small teams start. Larger organisations usually need more around it, and that is arranged with sales.",
+      items: [
+        { title: "Enterprise SEO, GEO and AEO", body: "Search, AI-answer and local visibility at the enterprise level, scoped and priced for you.", href: "/marketplace/growth/seo-geo-aeo", tag: "On request" },
+        { title: "Larger websites", body: "Launch Business and Launch Growth: more pages, copywriting, a premium design pass and deeper SEO, built to order by our team.", href: "/pricing", tag: "By enquiry" },
+        { title: "Dedicated support", body: "Start50 is self-service. A dedicated support arrangement is a separate offering for larger businesses.", href: "/contact#sales", tag: "On request" },
+        { title: "Many sites, one team", body: "Campaigns, locations and product lines, each on its own site at a fixed price. Tell sales what you are planning.", href: "/contact#sales", tag: "Talk to sales" },
+      ],
+    },
   },
   {
     slug: "agencies",
@@ -136,7 +173,7 @@ export const solutions: Solution[] = [
     eyebrow: "For agencies & resellers",
     name: "Agencies & resellers",
     headline: "Deliver more for clients, at wholesale speed.",
-    lead: "Fill delivery gaps and take on more work without growing headcount. Start50 gives agencies a fast, affordable way to deliver small websites for clients. A formal reseller programme is coming soon.",
+    lead: "Fill delivery gaps and take on more work without growing headcount. Start50 gives agencies a fast way to deliver client websites, blog content and SEO at a fixed cost. A formal reseller programme is coming soon.",
     painPoints: [
       "Small jobs aren't worth your team's time",
       "Overflow work forces you to turn clients away",
@@ -154,12 +191,29 @@ export const solutions: Solution[] = [
     statement: "Say yes to the small jobs again.",
     steps: [
       { title: "Take the brief", body: "Put your client's business into one or two sentences, or choose a template for their trade." },
-      { title: "Build it in the meeting", body: "A finished site in a minute or two. Refine it by chat while the client watches." },
+      { title: "Build it in the meeting", body: "A finished site within five minutes. Refine it by chat while the client watches." },
       { title: "Hand it over", body: "$50 per site. Your client can keep editing it themselves by chat, so small changes stop coming back to you." },
     ],
     industries: ["marketing-agency", "web-design", "graphic-design", "restaurant", "law-firm", "gym"],
     explore: [EXPLORE.partners, EXPLORE.templates, EXPLORE.pricing, EXPLORE.blogs, EXPLORE.seo, EXPLORE.how],
     closing: "More clients served. Same team.",
+    facts: [
+      { big: "1,200+", small: "designs ready to show a client" },
+      { big: "100+", small: "kinds of client business covered" },
+      { big: "5 min", small: "from brief to a site your client can see" },
+      { big: "50", small: "blog posts in a single order" },
+    ],
+    cta: SALES_CTA,
+    beyond: {
+      title: "A delivery line, not just a $50 site.",
+      lead: "One website is where your client starts. An agency needs the rest of the service around it.",
+      items: [
+        { title: "Client websites, fast", body: "A fixed cost per site, so you set your own price and keep the margin. Larger Launch Business and Launch Growth sites are built to order.", href: "/pricing", tag: "Available" },
+        { title: "Content at volume", body: "Blog posts 50 at a time, with a preview-and-approve step before anything is published.", href: "/marketplace/content/blog-content", tag: "Available" },
+        { title: "SEO, GEO and AEO", body: "Basic, Business and Enterprise levels to add to a client retainer.", href: "/marketplace/growth/seo-geo-aeo", tag: "Available" },
+        { title: "Reseller programme", body: "Formal partner terms are coming soon. Running many client sites now? Tell sales what you need.", href: "/contact#sales", tag: "Coming soon" },
+      ],
+    },
   },
 ];
 

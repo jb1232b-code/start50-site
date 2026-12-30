@@ -16,7 +16,7 @@ export function ClosingWall({
   thumbs,
   eyebrow = "1,200+ designs. One is yours.",
   title = <>Your business, <span className="text-gradient-brand">online tonight.</span></>,
-  sub = "One sentence. A minute or two. $50, once.",
+  sub = "One sentence. Five minutes. $50, once.",
 }: { thumbs: string[]; eyebrow?: string; title?: React.ReactNode; sub?: string }) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);

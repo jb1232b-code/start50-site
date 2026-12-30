@@ -22,14 +22,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 const eyebrow = "text-[12px] font-bold uppercase tracking-[0.2em]";
 
-/** Facts that are true for every customer. Change them here if the product changes. */
-const FACTS = [
-  { big: "$50", small: "once, for the website" },
-  { big: "1–2 min", small: "to see your finished site" },
-  { big: "1,200+", small: "templates to start from" },
-  { big: "10", small: "free edits by chat, every day" },
-];
-
 /** One real template for each kind of business named for this audience. */
 function examples(industries: string[]) {
   return industries.flatMap((industry, n) => {
@@ -60,8 +52,8 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
             <h1 className="mt-6 text-balance text-5xl leading-[1.02] text-white md:text-6xl xl:text-7xl">{s.headline}</h1>
             <p className="mt-6 max-w-xl text-lg text-white/70">{s.lead}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link></Button>
-              <Button asChild variant="outline-light" size="lg"><Link href="/templates">Browse templates</Link></Button>
+              <Button asChild size="lg"><Link href={s.cta.primary.href}>{s.cta.primary.label} <ArrowRight className="size-5" /></Link></Button>
+              <Button asChild variant="outline-light" size="lg"><Link href={s.cta.secondary.href}>{s.cta.secondary.label}</Link></Button>
             </div>
           </div>
 
@@ -91,14 +83,47 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
       {/* ---------- The numbers ---------- */}
       <section className="bg-white py-16 md:py-20">
         <div className="container grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          {FACTS.map((f, n) => (
+          {s.facts.map((f, n) => (
             <Reveal key={f.big} delay={n * 90}>
-              <p className="font-display text-6xl font-extrabold leading-none text-gradient-brand md:text-7xl">{f.big}</p>
-              <p className="mt-3 text-base font-medium text-navy">{f.small}</p>
+              <p className="whitespace-nowrap font-display text-6xl font-extrabold leading-none text-gradient-brand xl:text-7xl">{f.big}</p>
+              <p className="mt-3 max-w-[15rem] text-base font-medium text-navy">{f.small}</p>
             </Reveal>
           ))}
         </div>
       </section>
+
+      {/* ---------- For larger customers: what there is beyond one $50 site ---------- */}
+      {s.beyond && (
+        <section className="relative isolate overflow-hidden bg-[#07061a] py-20 text-white md:py-28">
+          <div className="s50-drift pointer-events-none absolute -right-40 top-0 -z-10 size-[520px] rounded-full bg-[#7824E8] opacity-25 blur-[130px]" aria-hidden />
+          <div className="s50-drift pointer-events-none absolute -left-40 bottom-0 -z-10 size-[460px] rounded-full bg-[#00DFF5] opacity-10 blur-[130px]" style={{ ["--delay" as string]: "-7s" }} aria-hidden />
+          <div className="container">
+            <Reveal>
+              <p className={`${eyebrow} text-gold`}>Beyond the $50 start</p>
+              <h2 className="mt-4 max-w-4xl text-balance text-5xl leading-[1.04] text-white md:text-6xl">{s.beyond.title}</h2>
+              <p className="mt-5 max-w-2xl text-lg text-white/65">{s.beyond.lead}</p>
+            </Reveal>
+            <SpotlightGroup className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {s.beyond.items.map((b, n) => (
+                <Reveal key={b.title} delay={n * 90} className="h-full">
+                  <Link href={b.href} className="s50-spot group block h-full" style={{ ["--spot-base" as string]: "rgba(255,255,255,0.14)", ["--spot-bg" as string]: "#0d0b24", ["--spot" as string]: "#FFC400", ["--spot-soft" as string]: "rgba(255,196,0,0.10)", ["--spot-shadow" as string]: "rgba(255,196,0,0.35)" }}>
+                    <span className="s50-spot-in flex h-full flex-col p-7">
+                      {b.tag && <span className="w-fit rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-gold ring-1 ring-white/15">{b.tag}</span>}
+                      <span className="mt-6 block text-2xl font-semibold leading-tight text-white">{b.title}</span>
+                      <span className="mt-3 block flex-1 text-[15px] leading-relaxed text-white/65">{b.body}</span>
+                      <span className="mt-6 inline-flex size-10 items-center justify-center rounded-full bg-white/10 text-gold ring-1 ring-white/15 transition-all group-hover:bg-gold group-hover:text-navy"><ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" /></span>
+                    </span>
+                  </Link>
+                </Reveal>
+              ))}
+            </SpotlightGroup>
+            <Reveal className="mt-10 flex flex-wrap items-center gap-4">
+              <Button asChild size="lg"><Link href="/contact#sales">Talk to sales <ArrowRight className="size-5" /></Link></Button>
+              <p className="text-sm text-white/50">Email or WhatsApp. Sales enquiries only.</p>
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* ---------- The old way, and this way ---------- */}
       <section className="bg-softwhite py-20 md:py-28">
@@ -231,7 +256,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
         thumbs={[...ex.map((e) => e.src), ...examples([...s.industries].reverse()).map((e) => e.src), ...examples(["cafe", "florist", "yoga-studio", "bakery", "photographer", "spa"]).map((e) => e.src)].filter((v, i, a) => a.indexOf(v) === i)}
         eyebrow={s.eyebrow}
         title={<span className="text-gradient-brand">{s.closing}</span>}
-        sub="One sentence. A minute or two. $50, once."
+        sub={s.beyond ? "One sentence. Five minutes. A fixed price per site." : "One sentence. Five minutes. $50, once."}
       />
     </>
   );

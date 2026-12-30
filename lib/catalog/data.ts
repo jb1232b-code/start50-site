@@ -52,8 +52,8 @@ export const products: Product[] = [
       "Any legitimate business or project. The ~30-minute clock starts once required details are submitted and payment clears.",
     packages: [
       { id: "starter", name: "Launch Starter", price: 50, cadence: "one-time", summary: "Everything you need to be online.", deliveryEstimate: "~30 minutes", highlight: true, features: ["Professional website, up to 5 pages", "Mobile-first, fast & SEO-ready", "Start50 web address", "First year of hosting included", "Change it by chat, any time"] },
-      { id: "business", name: "Launch Business", price: 149, cadence: "one-time", summary: "More pages and polish.", deliveryEstimate: "Same day", soon: true, features: ["Up to ~6 pages", "Professional copywriting", "Contact / enquiry form", "Basic SEO setup", "Custom domain connection"] },
-      { id: "growth", name: "Launch Growth", price: 349, cadence: "one-time", summary: "A richer site built to convert.", deliveryEstimate: "1–2 days", soon: true, features: ["Up to ~10 pages", "Premium design pass", "Advanced on-page SEO", "Blog / resources section", "30 days post-launch support"] },
+      { id: "business", name: "Launch Business", price: 149, cadence: "one-time", summary: "More pages and polish.", deliveryEstimate: "Built to order", enquiry: true, features: ["Up to ~6 pages", "Professional copywriting", "Contact / enquiry form", "Basic SEO setup", "Custom domain connection"] },
+      { id: "growth", name: "Launch Growth", price: 349, cadence: "one-time", summary: "A richer site built to convert.", deliveryEstimate: "Built to order", enquiry: true, features: ["Up to ~10 pages", "Premium design pass", "Advanced on-page SEO", "Blog / resources section", "Priority build"] },
     ],
     included: ["Design, build and publish", "Your content and branding applied", "Mobile + SEO-ready markup", "A Start50 web address and your first year of hosting"],
     excluded: ["Hosting after the first year (US$39 a year)", "Your own domain name (coming soon, a separate purchase)", "Paid advertising"],

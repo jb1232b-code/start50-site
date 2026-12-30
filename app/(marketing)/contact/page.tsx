@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Mail, MessageCircle, Clock, HelpCircle } from "lucide-react";
+import { Mail, Clock, HelpCircle } from "lucide-react";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 import Link from "next/link";
 import { Section } from "@/components/marketing/section";
 import { ContactForm } from "@/components/marketing/contact-form";
@@ -8,10 +9,10 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Contact Start50 to order a service, ask about dedicated support, or report an account or payment problem.",
+    "Contact Start50 to order a service, ask about dedicated support, make a sales enquiry, or report an account or payment problem.",
 };
 
-const whatsappHref = `https://wa.me/${site.whatsapp.replace(/[^0-9]/g, "")}`;
+const salesMail = `mailto:${site.contactEmail}?subject=${encodeURIComponent("Sales enquiry")}`;
 
 /** Text from the address bar, reduced to something safe to show in the form. */
 const clean = (v: string | string[] | undefined) =>
@@ -55,33 +56,42 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
 
           {/* Direct channels */}
           <div className="space-y-4">
-            <a
-              href={`mailto:${site.contactEmail}`}
-              className="flex items-start gap-4 rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
-            >
-              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
-                <Mail className="size-5" />
-              </span>
-              <div>
-                <h3 className="font-semibold text-navy">Email</h3>
-                <p className="text-sm text-muted-foreground">{site.contactEmail}</p>
+            <div id="sales" className="scroll-mt-28 rounded-2xl border border-border bg-white p-5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-violet">Sales enquiries</p>
+              <h3 className="mt-1 font-semibold text-navy">Talk to sales</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Buying for a larger business, or need something that is not in the catalogue?
+              </p>
+              <div className="mt-4 flex items-center gap-3">
+                <a
+                  href={salesMail}
+                  aria-label="Email sales"
+                  title="Email sales"
+                  className="group inline-flex flex-col items-center gap-1.5 text-xs font-semibold text-navy"
+                >
+                  <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-brand-gradient-soft text-white shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-navy/15">
+                    <Mail className="size-6" />
+                  </span>
+                  Email
+                </a>
+                <a
+                  href="/go/sales-whatsapp"
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  aria-label="Message sales on WhatsApp"
+                  title="Message sales on WhatsApp"
+                  className="group inline-flex flex-col items-center gap-1.5 text-xs font-semibold text-navy"
+                >
+                  <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:shadow-lg group-hover:shadow-navy/15">
+                    <WhatsAppIcon className="size-7" />
+                  </span>
+                  WhatsApp
+                </a>
               </div>
-            </a>
-
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-start gap-4 rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy/5"
-            >
-              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-navy text-gold">
-                <MessageCircle className="size-5" />
-              </span>
-              <div>
-                <h3 className="font-semibold text-navy">WhatsApp</h3>
-                <p className="text-sm text-muted-foreground">{site.whatsapp}</p>
-              </div>
-            </a>
+              <p className="mt-4 rounded-xl bg-softwhite px-3 py-2 text-xs text-neutral-600">
+                <strong className="font-semibold text-navy">For sales enquiries only.</strong> This is not a support line. For help with your website, use the Help button at the bottom right.
+              </p>
+            </div>
 
             <div className="flex items-start gap-4 rounded-2xl border border-border bg-softwhite p-5">
               <span className="inline-flex size-11 items-center justify-center rounded-xl bg-white text-violet">

@@ -1,5 +1,6 @@
 /* =========================================================================
-   Websites built by the Start50 team, shown as references on the home page.
+   Websites built by the Start50 team, shown as references on the home page, with the
+   owners' words on the Customer stories page (/resources/customer-stories).
 
    These are custom projects, not output of the US$50 instant builder, and the
    section says so.
@@ -35,11 +36,11 @@ export const SHOWCASE: ShowcaseSite[] = [
     blurb: "A calm, editorial site for a contemporary interior design studio: project galleries, services and a journal, in four languages.",
     image: "/showcase/formscape.webp",
     quote: {
-      // DRAFT written from the founder's summary. Awaiting Sureen Foo's approval of the wording.
+      // Wording approved by Sureen Foo (confirmed by the founder, 30 Dec 2026). Do not reword without asking her again.
       text: "As a solo entrepreneur, this was the easiest way for me to get up and running. Within days of the site going live, enquiries started coming in.",
       author: "Sureen Foo",
       role: "Founder, Formscape",
-      approved: false,
+      approved: true,
     },
   },
   {
@@ -49,11 +50,11 @@ export const SHOWCASE: ShowcaseSite[] = [
     blurb: "A full company site for an AI security startup: product, solutions, resources and partner pages, in four languages.",
     image: "/showcase/crelis.webp",
     quote: {
-      // DRAFT written from the founder's summary. Awaiting Akshat's approval of the wording.
+      // Wording approved by Akshat Chawla (confirmed by the founder, 30 Dec 2026). Do not reword without asking him again.
       text: "For an early-stage startup, building with Start50 was the fastest route. The design work after launch was beyond what we expected, and the whole site was built within a week of signing.",
       author: "Akshat Chawla",
       role: "Co-founder, Crelis",
-      approved: false,
+      approved: true,
     },
   },
 ];

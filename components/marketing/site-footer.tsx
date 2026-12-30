@@ -21,9 +21,9 @@ export function SiteFooter() {
             <a href={`mailto:${site.contactEmail}`} className="inline-flex items-center gap-2 text-white/70 hover:text-white">
               <Mail className="size-4" /> {site.contactEmail}
             </a>
-            <span className="inline-flex items-center gap-2 text-white/70">
-              <MessageCircle className="size-4" /> WhatsApp {site.whatsapp}
-            </span>
+            <Link href="/contact#sales" className="inline-flex items-center gap-2 text-white/70 hover:text-white">
+              <MessageCircle className="size-4" /> Sales enquiries
+            </Link>
           </div>
         </div>
 

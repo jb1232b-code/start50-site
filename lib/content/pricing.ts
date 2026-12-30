@@ -8,12 +8,15 @@ export type Package = {
   highlight?: boolean;
   /** Shown, but not on sale yet. */
   soon?: boolean;
+  /** Built to order by our team today, by enquiry; the automated version is coming soon. */
+  enquiry?: boolean;
   cta: string;
 };
 
 /**
- * Website packages shown on the pricing page. Only the $50 Starter is on sale
- * today; the larger packages are marked `soon` and cannot be ordered. The
+ * Website packages shown on the pricing page. The $50 Starter is built instantly.
+ * The larger packages are marked `enquiry`: our team builds them to order today,
+ * and the automated version is coming soon. The
  * add-ons below mirror the customer dashboard (lib/portal/features.ts): an
  * add-on has a price here only when it can be bought there.
  */
@@ -49,8 +52,8 @@ export const packages: Package[] = [
       "Basic SEO setup",
       "Custom domain connection",
     ],
-    soon: true,
-    cta: "Coming soon",
+    enquiry: true,
+    cta: "Enquire",
   },
   {
     slug: "growth",
@@ -66,8 +69,8 @@ export const packages: Package[] = [
       "Blog / resources section",
       "Priority build",
     ],
-    soon: true,
-    cta: "Coming soon",
+    enquiry: true,
+    cta: "Enquire",
   },
 ];
 
@@ -81,3 +84,6 @@ export const addOns: { name: string; note: string; price?: string; soon?: boolea
   { name: "Your own domain", soon: true, note: "Search, pay and it is connected for you. Yearly price shown before you pay." },
   { name: "Business email", soon: true, note: "A professional inbox on your own domain." },
 ];
+
+/** Where the Enquire button of a built-to-order package goes: the contact form, prefilled. */
+export const enquiryHref = (name: string) => `/contact?order=${encodeURIComponent(`${name} (custom build)`)}`;

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
-import { packages, addOns } from "@/lib/content/pricing";
+import { packages, addOns, enquiryHref } from "@/lib/content/pricing";
 import { faqs } from "@/lib/content/faqs";
 import { formatUSD } from "@/lib/utils";
 
@@ -58,6 +58,11 @@ export default function PricingPage() {
                   Coming soon
                 </span>
               )}
+              {p.enquiry && (
+                <span className="absolute -top-3 left-7 rounded-full bg-navy px-3 py-0.5 text-[11px] font-bold text-white">
+                  Automated: coming soon
+                </span>
+              )}
               <h2 className="text-xl text-navy">{p.name}</h2>
               <p className="mt-3 font-display text-5xl font-extrabold text-navy">
                 {formatUSD(p.price)}
@@ -66,6 +71,13 @@ export default function PricingPage() {
               <p className="mt-3 text-sm text-muted-foreground">{p.tagline}</p>
               {p.soon ? (
                 <p className="mt-6 rounded-full border border-dashed border-neutral-300 py-3 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : p.enquiry ? (
+                <>
+                  <Button asChild className="mt-6 w-full" size="lg" variant="outline">
+                    <Link href={enquiryHref(p.name)}>Enquire</Link>
+                  </Button>
+                  <p className="mt-2 text-center text-xs text-muted-foreground">Built to order by our team today.</p>
+                </>
               ) : (
                 <Button asChild className="mt-6 w-full" size="lg">
                   <Link href="/build">{p.cta}</Link>
@@ -83,7 +95,7 @@ export default function PricingPage() {
           ))}
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          The $50 website is on sale today. The larger packages are planned and cannot be ordered yet.{" "}
+          The $50 website is built instantly and on sale today. The larger packages are built to order by our team: send an enquiry. Their automated version is coming soon.{" "}
           <Link href="/build" className="font-semibold text-violet hover:underline">
             Describe your idea
           </Link>{" "}

@@ -102,7 +102,7 @@ export function HeroDemo({ items }: { items: HeroDemoItem[] }) {
           </span>
         ))}
       </div>
-      <p className="mt-2.5 text-center text-[11px] text-white/45">Shown sped up. A real build takes one to two minutes.</p>
+      <p className="mt-2.5 text-center text-[11px] text-white/45">Shown sped up. A real build takes up to five minutes.</p>
     </div>
   );
 }

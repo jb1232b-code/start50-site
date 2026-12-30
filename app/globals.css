@@ -134,6 +134,12 @@
 }
 @keyframes s50travel { from { left: -12%; } to { left: 100%; } }
 
+@keyframes s50panel { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+@keyframes s50pop { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.94); } }
+@keyframes s50progress { from { width: 0; } to { width: 100%; } }
+.s50-panel { animation: s50panel 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.s50-pop { animation: s50pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.s50-progress { animation: s50progress 3.8s linear both; }
 .s50-float { animation: s50float var(--dur, 7s) ease-in-out infinite; animation-delay: var(--delay, 0s); will-change: transform; }
 .s50-drift { animation: s50drift var(--dur, 22s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
 
@@ -165,7 +171,7 @@
 .s50-reveal.is-in { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .s50-float, .s50-drift, .s50-aurora::before, .s50-travel { animation: none !important; }
+  .s50-float, .s50-drift, .s50-aurora::before, .s50-travel, .s50-panel, .s50-pop, .s50-progress { animation: none !important; }
   .s50-reveal { opacity: 1; transform: none; transition: none; }
   .s50-spot:hover { transform: none; }
 }

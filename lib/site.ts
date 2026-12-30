@@ -18,6 +18,7 @@ import {
   HelpCircle,
   Handshake,
   Route,
+  Quote,
 } from "lucide-react";
 
 export const site = {
@@ -27,7 +28,6 @@ export const site = {
   pitch: "Your Business Website. $50. 30 Minutes.",
   url: "https://start50.co",
   contactEmail: "support@start50.co",
-  whatsapp: "+65 8163 5074",
   locale: "en",
   currency: "USD",
 } as const;
@@ -93,6 +93,7 @@ export const resourcesMenu: NavColumn[] = [
     items: [
       { title: "How it works", href: "/how-it-works", description: "From order to live in minutes", icon: Route },
       { title: "Blog", href: "/resources", description: "Guides & playbooks", icon: BookOpen },
+      { title: "Customer stories", href: "/resources/customer-stories", description: "In our customers' words", icon: Quote },
       { title: "Help centre", href: "/help", description: "Answers & support", icon: LifeBuoy },
       { title: "FAQs", href: "/faq", description: "Common questions", icon: HelpCircle },
     ],
