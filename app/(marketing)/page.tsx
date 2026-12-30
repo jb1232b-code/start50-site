@@ -40,24 +40,24 @@ import { formatUSD } from "@/lib/utils";
 const included = [
   "Professional multi-page website",
   "Mobile-first, fast & SEO-ready",
-  "Free subdomain to go live",
+  "Start50 web address, first year of hosting included",
   "Delivered in ~30 minutes",
 ];
 
 const journey = [
   { icon: Sparkles, t: "Start with an idea", status: "Live" },
   { icon: Globe, t: "Launch your website", status: "Live" },
-  { icon: Palette, t: "Build your brand", status: "Live" },
+  { icon: Palette, t: "Build your brand", status: "Coming soon" },
   { icon: Building2, t: "Set up the business", status: "Coming soon" },
-  { icon: Rocket, t: "Grow and run it", status: "Rolling out" },
+  { icon: Rocket, t: "Grow and run it", status: "Coming soon" },
 ];
 
 const comparison = [
   { label: "Starting price", s50: "$50 one-time", trad: "$2,000+ / vendor", diy: "$0–$30/mo" },
   { label: "Time to launch", s50: "~30 minutes", trad: "Weeks of back-and-forth", diy: "Hours of your time" },
   { label: "Who does the work", s50: "AI + Start50, for you", trad: "Agencies & consultants", diy: "You do it" },
-  { label: "Website + brand + business setup", s50: true, trad: "Separate vendors", diy: false },
-  { label: "One place to launch, grow & run", s50: true, trad: false, diy: false },
+  { label: "Design, words and photos done for you", s50: true, trad: true, diy: false },
+  { label: "Change it yourself by chat, any time", s50: true, trad: false, diy: false },
 ];
 
 export default function HomePage() {
@@ -129,10 +129,10 @@ export default function HomePage() {
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/start">Start for $50 <ArrowRight className="size-5" /></Link>
+                <Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg">
-                <Link href="/pricing">Compare packages</Link>
+                <Link href="/pricing">See pricing</Link>
               </Button>
             </div>
           </div>
@@ -144,7 +144,7 @@ export default function HomePage() {
                 <p className="mt-1 font-display text-5xl font-extrabold">$50</p>
                 <p className="text-sm text-white/80">one-time · website live in ~30 min</p>
                 <div className="mt-6 space-y-2 text-sm">
-                  {["Multi-page website", "Mobile + SEO ready", "Free subdomain", "Edit anytime"].map((f) => (
+                  {["Multi-page website", "Mobile + SEO ready", "First year of hosting", "Edit anytime by chat"].map((f) => (
                     <div key={f} className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2">
                       <Check className="size-4 text-gold" /> {f}
                     </div>
@@ -163,8 +163,8 @@ export default function HomePage() {
       <Section tone="soft">
         <SectionHeading
           eyebrow="More than a website"
-          title="Start and run a whole business"
-          lead="Everything a new business needs, in one place."
+          title="Start with your website. More is coming."
+          lead="Websites are live today. Brand, business setup and growth services are on the way."
         />
         <div className="mt-10 grid gap-4 md:grid-cols-5">
           {journey.map((j, i) => (
@@ -188,10 +188,7 @@ export default function HomePage() {
         </div>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg" variant="outline">
-            <Link href="/business-setup">Explore business setup <ArrowRight className="size-5" /></Link>
-          </Button>
-          <Button asChild size="lg" variant="ghost">
-            <Link href="/marketplace">Browse the marketplace</Link>
+            <Link href="/marketplace">See what is coming <ArrowRight className="size-5" /></Link>
           </Button>
         </div>
       </Section>
@@ -243,19 +240,24 @@ export default function HomePage() {
       <Section tone="soft">
         <SectionHeading
           eyebrow="Simple pricing"
-          title="Start at $50. Scale when you're ready."
+          title="Your website. $50, once."
         />
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {packages.map((p) => (
             <div
               key={p.slug}
               className={`relative flex flex-col rounded-2xl border bg-white p-6 ${
-                p.highlight ? "border-violet shadow-lg shadow-violet/10" : "border-border"
+                p.highlight ? "border-violet shadow-lg shadow-violet/10" : p.soon ? "border-dashed border-border" : "border-border"
               }`}
             >
               {p.highlight && (
                 <span className="absolute -top-3 left-6 rounded-full bg-violet px-3 py-0.5 text-[11px] font-bold text-white">
-                  Most popular
+                  Available now
+                </span>
+              )}
+              {p.soon && (
+                <span className="absolute -top-3 left-6 rounded-full bg-neutral-200 px-3 py-0.5 text-[11px] font-bold text-neutral-600">
+                  Coming soon
                 </span>
               )}
               <h3 className="text-lg text-navy">{p.name}</h3>
@@ -264,15 +266,19 @@ export default function HomePage() {
                 <span className="ml-1 text-sm font-medium text-muted-foreground">{p.cadence}</span>
               </p>
               <p className="mt-2 text-sm text-muted-foreground">{p.tagline}</p>
-              <Button asChild className="mt-5 w-full" variant={p.highlight ? "default" : "outline"}>
-                <Link href="/start">{p.cta}</Link>
-              </Button>
+              {p.soon ? (
+                <p className="mt-5 rounded-full border border-dashed border-neutral-300 py-2.5 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : (
+                <Button asChild className="mt-5 w-full">
+                  <Link href="/build">{p.cta}</Link>
+                </Button>
+              )}
             </div>
           ))}
         </div>
         <div className="mt-6 text-center">
           <Link href="/pricing" className="inline-flex items-center gap-1 text-sm font-semibold text-violet hover:underline">
-            See full feature comparison <ArrowRight className="size-4" />
+            See full pricing <ArrowRight className="size-4" />
           </Link>
         </div>
       </Section>

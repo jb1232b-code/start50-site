@@ -29,7 +29,7 @@ export function CartView() {
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            href="/start"
+            href="/build"
             className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gold px-6 text-sm font-semibold text-navy transition-all hover:brightness-105"
           >
             Start for $50 <ArrowRight className="size-4" />

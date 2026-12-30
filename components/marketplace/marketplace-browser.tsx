@@ -32,6 +32,8 @@ export function MarketplaceBrowser({
     if (sort === "price-asc") list = [...list].sort((a, b) => a.startingPrice - b.startingPrice);
     else if (sort === "price-desc") list = [...list].sort((a, b) => b.startingPrice - a.startingPrice);
     else list = [...list].sort((a, b) => Number(b.popular ?? false) - Number(a.popular ?? false));
+    // What can be bought today always comes first.
+    list = [...list].sort((a, b) => Number(b.availability === "available") - Number(a.availability === "available"));
     return list;
   }, [products, query, active, sort]);
 

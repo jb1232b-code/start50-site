@@ -51,6 +51,11 @@ export function getCategoryCounts(): Record<string, number> {
   return counts;
 }
 
+/** Categories that have at least one service on sale today. */
+export function getOpenCategories(): Set<string> {
+  return new Set(products.filter((p) => p.availability === "available").map((p) => p.categorySlug));
+}
+
 /* ---- Admin-only (full economics). Never import into a client component. ---- */
 export function getProductsWithInternal(): Product[] {
   return products;

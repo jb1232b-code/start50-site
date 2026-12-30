@@ -8,12 +8,12 @@ import { CtaBand } from "@/components/marketing/cta-band";
 export const metadata: Metadata = {
   title: "Partner programme",
   description:
-    "Partner with Start50. Agencies, freelancers and resellers can deliver more for clients with fast, affordable digital services.",
+    "The Start50 partner programme is coming soon. Agencies, freelancers and resellers can register interest today.",
 };
 
 const benefits = [
-  { icon: Percent, title: "Wholesale-style pricing", body: "Keep healthy margins on fast, repeatable deliverables you can resell." },
-  { icon: Layers, title: "Expand your offering", body: "Add websites, stores, SEO and more without hiring for every skill." },
+  { icon: Percent, title: "Wholesale-style pricing", body: "Planned: partner pricing on fast, repeatable websites you can resell." },
+  { icon: Layers, title: "Expand your offering", body: "Deliver small websites today. Stores, SEO and more are coming soon." },
   { icon: Gauge, title: "Scale on demand", body: "Take on overflow and small jobs profitably, whenever they land." },
 ];
 
@@ -33,14 +33,14 @@ export default function PartnersPage() {
         <div className="container relative py-16 md:py-20">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12.5px] font-semibold text-white/80">
-              <span className="size-1.5 rounded-full bg-gold" /> Partner programme
+              <span className="size-1.5 rounded-full bg-gold" /> Partner programme · Coming soon
             </span>
             <h1 className="mt-5 text-balance text-4xl text-white md:text-6xl">
               Deliver more for clients, <span className="text-gradient-brand">at wholesale speed.</span>
             </h1>
             <p className="mt-4 text-lg text-white/75">
-              Use Start50 as your production engine for websites and digital services — and grow your
-              business without growing your headcount.
+              The partner programme is not open yet. You can already build client websites at $50
+              each; register your interest and we will tell you when partner terms are ready.
             </p>
             <div className="mt-7">
               <Button asChild size="lg">
@@ -85,8 +85,8 @@ export default function PartnersPage() {
           <div className="rounded-3xl border border-border bg-white p-7">
             <h3 className="text-lg text-navy">Interested?</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              The partner programme is rolling out now. Tell us about your business and what you&apos;d
-              like to resell, and we&apos;ll be in touch with details.
+              The partner programme is coming soon. Tell us about your business and what you&apos;d
+              like to resell, and we&apos;ll be in touch when it opens.
             </p>
             <Button asChild className="mt-5 w-full" size="lg">
               <Link href="/contact">Register your interest</Link>
@@ -97,7 +97,7 @@ export default function PartnersPage() {
 
       <CtaBand
         title={<>Ready to grow together?</>}
-        subtitle="Join the Start50 partner programme and deliver more, faster."
+        subtitle="The partner programme is coming soon. Build a client website today."
         primaryHref="/contact"
         primaryLabel="Become a partner"
         secondaryHref="/pricing"

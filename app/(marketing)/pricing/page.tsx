@@ -12,7 +12,7 @@ import { formatUSD } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Simple, one-time pricing. Launch a professional website from $50, then scale with Business and Growth packages. Clear scope and renewals shown before you pay.",
+    "Simple pricing. A professional website for a one-time $50 with the first year of hosting included, then US$39 a year. Larger packages are coming soon.",
 };
 
 export default function PricingPage() {
@@ -27,11 +27,11 @@ export default function PricingPage() {
             <span className="size-1.5 rounded-full bg-gold" /> Simple, honest pricing
           </span>
           <h1 className="mx-auto mt-5 max-w-2xl text-balance text-4xl text-white md:text-6xl">
-            Start at <span className="text-gradient-brand">$50</span>. Scale when you&apos;re ready.
+            Your website. <span className="text-gradient-brand">$50</span>, once.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
-            One-time prices with a clear scope, with your first year of hosting included. From year
-            two, hosting is US$39 a year. Add-ons and renewals are always shown before you pay.
+            Your first year of hosting is included. From year two, hosting is US$39 a year,
+            and it is never charged automatically.
           </p>
         </div>
         <div className="rule-brand" />
@@ -44,12 +44,17 @@ export default function PricingPage() {
             <div
               key={p.slug}
               className={`relative flex flex-col rounded-3xl border bg-white p-7 ${
-                p.highlight ? "border-violet shadow-xl shadow-violet/10" : "border-border"
+                p.highlight ? "border-violet shadow-xl shadow-violet/10" : p.soon ? "border-dashed border-border" : "border-border"
               }`}
             >
               {p.highlight && (
                 <span className="absolute -top-3 left-7 rounded-full bg-violet px-3 py-0.5 text-[11px] font-bold text-white">
-                  Most popular
+                  Available now
+                </span>
+              )}
+              {p.soon && (
+                <span className="absolute -top-3 left-7 rounded-full bg-neutral-200 px-3 py-0.5 text-[11px] font-bold text-neutral-600">
+                  Coming soon
                 </span>
               )}
               <h2 className="text-xl text-navy">{p.name}</h2>
@@ -58,9 +63,13 @@ export default function PricingPage() {
               </p>
               <p className="text-sm font-medium text-muted-foreground">{p.cadence}</p>
               <p className="mt-3 text-sm text-muted-foreground">{p.tagline}</p>
-              <Button asChild className="mt-6 w-full" size="lg" variant={p.highlight ? "default" : "outline"}>
-                <Link href="/start">{p.cta}</Link>
-              </Button>
+              {p.soon ? (
+                <p className="mt-6 rounded-full border border-dashed border-neutral-300 py-3 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : (
+                <Button asChild className="mt-6 w-full" size="lg">
+                  <Link href="/build">{p.cta}</Link>
+                </Button>
+              )}
               <ul className="mt-7 space-y-3">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-3 text-sm text-navy">
@@ -73,11 +82,11 @@ export default function PricingPage() {
           ))}
         </div>
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          All packages are paid once; hosting is US$39 a year from the second year. Not sure which fits?{" "}
-          <Link href="/start" className="font-semibold text-violet hover:underline">
+          The $50 website is on sale today. The larger packages are planned and cannot be ordered yet.{" "}
+          <Link href="/build" className="font-semibold text-violet hover:underline">
             Describe your idea
           </Link>{" "}
-          and we&apos;ll recommend one.
+          to see your website before you pay.
         </p>
       </Section>
 
@@ -85,8 +94,8 @@ export default function PricingPage() {
       <Section tone="soft">
         <SectionHeading
           eyebrow="Add-ons"
-          title="Add what you need, when you need it"
-          lead="Every add-on shows its price — and any renewal cost — before you buy. Nothing recurring is charged without you seeing it first."
+          title="Add what you need, from your dashboard"
+          lead="Each of these is bought inside your dashboard after your website is live. Nothing recurring is charged without you seeing it first."
         />
         <div className="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {addOns.map((a) => (
@@ -95,6 +104,7 @@ export default function PricingPage() {
                 <Plus className="size-4" />
               </span>
               <h3 className="mt-3 font-semibold text-navy">{a.name}</h3>
+              <p className={`mt-0.5 text-sm font-semibold ${a.soon ? "text-muted-foreground" : "text-violet"}`}>{a.soon ? "Coming soon" : a.price}</p>
               <p className="mt-1 text-sm text-muted-foreground">{a.note}</p>
             </div>
           ))}
@@ -110,7 +120,7 @@ export default function PricingPage() {
       </Section>
 
       <CtaBand
-        title={<>Pick a package or <span className="text-gradient-brand">start from $50.</span></>}
+        title={<>See your website first. <span className="text-gradient-brand">Pay $50 when you love it.</span></>}
         subtitle="No account needed to start. Clear scope before you pay."
         secondaryHref="/how-it-works"
         secondaryLabel="How it works"

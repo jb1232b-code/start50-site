@@ -7,6 +7,7 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
 import { Icon } from "@/components/icon";
+import { ProductCard } from "@/components/marketplace/product-card";
 import {
   getCategory,
   getProduct,
@@ -47,7 +48,9 @@ export default async function ProductPage({
 
   const soon = product.availability === "coming_soon";
   const related = getProductsByCategory(category).filter((p) => p.slug !== slug).slice(0, 3);
-  const startHref = `/start?product=${product.slug}`;
+  // The website is built in the builder. Nothing else can be ordered yet.
+  const startHref = "/build";
+  const interestHref = `/contact?about=${encodeURIComponent(product.name)}`;
 
   return (
     <>
@@ -86,14 +89,15 @@ export default async function ProductPage({
               </div>
             </div>
             <div className="shrink-0 rounded-2xl border border-white/15 bg-white/5 p-6 text-center">
-              <p className="text-sm text-white/70">From</p>
+              <p className="text-sm text-white/70">{soon ? "Coming soon · planned from" : "From"}</p>
               <p className="font-display text-4xl font-extrabold text-white">
                 {formatUSD(product.startingPrice)}
                 <span className="text-base font-medium text-white/70">{cadenceSuffix(product.startingCadence)}</span>
               </p>
-              <Button asChild className="mt-4 w-full" size="lg">
-                <Link href={startHref}>{soon ? "Register interest" : "Get started"} <ArrowRight className="size-5" /></Link>
+              <Button asChild className="mt-4 w-full" size="lg" variant={soon ? "outline-light" : "default"}>
+                <Link href={soon ? interestHref : startHref}>{soon ? "Tell me when it's ready" : "Get started"} <ArrowRight className="size-5" /></Link>
               </Button>
+              {soon && <p className="mt-3 max-w-[15rem] text-xs text-white/60">Not on sale yet. Today you can build your $50 website.</p>}
             </div>
           </div>
         </div>
@@ -102,7 +106,7 @@ export default async function ProductPage({
 
       {/* Packages */}
       <Section tone="light">
-        <SectionHeading align="left" title="Choose a package" />
+        <SectionHeading align="left" title={soon ? "Planned packages" : "Choose a package"} />
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {product.packages.map((pkg) => (
             <div
@@ -111,9 +115,14 @@ export default async function ProductPage({
                 pkg.highlight ? "border-violet shadow-lg shadow-violet/10" : "border-border"
               }`}
             >
-              {pkg.highlight && (
+              {pkg.highlight && !soon && !pkg.soon && (
                 <span className="absolute -top-3 left-6 rounded-full bg-violet px-3 py-0.5 text-[11px] font-bold text-white">
-                  Most popular
+                  Available now
+                </span>
+              )}
+              {(soon || pkg.soon) && (
+                <span className="absolute -top-3 left-6 rounded-full bg-neutral-200 px-3 py-0.5 text-[11px] font-bold text-neutral-600">
+                  Coming soon
                 </span>
               )}
               <h3 className="text-lg text-navy">{pkg.name}</h3>
@@ -132,9 +141,13 @@ export default async function ProductPage({
                   </li>
                 ))}
               </ul>
-              <Button asChild className="mt-5 w-full" variant={pkg.highlight ? "default" : "outline"}>
-                <Link href={`${startHref}&package=${pkg.id}`}>{soon ? "Register interest" : "Choose"}</Link>
-              </Button>
+              {soon || pkg.soon ? (
+                <p className="mt-5 rounded-full border border-dashed border-neutral-300 py-2.5 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : (
+                <Button asChild className="mt-5 w-full">
+                  <Link href={startHref}>Build my website</Link>
+                </Button>
+              )}
             </div>
           ))}
         </div>
@@ -251,7 +264,7 @@ export default async function ProductPage({
           <SectionHeading align="left" title={`More in ${cat.name}`} />
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
-              <ProductCardLink key={p.id} href={`/marketplace/${p.categorySlug}/${p.slug}`} name={p.name} tagline={p.tagline} icon={p.icon} price={formatUSD(p.startingPrice)} />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </Section>
@@ -259,33 +272,5 @@ export default async function ProductPage({
 
       <CtaBand />
     </>
-  );
-}
-
-function ProductCardLink({
-  href,
-  name,
-  tagline,
-  icon,
-  price,
-}: {
-  href: string;
-  name: string;
-  tagline: string;
-  icon: string;
-  price: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group rounded-2xl border border-border bg-white p-5 transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/5"
-    >
-      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
-        <Icon name={icon} className="size-5" />
-      </span>
-      <h3 className="mt-3 text-base text-navy">{name}</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{tagline}</p>
-      <p className="mt-3 text-sm font-semibold text-navy">From {price}</p>
-    </Link>
   );
 }

@@ -2,6 +2,12 @@ import "server-only";
 import type { Category, Product } from "./types";
 
 /* =========================================================================
+   AVAILABILITY RULE: a service is "available" only when a customer can buy it
+   and receive it today (the US$50 website, and the features sold inside the
+   customer dashboard, see lib/portal/features.ts). Everything else is
+   "coming_soon": it is shown, labelled Coming soon, and cannot be ordered.
+   Change a service to "available" only when it really works end to end.
+
    The Start50 catalogue — SERVER ONLY (the `server-only` import above makes
    a build fail if this file is ever imported into a client component), so the
    `internal` commercial fields here never reach the browser. Public pages read
@@ -35,7 +41,7 @@ export const products: Product[] = [
     name: "Start50 Launch",
     tagline: "Your business website, built for you",
     description:
-      "A professional, mobile-first, SEO-ready website — built for you and live on a free subdomain in about 30 minutes. The $50 flagship.",
+      "A professional, mobile-first, SEO-ready website, built for you from one sentence and live at a Start50 address. The $50 flagship.",
     icon: "globe",
     startingPrice: 50,
     startingCadence: "one-time",
@@ -45,20 +51,23 @@ export const products: Product[] = [
     eligibility:
       "Any legitimate business or project. The ~30-minute clock starts once required details are submitted and payment clears.",
     packages: [
-      { id: "starter", name: "Launch Starter", price: 50, cadence: "one-time", summary: "Everything you need to be online.", deliveryEstimate: "~30 minutes", highlight: false, features: ["Professional multi-page website", "Mobile-first, fast & SEO-ready", "Free Start50 subdomain", "Edit anytime"] },
-      { id: "business", name: "Launch Business", price: 149, cadence: "one-time", summary: "More pages and polish.", deliveryEstimate: "Same day", highlight: true, features: ["Up to ~6 pages", "Professional copywriting", "Contact / enquiry form", "Basic SEO setup", "Custom domain connection"] },
-      { id: "growth", name: "Launch Growth", price: 349, cadence: "one-time", summary: "A richer site built to convert.", deliveryEstimate: "1–2 days", features: ["Up to ~10 pages", "Premium design pass", "Advanced on-page SEO", "Blog / resources section", "30 days post-launch support"] },
+      { id: "starter", name: "Launch Starter", price: 50, cadence: "one-time", summary: "Everything you need to be online.", deliveryEstimate: "~30 minutes", highlight: true, features: ["Professional website, up to 5 pages", "Mobile-first, fast & SEO-ready", "Start50 web address", "First year of hosting included", "Change it by chat, any time"] },
+      { id: "business", name: "Launch Business", price: 149, cadence: "one-time", summary: "More pages and polish.", deliveryEstimate: "Same day", soon: true, features: ["Up to ~6 pages", "Professional copywriting", "Contact / enquiry form", "Basic SEO setup", "Custom domain connection"] },
+      { id: "growth", name: "Launch Growth", price: 349, cadence: "one-time", summary: "A richer site built to convert.", deliveryEstimate: "1–2 days", soon: true, features: ["Up to ~10 pages", "Premium design pass", "Advanced on-page SEO", "Blog / resources section", "30 days post-launch support"] },
     ],
-    included: ["Design, build and publish", "Your content and branding applied", "Mobile + SEO-ready markup", "Free subdomain to go live"],
-    excluded: ["Custom domain cost (optional add-on)", "Ongoing content writing beyond scope", "Paid advertising"],
+    included: ["Design, build and publish", "Your content and branding applied", "Mobile + SEO-ready markup", "A Start50 web address and your first year of hosting"],
+    excluded: ["Hosting after the first year (US$39 a year)", "Your own domain name (coming soon, a separate purchase)", "Paid advertising"],
     addOns: [
-      { name: "Custom domain", note: "First-year + renewal price shown before you buy" },
-      { name: "Business email", price: 5, cadence: "monthly", note: "Professional inbox on your domain" },
-      { name: "Extra pages", note: "Add pages as your site grows" },
+      { name: "Hosting from year two", price: 39, cadence: "yearly", note: "Never charged automatically. You renew from your dashboard." },
+      { name: "50 extra AI edits", price: 10, cadence: "one-time", note: "For when the 10 free edits a day are used" },
+      { name: "Premium photo upgrade", price: 19, cadence: "one-time", note: "New, higher-quality photos across your site" },
+      { name: "Additional page", price: 5, cadence: "one-time", note: "Add a sixth page" },
+      { name: "Your own domain", note: "Coming soon" },
+      { name: "Business email", note: "Coming soon" },
     ],
     faqs: [
-      { q: "Is $50 really the full price?", a: "Yes — the Starter package is a one-time $50. Optional upgrades like a custom domain are shown with their price and renewal before you buy." },
-      { q: "Can I use my own domain?", a: "Yes. Launch on a free subdomain and connect a custom domain any time." },
+      { q: "Is $50 really the full price?", a: "Yes. The website is a one-time $50 and includes your first year of hosting. From the second year, hosting is US$39 a year, and it is never charged automatically." },
+      { q: "Can I use my own domain?", a: "Your website launches at a Start50 address. Buying your own domain from your dashboard is coming soon, as a separate purchase with its yearly price shown before you pay." },
     ],
     refund: REFUND_STD,
     internal: { domainCost: 0, hostingCost: 2, aiUsageBudget: 1, fulfilmentCost: 14, supportCost: 3, paymentFeePct: 3, renewalCost: 0, minContributionMargin: 20 },
@@ -74,7 +83,7 @@ export const products: Product[] = [
     icon: "rocket",
     startingPrice: 35,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "~30 minutes",
     packages: [
       { id: "single", name: "Single Landing", price: 35, cadence: "one-time", summary: "One high-converting page.", deliveryEstimate: "~30 minutes", features: ["One focused landing page", "Mobile-first design", "Clear single call-to-action", "Free subdomain"] },
@@ -99,7 +108,7 @@ export const products: Product[] = [
     icon: "appWindow",
     startingPrice: 299,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "3–7 days",
     eligibility: "Best for a focused, well-defined first version. We'll confirm scope before you pay.",
     packages: [
@@ -144,7 +153,7 @@ export const products: Product[] = [
     startingPrice: 149,
     startingCadence: "one-time",
     popular: true,
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "1–2 days",
     packages: [
       { id: "store-starter", name: "Store Starter", price: 149, cadence: "one-time", summary: "Open your shop.", deliveryEstimate: "1–2 days", features: ["Storefront + product pages", "Secure checkout setup", "Up to ~20 products", "Mobile-first"] },
@@ -167,7 +176,7 @@ export const products: Product[] = [
     icon: "calendarClock",
     startingPrice: 129,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "1–2 days",
     packages: [
       { id: "booking", name: "Booking Site", price: 129, cadence: "one-time", summary: "Site + online booking.", deliveryEstimate: "1–2 days", features: ["Business website", "Online booking flow", "Email confirmations", "Mobile-first"] },
@@ -189,7 +198,7 @@ export const products: Product[] = [
     icon: "trendingUp",
     startingPrice: 99,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–4 days",
     packages: [
       { id: "seo-setup", name: "SEO Setup", price: 99, cadence: "one-time", summary: "On-page foundations.", deliveryEstimate: "2–4 days", features: ["Keyword & page mapping", "Titles, meta & headings", "Technical basics", "Search Console setup"] },
@@ -233,7 +242,7 @@ export const products: Product[] = [
     icon: "penLine",
     startingPrice: 60,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–3 days",
     packages: [
       { id: "copy-page", name: "Per Page", price: 60, cadence: "one-time", summary: "One page of sharp copy.", deliveryEstimate: "2–3 days", features: ["One page of copy", "Headline options", "Clear calls-to-action", "One revision"] },
@@ -254,7 +263,7 @@ export const products: Product[] = [
     icon: "bookOpen",
     startingPrice: 45,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–3 days per post",
     packages: [
       { id: "blog-post", name: "Per Post", price: 45, cadence: "one-time", summary: "One researched article.", deliveryEstimate: "2–3 days", features: ["~800–1,200 words", "SEO-aware", "One revision"] },
@@ -278,7 +287,7 @@ export const products: Product[] = [
     startingPrice: 79,
     startingCadence: "one-time",
     popular: true,
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–4 days",
     packages: [
       { id: "logo", name: "Logo", price: 79, cadence: "one-time", summary: "A clean, versatile mark.", deliveryEstimate: "2–4 days", features: ["Logo in colour + mono", "Web + print files", "Two concepts", "One revision"] },
@@ -299,7 +308,7 @@ export const products: Product[] = [
     icon: "image",
     startingPrice: 59,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–3 days",
     packages: [
       { id: "social", name: "Social Kit", price: 59, cadence: "one-time", summary: "Templates + profile assets.", deliveryEstimate: "2–3 days", features: ["Profile + banner images", "A set of post templates", "On-brand colours & fonts"] },
@@ -321,7 +330,7 @@ export const products: Product[] = [
     icon: "shieldCheck",
     startingPrice: 99,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–3 days",
     packages: [
       { id: "qa", name: "QA Pass", price: 99, cadence: "one-time", summary: "Find the bugs before users do.", deliveryEstimate: "2–3 days", features: ["Cross-device testing", "Cross-browser checks", "Prioritised bug report", "Re-test after fixes"] },
@@ -341,7 +350,7 @@ export const products: Product[] = [
     icon: "gauge",
     startingPrice: 89,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–3 days",
     packages: [
       { id: "perf", name: "Audit + Quick Wins", price: 89, cadence: "one-time", summary: "Speed and a11y, improved.", deliveryEstimate: "2–3 days", features: ["Performance audit", "Accessibility (WCAG) checks", "Prioritised fixes list", "Quick wins applied"] },
@@ -363,7 +372,7 @@ export const products: Product[] = [
     icon: "workflow",
     startingPrice: 120,
     startingCadence: "one-time",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "2–5 days",
     packages: [
       { id: "automation", name: "One Automation", price: 120, cadence: "one-time", summary: "One workflow, automated.", deliveryEstimate: "2–5 days", features: ["One end-to-end workflow", "Connects your existing tools", "Tested and documented"] },
@@ -405,7 +414,7 @@ export const products: Product[] = [
     icon: "server",
     startingPrice: 15,
     startingCadence: "yearly",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "Same day",
     eligibility: "Domain availability depends on the name you choose; we'll confirm before purchase.",
     packages: [
@@ -429,7 +438,7 @@ export const products: Product[] = [
     icon: "mail",
     startingPrice: 5,
     startingCadence: "monthly",
-    availability: "available",
+    availability: "coming_soon",
     deliveryEstimate: "Same day",
     packages: [
       { id: "email", name: "Pro Inbox", price: 5, cadence: "monthly", summary: "you@yourbusiness.com", deliveryEstimate: "Same day", features: ["Mailbox on your domain", "Webmail + app access", "Spam protection"] },

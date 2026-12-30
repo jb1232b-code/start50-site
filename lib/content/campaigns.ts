@@ -26,7 +26,7 @@ export const campaigns: Record<string, Campaign> = {
     headline: "Get a real website for",
     highlight: "just $50.",
     sub: "Skip the $2,000 agency quote and the DIY headache. Describe your idea and we'll build your site — live in about 30 minutes.",
-    bullets: ["Professional multi-page site", "Mobile-first & SEO-ready", "Free subdomain to go live", "Edit and grow anytime"],
+    bullets: ["Professional multi-page site", "Mobile-first & SEO-ready", "A Start50 web address to go live", "Edit and grow anytime"],
     ctaLabel: "Build my $50 website",
     priceNote: "One-time $50 · no subscription required to launch",
   },

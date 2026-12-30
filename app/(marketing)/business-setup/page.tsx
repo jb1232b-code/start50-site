@@ -20,7 +20,7 @@ import { CtaBand } from "@/components/marketing/cta-band";
 export const metadata: Metadata = {
   title: "Business Setup — Start a whole business, the modern way | Start50",
   description:
-    "Start50 is a modern AI platform and marketplace that aggregates everything you need to start and run a business — website, brand, company registration, tools and growth — at wholesale prices. Start from $50.",
+    "Start with a professional website for $50 today. Brand, company registration, tools and growth services are coming soon to Start50.",
   alternates: { canonical: "/business-setup" },
 };
 
@@ -30,20 +30,20 @@ const stages = [
     status: "Available now",
     title: "A professional website in 30 minutes",
     body: "Describe your idea and AI builds a real, multi-page site — written, designed and live for $50. It's the fastest way to look like a real business from day one.",
-    points: ["Multi-page, mobile-first & SEO-ready", "Free subdomain, or bring your own", "Edit anytime by chat"],
-    cta: { label: "Start for $50", href: "/start" },
+    points: ["Multi-page, mobile-first & SEO-ready", "Live at a Start50 address (your own domain is coming soon)", "Edit anytime by chat"],
+    cta: { label: "Start for $50", href: "/build" },
   },
   {
     icon: Palette,
-    status: "Available now",
+    status: "Coming soon",
     title: "A brand that looks the part",
-    body: "Logo, colours, copy and imagery, generated and refined with AI. The kind of identity that used to cost thousands and take weeks — done in an afternoon.",
-    points: ["AI logo & visual identity", "On-brand copy across your site", "Product & marketing imagery"],
-    cta: { label: "Explore design", href: "/marketplace/design" },
+    body: "Your website already comes with its own colours, words and photos. A separate logo and brand identity service is on the way.",
+    points: ["Logo & visual identity", "Social-ready assets", "Product & marketing imagery"],
+    cta: { label: "See what is planned", href: "/marketplace/design" },
   },
   {
     icon: Building2,
-    status: "Coming soon · early access",
+    status: "Coming soon",
     title: "Set up the actual company",
     body: "Company registration, business accounts, accounting and compliance — guided end-to-end and aggregated with trusted partners at wholesale rates. No lawyer on retainer, no hidden fees.",
     points: ["Guided company registration", "Accounting & compliance help", "Partner-fulfilled, wholesale-priced"],
@@ -51,11 +51,11 @@ const stages = [
   },
   {
     icon: Rocket,
-    status: "Rolling out",
+    status: "Coming soon",
     title: "Tools to grow and run it",
     body: "Online store, bookings, payments, SEO, content, chatbots and IT support — add what you need as you scale, all from one marketplace, all at founder-friendly prices.",
     points: ["Store, bookings & payments", "SEO, content & social", "IT, automation & support"],
-    cta: { label: "Browse the marketplace", href: "/marketplace" },
+    cta: { label: "See what is planned", href: "/marketplace" },
   },
 ];
 
@@ -89,7 +89,7 @@ export default function BusinessSetupPage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/start">Start your website — $50 <ArrowRight className="size-5" /></Link>
+                <Link href="/build">Start your website — $50 <ArrowRight className="size-5" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
                 <Link href="/business-setup/plan">Build your setup plan</Link>
@@ -121,7 +121,7 @@ export default function BusinessSetupPage() {
         <SectionHeading
           eyebrow="The journey"
           title="From an idea to a running business"
-          lead="Start with a website today, then add each piece as you're ready. Some stages are live now; others are rolling out — we'll always tell you which is which."
+          lead="The website is live today. The other stages are coming soon, and each one is marked so you always know which is which."
         />
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           {stages.map((s) => (

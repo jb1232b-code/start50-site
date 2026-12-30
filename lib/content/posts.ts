@@ -38,27 +38,27 @@ export const posts: Post[] = [
   },
   {
     slug: "custom-domain-vs-free-subdomain",
-    title: "Custom domain vs free subdomain: which should you start with?",
+    title: "Your own domain vs a free web address: which should you start with?",
     description:
-      "When a free subdomain is perfectly fine, and when it's worth paying for your own domain.",
+      "When a free web address is perfectly fine, and when it's worth paying for your own domain.",
     category: "Domains",
     readMinutes: 3,
     date: "2026-12-08",
     body: [
-      { type: "p", text: "You can launch on a free Start50 subdomain and connect a custom domain whenever you want. So which should you begin with?" },
-      { type: "h2", text: "A free subdomain is fine when…" },
+      { type: "p", text: "Every Start50 website launches at a free Start50 web address. Buying your own domain from your dashboard is coming soon. So which should you begin with?" },
+      { type: "h2", text: "A free web address is fine when…" },
       { type: "ul", items: [
         "You're validating an idea and want to be live today",
         "You're sharing with a small group for feedback",
         "Budget is tight and you'd rather spend it on the build",
       ] },
-      { type: "h2", text: "A custom domain is worth it when…" },
+      { type: "h2", text: "Your own domain is worth it when…" },
       { type: "ul", items: [
         "You're taking real customers or payments",
         "You're printing it on cards, ads or packaging",
         "You want a branded email address to match",
       ] },
-      { type: "p", text: "Whatever you choose, Start50 always shows the first-year and renewal price before you buy — no surprise charges." },
+      { type: "p", text: "When domains open on Start50, the first-year and renewal price will always be shown before you buy. No surprise charges." },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const posts: Post[] = [
       { type: "p", text: "That vendor-by-vendor path still exists, and for complex projects it still makes sense. But for most people starting out, there is now a faster and far cheaper route. Here is what the modern path actually looks like." },
       { type: "h2", text: "Start with the front door" },
       { type: "p", text: "Your website is the one thing nearly every business needs on day one. It is where people check that you are real, understand what you offer, and decide whether to act. So that is where to begin — not with a six-month plan." },
-      { type: "p", text: "With Start50, the entry point is a $50 one-time starter site that an AI builds with you in about 30 minutes. You describe the business, it drafts the pages, and you refine by chatting. It goes live on a free subdomain, or your own domain if you have one." },
+      { type: "p", text: "With Start50, the entry point is a $50 one-time starter site that an AI builds with you in about 30 minutes. You describe the business, it drafts the pages, and you refine by chatting. It goes live at a free Start50 web address; your own domain is coming soon." },
       { type: "h2", text: "Add the rest as you need it" },
       { type: "p", text: "Once you are live, you can layer on the other pieces when the business actually calls for them — not before:" },
       { type: "ul", items: [
@@ -204,7 +204,7 @@ export const posts: Post[] = [
       { type: "ul", items: [
         "A multi-section website that explains what you offer and how to act",
         "A mobile-friendly layout, since most visitors arrive on a phone",
-        "A free subdomain to go live on, or your own domain if you have one",
+        "A free Start50 web address to go live on (your own domain is coming soon)",
         "Edit-by-chat, so you can make changes without touching code",
         "Transparent pricing, with anything beyond the $50 shown before you buy",
       ] },

@@ -25,7 +25,7 @@ export function OrdersList() {
           Your orders show up here (saved on this device). Build your $50 website to get started.
         </p>
         <Link
-          href="/start"
+          href="/build"
           className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gold px-6 text-sm font-semibold text-navy transition-all hover:brightness-105"
         >
           Start for $50 <ArrowRight className="size-4" />

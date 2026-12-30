@@ -46,30 +46,31 @@ export type NavEntry =
   | { label: string; href: string }
   | { label: string; columns: NavColumn[]; featured?: NavLeaf };
 
-/** Product categories — mirror of the catalogue top level. */
+/** Product categories — mirror of the catalogue top level. Anything that cannot be bought
+ *  today carries the "Soon" badge; remove a badge only when the service is really on sale. */
 export const productMenu: NavColumn[] = [
   {
     heading: "Build & launch",
     items: [
-      { title: "Start50 Launch", href: "/marketplace/launch", description: "Websites & landing pages from $50", icon: Globe },
-      { title: "Start50 Apps", href: "/marketplace/apps", description: "Web apps & MVPs", icon: AppWindow },
-      { title: "Start50 Commerce", href: "/marketplace/commerce", description: "Online stores & payments", icon: ShoppingCart },
+      { title: "Start50 Launch", href: "/marketplace/launch", description: "Your website, from $50", icon: Globe, badge: "Available" },
+      { title: "Start50 Apps", href: "/marketplace/apps", description: "Web apps & MVPs", icon: AppWindow, badge: "Soon" },
+      { title: "Start50 Commerce", href: "/marketplace/commerce", description: "Online stores & payments", icon: ShoppingCart, badge: "Soon" },
     ],
   },
   {
     heading: "Grow & create",
     items: [
-      { title: "Start50 Growth", href: "/marketplace/growth", description: "SEO, GEO & AEO", icon: TrendingUp },
-      { title: "Start50 Content", href: "/marketplace/content", description: "Blogs & marketing content", icon: PenLine },
-      { title: "Start50 Design", href: "/marketplace/design", description: "Branding & creative", icon: Palette },
+      { title: "Start50 Growth", href: "/marketplace/growth", description: "SEO, GEO & AEO", icon: TrendingUp, badge: "Soon" },
+      { title: "Start50 Content", href: "/marketplace/content", description: "Blogs & marketing content", icon: PenLine, badge: "Soon" },
+      { title: "Start50 Design", href: "/marketplace/design", description: "Branding & creative", icon: Palette, badge: "Soon" },
     ],
   },
   {
     heading: "Operate & automate",
     items: [
-      { title: "Start50 Test", href: "/marketplace/test", description: "Testing, a11y & performance", icon: ShieldCheck },
-      { title: "Start50 Automate", href: "/marketplace/automate", description: "Workflows & integrations", icon: Workflow },
-      { title: "Domains, hosting & email", href: "/marketplace/domains", description: "Everything to go live", icon: Server },
+      { title: "Start50 Test", href: "/marketplace/test", description: "Testing, a11y & performance", icon: ShieldCheck, badge: "Soon" },
+      { title: "Start50 Automate", href: "/marketplace/automate", description: "Workflows & integrations", icon: Workflow, badge: "Soon" },
+      { title: "Domains & email", href: "/marketplace/domains", description: "Your own name and inbox", icon: Server, badge: "Soon" },
     ],
   },
 ];
@@ -81,7 +82,7 @@ export const solutionsMenu: NavColumn[] = [
       { title: "Entrepreneurs", href: "/solutions/entrepreneurs", description: "Go from idea to live fast", icon: Rocket },
       { title: "Small businesses", href: "/solutions/sme", description: "Affordable, done-for-you", icon: Store },
       { title: "Enterprises", href: "/solutions/enterprise", description: "Scale with governance", icon: Building2 },
-      { title: "Agencies & resellers", href: "/solutions/agencies", description: "White-label at wholesale", icon: Users },
+      { title: "Agencies & resellers", href: "/solutions/agencies", description: "Deliver client sites fast", icon: Users },
     ],
   },
 ];
@@ -117,11 +118,10 @@ export const footerNav: NavColumn[] = [
   {
     heading: "Products",
     items: [
-      { title: "Launch", href: "/marketplace/launch" },
-      { title: "Apps", href: "/marketplace/apps" },
-      { title: "Commerce", href: "/marketplace/commerce" },
-      { title: "Growth", href: "/marketplace/growth" },
-      { title: "All services", href: "/marketplace" },
+      { title: "Build my website", href: "/build" },
+      { title: "Templates", href: "/templates" },
+      { title: "Website details", href: "/marketplace/launch" },
+      { title: "Coming soon", href: "/marketplace" },
     ],
   },
   {

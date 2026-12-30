@@ -6,14 +6,16 @@ export type Package = {
   tagline: string;
   features: string[];
   highlight?: boolean;
+  /** Shown, but not on sale yet. */
+  soon?: boolean;
   cta: string;
 };
 
 /**
- * Website packages shown on the pricing page. The $50 Starter is the
- * flagship anchor; higher tiers add scope. Prices are one-time unless
- * noted. Add-ons (custom domain, email, extra pages) are shown with
- * their own prices and any renewal costs at checkout.
+ * Website packages shown on the pricing page. Only the $50 Starter is on sale
+ * today; the larger packages are marked `soon` and cannot be ordered. The
+ * add-ons below mirror the customer dashboard (lib/portal/features.ts): an
+ * add-on has a price here only when it can be bought there.
  */
 export const packages: Package[] = [
   {
@@ -23,13 +25,14 @@ export const packages: Package[] = [
     cadence: "one-time",
     tagline: "The $50 flagship — everything you need to be online.",
     features: [
-      "Professional multi-page website",
+      "Professional website, up to 5 pages",
       "Mobile-first, fast & SEO-ready",
       "Start50 web address",
       "First year of hosting included, then US$39 a year",
-      "Delivered in ~30 minutes",
-      "Edit anytime from your workspace",
+      "Contact form with messages in your dashboard",
+      "Change it by chat, 10 free edits a day",
     ],
+    highlight: true,
     cta: "Start for $50",
   },
   {
@@ -46,8 +49,8 @@ export const packages: Package[] = [
       "Basic SEO setup",
       "Custom domain connection",
     ],
-    highlight: true,
-    cta: "Choose Business",
+    soon: true,
+    cta: "Coming soon",
   },
   {
     slug: "growth",
@@ -63,15 +66,16 @@ export const packages: Package[] = [
       "Blog / resources section",
       "30 days of post-launch support",
     ],
-    cta: "Choose Growth",
+    soon: true,
+    cta: "Coming soon",
   },
 ];
 
-export const addOns = [
-  { name: "Custom domain", note: "Shown with first-year + renewal price before you buy" },
-  { name: "Business email", note: "Professional inbox on your domain" },
-  { name: "Extra pages", note: "Add pages as your site grows" },
-  { name: "Copywriting", note: "Done-for-you words that sell" },
-  { name: "Logo & branding", note: "A clean, memorable identity" },
-  { name: "SEO & growth", note: "Get found on Google over time" },
+export const addOns: { name: string; note: string; price?: string; soon?: boolean }[] = [
+  { name: "Hosting from year two", price: "US$39 a year", note: "Your first year is included. Never charged automatically." },
+  { name: "50 extra AI edits", price: "US$10", note: "For when the 10 free edits a day are used. They never expire." },
+  { name: "Premium photo upgrade", price: "US$19", note: "New, higher-quality photos across your site." },
+  { name: "Additional page", price: "US$5", note: "Add a sixth page to your site." },
+  { name: "Your own domain", soon: true, note: "Search, pay and it is connected for you. Yearly price shown before you pay." },
+  { name: "Business email", soon: true, note: "A professional inbox on your own domain." },
 ];

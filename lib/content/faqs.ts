@@ -10,7 +10,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Is it really live in 30 minutes?",
-    a: "The ~30-minute delivery clock starts once you've submitted the required business details and your payment has cleared. Most starter websites are built and published within that window. More complex builds (larger stores, custom apps) take longer, and the estimated timeline is always shown before you buy.",
+    a: "Usually faster. Your website is built in one to two minutes and you see it before you pay. Most people then spend a few minutes changing words, colours and photos by chat. It goes live the moment your payment clears, so about 30 minutes covers the whole journey.",
   },
   {
     q: "Do I need an account to start?",
@@ -22,15 +22,15 @@ export const faqs: Faq[] = [
   },
   {
     q: "Can I edit the website after it's built?",
-    a: "Yes. Your site is yours to update. You can request changes or manage content through your Start50 workspace, and higher packages include editing support for a period after launch.",
+    a: "Yes. From your dashboard you change words, photos, colours and pages by typing what you want. Ten edits a day are free; if you need more, a pack of 50 extra edits is US$10.",
   },
   {
     q: "What if I'm not happy with the result?",
-    a: "Each package has a clearly stated scope and refund conditions, shown before you pay. If the delivered work doesn't match the agreed scope, you're covered by the refund policy for that package.",
+    a: "You see your finished website before you pay, so you only pay for a site you like. After payment, the refund policy applies; it is linked at the bottom of every page.",
   },
   {
     q: "Is Start50 only for websites?",
-    a: "No. Websites are the flagship, but the marketplace also covers web apps, online stores, SEO and growth, content, design, testing and automation — so you can keep building as your business grows.",
+    a: "Today, yes: the website is what you can buy, along with a few add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal). Your own domain, business email, online stores, SEO, branding and business setup are coming soon and are marked that way across the site.",
   },
   {
     q: "Are my payments secure?",

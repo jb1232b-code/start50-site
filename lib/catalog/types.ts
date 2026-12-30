@@ -19,6 +19,8 @@ export const packageSchema = z.object({
   deliveryEstimate: z.string(),
   features: z.array(z.string()),
   highlight: z.boolean().optional(),
+  /** Shown, but not yet on sale. */
+  soon: z.boolean().optional(),
 });
 export type Package = z.infer<typeof packageSchema>;
 

@@ -269,7 +269,7 @@ export function CustomBuild({
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Just need the $50 website?{" "}
-        <Link href="/start" className="font-semibold text-violet hover:underline">
+        <Link href="/build" className="font-semibold text-violet hover:underline">
           Try Quick Launch
         </Link>
       </p>

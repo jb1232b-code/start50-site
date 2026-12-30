@@ -14,7 +14,7 @@ export default function LandingLayout({ children }: { children: React.ReactNode 
         <div className="container flex h-16 items-center justify-between">
           <Logo onDark href="/" />
           <Link
-            href="/start"
+            href="/build"
             className="rounded-full bg-gold px-4 py-2 text-sm font-semibold text-navy transition-all hover:brightness-105"
           >
             Start for $50

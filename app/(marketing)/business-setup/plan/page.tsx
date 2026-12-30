@@ -85,7 +85,7 @@ type Stepdef = {
 // that. Company registration and the financial steps come after, and only if you need them.
 const ALL_STEPS: Stepdef[] = [
   { key: "website", icon: Globe, title: "Launch your website", body: "A real, multi-page site — written, designed and live in about 30 minutes for $50. The fastest way to look legitimate, and it can link straight to your existing Instagram shop or payment link.", status: "now" },
-  { key: "brand", icon: Palette, title: "Create your brand & logo", body: "AI-generated logo, colours and identity, refined to match your business — in an afternoon, not weeks.", status: "now" },
+  { key: "brand", icon: Palette, title: "Create your brand & logo", body: "Your website comes with its own colours, words and photos. A separate logo and identity service is on the way.", status: "soon" },
   { key: "register", icon: Landmark, title: "Register the company (when you need it)", body: "Optional, and not required to start selling. When you're ready to make it official, we're building guided registration with licensed partners so your country's specifics are handled correctly.", status: "soon" },
   { key: "bank", icon: Building2, title: "Open a business bank account", body: "Keep business and personal money separate once you've registered. Guided setup and partner introductions.", status: "soon" },
   { key: "accounting", icon: Calculator, title: "Set up accounting, tax & GST", body: "Bookkeeping, invoicing and tax registration handled through accounting partners at wholesale rates.", status: "soon" },
@@ -277,7 +277,7 @@ export default function PlanPage() {
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button asChild size="lg">
-                  <Link href="/start">Start your website — $50 <ArrowRight className="size-5" /></Link>
+                  <Link href="/build">Start your website — $50 <ArrowRight className="size-5" /></Link>
                 </Button>
                 <Button asChild size="lg" variant="outline">
                   <a href={mailtoHref}><Mail className="size-4" /> Email me this plan</a>

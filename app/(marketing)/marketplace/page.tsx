@@ -5,20 +5,21 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { MarketplaceBrowser } from "@/components/marketplace/marketplace-browser";
 import { Icon } from "@/components/icon";
-import { getAllProducts, getCategories, getCategoryCounts } from "@/lib/catalog";
+import { getAllProducts, getCategories, getOpenCategories } from "@/lib/catalog";
 import { launchKits } from "@/lib/content/kits";
 import { formatUSD } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Services marketplace",
   description:
-    "Browse Start50's full marketplace — websites, apps, stores, SEO, content, design, testing, automation, domains and more. Affordable, done-for-you digital services.",
+    "The Start50 website is available today from $50. Apps, stores, SEO, content, design, domains and more are coming soon.",
 };
 
 export default function MarketplacePage() {
   const products = getAllProducts();
   const categories = getCategories();
-  const counts = getCategoryCounts();
+  const open = getOpenCategories();
 
   return (
     <>
@@ -28,15 +29,17 @@ export default function MarketplacePage() {
         <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-50" aria-hidden />
         <div className="container relative py-16 text-center md:py-20">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12.5px] font-semibold text-white/80">
-            <span className="size-1.5 rounded-full bg-gold" /> One marketplace, everything to grow
+            <span className="size-1.5 rounded-full bg-gold" /> Websites today. More services coming soon.
           </span>
           <h1 className="mx-auto mt-5 max-w-2xl text-balance text-4xl text-white md:text-6xl">
             Every service to <span className="text-gradient-brand">launch and grow.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
-            Affordable, done-for-you digital services — buy a result, not a technical category.
-            Everything shows a clear scope and price before you pay.
+            Your $50 website is ready to build now. Everything marked Coming soon is on the way and cannot be ordered yet.
           </p>
+          <div className="mt-7 flex justify-center">
+            <Button asChild size="lg"><Link href="/build">Build my $50 website <ArrowRight className="size-5" /></Link></Button>
+          </div>
         </div>
         <div className="rule-brand" />
       </section>
@@ -55,8 +58,9 @@ export default function MarketplacePage() {
               </span>
               <div className="min-w-0">
                 <p className="truncate font-semibold text-navy">{c.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {c.tagline} · {counts[c.slug] ?? 0}
+                <p className="truncate text-xs text-muted-foreground">{c.tagline}</p>
+                <p className={`mt-0.5 text-[11px] font-bold ${open.has(c.slug) ? "text-violet" : "text-muted-foreground/70"}`}>
+                  {open.has(c.slug) ? "Available now" : "Coming soon"}
                 </p>
               </div>
               <ArrowRight className="ml-auto size-4 shrink-0 text-violet opacity-0 transition-opacity group-hover:opacity-100" />
@@ -68,30 +72,22 @@ export default function MarketplacePage() {
       {/* Launch Kits */}
       <Section tone="soft">
         <SectionHeading
-          eyebrow="Business Launch Kits"
-          title="Not sure where to start? Buy an outcome."
-          lead="Bundles that combine the right services into one result."
+          eyebrow="Business Launch Kits · Coming soon"
+          title="Bundles for a whole launch are on the way"
+          lead="These kits are not on sale yet. Today, start with the $50 website."
         />
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {launchKits.map((k) => (
-            <div key={k.slug} className="relative flex flex-col rounded-2xl border border-border bg-white p-6">
-              {k.popular && (
-                <span className="absolute right-4 top-4 rounded-full bg-gold px-2.5 py-0.5 text-[11px] font-bold text-navy">
-                  Popular
-                </span>
-              )}
+            <div key={k.slug} className="relative flex flex-col rounded-2xl border border-dashed border-border bg-white p-6">
+              <span className="absolute right-4 top-4 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">
+                Coming soon
+              </span>
               <span className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
                 <k.icon className="size-5" />
               </span>
               <h3 className="mt-4 text-base text-navy">{k.name}</h3>
               <p className="mt-1 flex-1 text-sm text-muted-foreground">{k.description}</p>
-              <p className="mt-4 text-sm font-semibold text-navy">From {formatUSD(k.fromPrice)}</p>
-              <Link
-                href={`/start?kit=${k.slug}`}
-                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-violet hover:underline"
-              >
-                Start this kit <ArrowRight className="size-4" />
-              </Link>
+              <p className="mt-4 text-sm text-muted-foreground">Planned from {formatUSD(k.fromPrice)}</p>
             </div>
           ))}
         </div>

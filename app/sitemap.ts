@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = site.url;
   const routes = [
     "",
-    "/start",
+    "/build",
     "/pricing",
     "/templates",
     "/how-it-works",

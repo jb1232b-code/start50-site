@@ -2,13 +2,10 @@ import Link from "next/link";
 import { ArrowRight, Hammer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-/**
- * Temporary placeholder used during staged delivery. Each page listed here
- * is built out in a later stage of the Phase 1 plan.
- */
+/** Shown for anything that is listed on the site but cannot be bought yet. */
 export function ComingSoon({
   title,
-  eyebrow = "Coming in a later stage",
+  eyebrow = "Coming soon",
   note,
 }: {
   title: string;
@@ -25,11 +22,11 @@ export function ComingSoon({
         </span>
         <h1 className="mt-5 max-w-3xl text-4xl text-white md:text-6xl">{title}</h1>
         <p className="mt-4 max-w-xl text-white/70">
-          {note ?? "We're building this page as part of the Start50 platform rollout. In the meantime, you can start your $50 website now."}
+          {note ?? "This is not on sale yet. In the meantime, you can build your $50 website now."}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
-            <Link href="/start">Start for $50 <ArrowRight className="size-5" /></Link>
+            <Link href="/build">Build my $50 website <ArrowRight className="size-5" /></Link>
           </Button>
           <Button asChild variant="outline-light" size="lg">
             <Link href="/">Back to home</Link>

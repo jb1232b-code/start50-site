@@ -33,11 +33,15 @@ export function ProductCard({ product }: { product: PublicProduct }) {
       <h3 className="mt-4 text-lg text-navy">{product.name}</h3>
       <p className="mt-1 flex-1 text-sm text-muted-foreground">{product.tagline}</p>
       <div className="mt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold text-navy">
-          From <span className="text-base">{priceLabel(product)}</span>
-        </span>
+        {soon ? (
+          <span className="text-sm text-muted-foreground">Planned from {priceLabel(product)}</span>
+        ) : (
+          <span className="text-sm font-semibold text-navy">
+            From <span className="text-base">{priceLabel(product)}</span>
+          </span>
+        )}
         <span className="inline-flex items-center gap-1 text-sm font-semibold text-violet">
-          View <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          {soon ? "Details" : "View"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
     </Link>

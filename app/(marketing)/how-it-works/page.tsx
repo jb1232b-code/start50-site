@@ -19,7 +19,7 @@ import { faqs } from "@/lib/content/faqs";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "From idea to live in about 30 minutes. See exactly how Start50 builds and publishes your website — and when the 30-minute clock starts.",
+    "Describe your business, see your finished website in a minute or two, change it by chat, and pay $50 only when you like it. Here is each step.",
 };
 
 const steps = [
@@ -27,25 +27,25 @@ const steps = [
     icon: PenLine,
     n: "01",
     t: "Describe your idea",
-    d: "Tell us what your business does — or pick a template. No account needed. Your description pre-fills the builder so you're never starting from a blank page.",
+    d: "Tell us what your business does in a sentence, or pick one of 1,200+ templates. No account needed. Not sure what to write? Tap an example and change it.",
   },
   {
     icon: SlidersHorizontal,
     n: "02",
-    t: "Choose your package",
-    d: "Pick the $50 Starter or a larger package, and add only what you need. You'll see the full scope, the price, and any renewal costs before anything is charged.",
+    t: "See your website",
+    d: "Your website is designed, written and illustrated while you wait, usually in one to two minutes. Change the look, the colours or the words by chat until you like it. Nothing is charged yet.",
   },
   {
     icon: CreditCard,
     n: "03",
-    t: "Check out as a guest",
-    d: "Pay securely — no mandatory sign-up. Creating an account afterwards is optional and lets you manage your site and future orders in one place.",
+    t: "Pay $50, once",
+    d: "Pay securely by card as a guest. Right after payment you create your free account: that is where you manage your website.",
   },
   {
     icon: Rocket,
     n: "04",
     t: "Go live",
-    d: "Your website is built and published on a free Start50 subdomain, typically within 30 minutes. Connect a custom domain whenever you're ready.",
+    d: "Your website goes live at a Start50 address as soon as payment clears. From your dashboard you edit it, read messages from your contact form and renew hosting. Your own domain is coming soon.",
   },
 ];
 
@@ -95,27 +95,26 @@ export default function HowItWorksPage() {
           <span className="inline-flex size-12 items-center justify-center rounded-xl bg-navy text-gold">
             <Clock className="size-6" />
           </span>
-          <h2 className="mt-5 text-2xl text-navy md:text-3xl">When does the 30-minute clock start?</h2>
+          <h2 className="mt-5 text-2xl text-navy md:text-3xl">How long does it really take?</h2>
           <p className="mt-3 text-muted-foreground">
-            We want the “~30 minutes” to mean something, so here&apos;s exactly how it works:
+            “About 30 minutes” is the whole journey, from your first sentence to a live website, including your own changes. Here is where the time goes:
           </p>
           <ul className="mt-5 space-y-3 text-[15px] text-navy">
             <li className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 size-5 shrink-0 text-violet" />
-              The clock starts once you&apos;ve <strong className="font-semibold">submitted the required business details</strong> and your <strong className="font-semibold">payment has cleared</strong>.
+              <strong className="font-semibold">Building your website takes one to two minutes.</strong> You see it before you pay anything.
             </li>
             <li className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 size-5 shrink-0 text-violet" />
-              Most <strong className="font-semibold">Starter websites</strong> are built and published within that window.
+              <strong className="font-semibold">Changing it is up to you.</strong> Most people spend a few minutes adjusting words, colours and photos by chat.
             </li>
             <li className="flex items-start gap-3">
               <RefreshCw className="mt-0.5 size-5 shrink-0 text-violet" />
-              Larger builds (bigger stores, custom apps) take longer — the estimated timeline is always shown before you buy.
+              <strong className="font-semibold">Going live is immediate.</strong> Your website is published the moment your payment clears.
             </li>
           </ul>
           <p className="mt-5 rounded-xl bg-softwhite p-4 text-sm text-muted-foreground">
-            In short: the more complete your inputs, the faster you&apos;re live. We never start a
-            countdown you haven&apos;t seen.
+            In short: you can be live in well under half an hour, and you never pay before you have seen your website.
           </p>
         </div>
       </Section>
@@ -132,11 +131,12 @@ export default function HowItWorksPage() {
             <h3 className="font-semibold text-navy">Included for $50</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-navy">
               {[
-                "A professional multi-page website",
+                "A professional website, up to 5 pages",
                 "Mobile-first, fast, SEO-ready build",
-                "A free Start50 subdomain to go live",
-                "Your content and branding applied",
-                "The ability to edit and grow later",
+                "A Start50 web address to go live",
+                "Your first year of hosting",
+                "A contact form, with messages in your dashboard",
+                "10 free edits by chat every day",
               ].map((i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1 size-1.5 shrink-0 rounded-full bg-violet" /> {i}
@@ -145,14 +145,15 @@ export default function HowItWorksPage() {
             </ul>
           </div>
           <div className="rounded-2xl border border-border bg-white p-6">
-            <h3 className="font-semibold text-navy">Optional upgrades</h3>
+            <h3 className="font-semibold text-navy">Optional, from your dashboard</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
               {[
-                "Your own custom domain (price + renewal shown first)",
-                "Business email on your domain",
-                "Extra pages, copywriting and branding",
-                "SEO, content and growth services",
-                "Online store, bookings or a web app",
+                "Hosting from year two: US$39 a year",
+                "50 extra AI edits: US$10",
+                "Premium photo upgrade: US$19",
+                "Additional page: US$5",
+                "Coming soon: your own domain and business email",
+                "Coming soon: stores, SEO, branding and business setup",
               ].map((i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" /> {i}
@@ -163,7 +164,7 @@ export default function HowItWorksPage() {
         </div>
         <div className="mt-8 text-center">
           <Button asChild size="lg">
-            <Link href="/start">Start for $50 <ArrowRight className="size-5" /></Link>
+            <Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link>
           </Button>
         </div>
       </Section>

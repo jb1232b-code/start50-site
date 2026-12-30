@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ChevronDown, Menu, X, ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
-import { CartButton } from "@/components/checkout/cart-button";
 import { cn } from "@/lib/utils";
 import { mainNav, type NavEntry, type NavColumn } from "@/lib/site";
 
@@ -90,7 +89,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <CartButton />
           <Link
             href="/login"
             className="hidden rounded-full px-3 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy sm:inline-flex"
@@ -148,7 +146,14 @@ export function SiteHeader() {
                                 </span>
                               )}
                               <span>
-                                <span className="block text-sm font-semibold text-navy">{item.title}</span>
+                                <span className="flex items-center gap-2 text-sm font-semibold text-navy">
+                                  {item.title}
+                                  {item.badge && (
+                                    <span className={cn("rounded-full px-1.5 py-px text-[10px] font-bold", item.badge === "Soon" ? "bg-secondary text-muted-foreground" : "bg-violet/10 text-violet")}>
+                                      {item.badge}
+                                    </span>
+                                  )}
+                                </span>
                                 {item.description && (
                                   <span className="block text-[12.5px] text-muted-foreground">{item.description}</span>
                                 )}
@@ -212,6 +217,7 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
                         onClick={onClose}
                       >
                         {item.title}
+                        {item.badge === "Soon" && <span className="ml-2 rounded-full bg-secondary px-1.5 py-px text-[10px] font-bold text-muted-foreground">Soon</span>}
                       </Link>
                     ))}
                   </div>

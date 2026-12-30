@@ -13,7 +13,7 @@ const principles = [
   { icon: Sparkles, title: "AI does the work", body: "Modern AI builds, writes, designs and configures — so a founder gets a professional result without hiring a team or learning tools." },
   { icon: Layers, title: "Aggregated, wholesale value", body: "We bring together the services a business needs and negotiate at scale, then pass the savings on. Real value, not agency mark-ups." },
   { icon: Scale, title: "Honest by default", body: "Clear scope, prices and renewals shown up front. No fake reviews, no invented stats, no hidden fees — and we say plainly what's live versus coming soon." },
-  { icon: Target, title: "Built to grow with you", body: "Start with a $50 website, then add branding, company setup, a store, SEO or an app from the same platform as you scale." },
+  { icon: Target, title: "Built to grow with you", body: "Start with a $50 website today. Branding, company setup, a store, SEO and apps are coming soon to the same platform." },
 ];
 
 export default function AboutPage() {
@@ -53,16 +53,16 @@ export default function AboutPage() {
               overpay or never start at all.
             </p>
             <p>
-              Start50 is a modern AI company built to replace that. We&apos;re not a hosting company and
-              we&apos;re not a DIY website builder. We&apos;re a marketplace aggregator: we assemble the
-              services a business actually needs, let AI do the heavy lifting, and deliver the result
-              done-for-you at wholesale prices.
+              Start50 is a modern AI company built to replace that. We&apos;re not a DIY website builder
+              where you drag boxes around for hours: you describe your business and the finished result
+              is made for you. Over time we are bringing together the other services a business needs,
+              at prices a founder can afford.
             </p>
             <p>
               It starts with the thing everyone needs first — a professional website, built in about 30
-              minutes for $50. That&apos;s the front door. Behind it, the same platform grows with you:
-              branding, company setup, a store, SEO, content, automation and more, all in one place,
-              all priced for a founder rather than an enterprise budget.
+              minutes for $50. That is what you can buy today. Next on the same platform: your own
+              domain and business email, then branding, company setup, a store, SEO and more, each
+              marked &ldquo;coming soon&rdquo; until it is really ready.
             </p>
             <p>
               The goal is simple: make setting up and running a business fast, affordable and
@@ -95,9 +95,8 @@ export default function AboutPage() {
         <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-softwhite p-6 text-sm text-muted-foreground">
           <p>
             <strong className="font-semibold text-navy">A note on honesty:</strong> Start50 is an
-            independently run, early-stage AI company. The website builder and core services are live to
-            use today; others — like full company registration — are marked &ldquo;coming soon&rdquo; while we roll
-            them out with partners. We only show pricing, scope and timelines we stand behind, and we
+            independently run, early-stage AI company. The website builder is live to use today.
+            Everything else is marked &ldquo;coming soon&rdquo; and cannot be ordered until it is ready. We only show pricing, scope and timelines we stand behind, and we
             never publish invented customer numbers, testimonials or badges.
           </p>
         </div>

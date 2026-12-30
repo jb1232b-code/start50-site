@@ -49,7 +49,7 @@ export default async function SolutionPage({
             <p className="mt-4 text-lg text-white/75">{s.lead}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/start">Start for $50 <ArrowRight className="size-5" /></Link>
+                <Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link>
               </Button>
               <Button asChild variant="outline-light" size="lg">
                 <Link href="/pricing">See pricing</Link>

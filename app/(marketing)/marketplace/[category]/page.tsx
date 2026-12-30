@@ -36,6 +36,7 @@ export default async function CategoryPage({
   if (!cat) notFound();
 
   const products = getProductsByCategory(category);
+  const allSoon = products.every((p) => p.availability !== "available");
   const others = getCategories().filter((c) => c.slug !== category);
 
   return (
@@ -60,6 +61,11 @@ export default async function CategoryPage({
             </div>
           </div>
           <p className="mt-5 max-w-xl text-lg text-white/75">{cat.description}</p>
+          {allSoon && (
+            <p className="mt-4 inline-flex rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white/85">
+              Coming soon. These services cannot be ordered yet.
+            </p>
+          )}
         </div>
         <div className="rule-brand" />
       </section>
