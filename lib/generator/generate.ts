@@ -105,7 +105,12 @@ export async function classifyBusiness(text: string): Promise<BusinessProfile> {
       : "";
     const msg = await withSlotRetry(() => client.messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 500,
+      // A short labelling job: no thinking, and room to finish. With thinking on (this model's
+      // default) and 500 tokens, the answer was sometimes cut off mid-JSON (2 of 5 builds on
+      // 31 Dec 2026), which dropped the build to the keyword fallback and a private one-off
+      // photo niche, so every photo had to be made from scratch.
+      thinking: { type: "disabled" },
+      max_tokens: 1000,
       system:
         "You profile a business for an automatic website builder's IMAGE library. Return STRICT JSON: " +
         '{"industry":"<one id from the list>","subcategory":"<short-slug>","imageSubjects":["...","...","...","..."]}. ' +
@@ -253,6 +258,15 @@ export class BusyError extends Error {
 }
 
 /**
+ * The writing pass asks for the model's fast output mode: the same model, about 2.5 times the
+ * writing speed (measured 31 Dec 2026: 251 vs 92 tokens a second), at twice the token price,
+ * which is about US$0.14 more per build. A build spent a full minute of its two minutes here.
+ * Fast mode has its own rate limit: when that refuses a request, the pass drops to standard
+ * speed for the rest of the request instead of waiting. Set to false to switch it off.
+ */
+const FAST_WRITING = true;
+
+/**
  * In-request admission gate (distributed-safe, no shared state): on an Anthropic 429/529
  * — the org-wide concurrent-request limit is the real ceiling under an ad spike — WAIT with
  * jittered exponential backoff and retry, instead of failing. Builds are ~75-99s, so a slot
@@ -268,7 +282,9 @@ async function askModel(
   waitBudgetMs = 110_000,
 ): Promise<unknown> {
   const start = Date.now();
+  let fast = FAST_WRITING;
   for (let attempt = 0; ; attempt++) {
+    const usedFast = fast;
     try {
       const callStart = Date.now();
       const msg = await client.messages
@@ -276,6 +292,7 @@ async function askModel(
           model: "claude-opus-5-5",
           max_tokens: 24000, // content-rich multi-page sites can be large
           output_config: { effort },
+          ...(usedFast ? { speed: "fast" as const } : {}),
           system: SYSTEM,
           messages: [{ role: "user", content }],
         })
@@ -289,7 +306,7 @@ async function askModel(
       // One line per model pass in the server logs: how long it waited for a slot, how long
       // it ran, and how much it wrote — the numbers that decide whether a request fits 300s.
       console.log(
-        `[gen] pass effort=${effort} waited=${Math.round((callStart - start) / 1000)}s ran=${Math.round((Date.now() - callStart) / 1000)}s ` +
+        `[gen] pass effort=${effort} speed=${msg.usage.speed ?? "standard"} waited=${Math.round((callStart - start) / 1000)}s ran=${Math.round((Date.now() - callStart) / 1000)}s ` +
         `in=${msg.usage.input_tokens} out=${msg.usage.output_tokens} stop=${msg.stop_reason}`,
       );
 
@@ -302,6 +319,13 @@ async function askModel(
       }
     } catch (e) {
       const status = (e as { status?: number })?.status;
+      // Fast mode refused (its own rate limit, or not offered): go again at once at standard
+      // speed. A request that is still wrong at standard speed is thrown below as before.
+      if (usedFast && (status === 429 || status === 529 || status === 400 || status === 403)) {
+        fast = false;
+        console.log(`[gen] fast writing unavailable (${status}) → standard speed`);
+        continue;
+      }
       const retryable = status === 429 || status === 529; // rate limit / overloaded
       const elapsed = Date.now() - start;
       // Backoff grows 1.2s,2.4s,4.8s… capped at 12s, plus up to 2s jitter.

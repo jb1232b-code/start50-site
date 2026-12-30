@@ -76,7 +76,8 @@ export function BuildingOverlay({ label = "Building your website", compact = fal
         </p>
         {!compact && (
           <p className="mt-3 text-xs text-neutral-400">
-            We write your pages, then create a photo for every section — this takes up to five minutes. Hang tight.</p>
+            We write your pages, then create a photo for every section. This takes up to five minutes.
+            <br />If this page reloads or your phone sleeps, your build carries on.</p>
         )}
       </div>
 

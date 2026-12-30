@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { MessageSquare, Loader2, Undo2, Redo2, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react";
-import { runGenerate, runEdit, runPremiumImages } from "@/lib/generator/actions";
+import { runGenerate, runEdit, runPremiumImages, type GenerateResult } from "@/lib/generator/actions";
 import { runOwnerEdit, runOwnerPremium, publishOwnerSite } from "@/lib/portal/site-actions";
 import { SiteRenderer } from "@/components/generator/site-renderer";
 import { BuildingOverlay } from "@/components/generator/building-overlay";
@@ -35,6 +35,79 @@ const BUILD_KEY = "start50:build"; // handed to checkout
 const GEN_COUNT_KEY = "start50:genCount";
 
 type Phase = "intake" | "building" | "ready";
+
+/** A template picked from the library: fixes the industry, look, layout and arrangement. */
+type TemplatePick = { id: string; name: string; industry: string; industryLabel: string; look: string; layout: string; seed: string; hero?: string; palette?: string };
+
+/**
+ * A build in flight, remembered in the browser so the page can pick the website up if it lost
+ * the build request: a reload, a phone that went to sleep, a dropped connection. The server
+ * finishes the build either way and keeps the outcome under `id` (lib/generator/build-store.ts).
+ */
+const PENDING_KEY = "start50:pendingBuild";
+type PendingBuild = { id: string; startedAt: number; idea: string; colour?: string; template?: TemplatePick };
+/** The server allows one build 300s; after this a build that has not answered never will. */
+const BUILD_WINDOW_MS = 330_000;
+
+function readPending(): PendingBuild | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "null") as PendingBuild | null;
+    return p && typeof p.id === "string" && typeof p.startedAt === "number" && typeof p.idea === "string" ? p : null;
+  } catch { return null; }
+}
+function savePending(p: PendingBuild) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* ignore */ } }
+function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch { /* ignore */ } }
+
+function newBuildId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/**
+ * The outcome of a build, however it reaches the page. `direct` is the build request itself;
+ * alongside it (or alone, after a reload) the page asks the server every few seconds whether
+ * the build has finished. Always settles: with the website, with the server's own error, or
+ * with a plain "connection lost" once the build can no longer be running. Before this, a
+ * dropped request left the "building" screen spinning for ever.
+ */
+function awaitBuild(buildId: string, startedAt: number, direct?: Promise<GenerateResult>): Promise<GenerateResult> {
+  return new Promise((resolve) => {
+    let done = false;
+    let directOpen = Boolean(direct);
+    const finish = (r: GenerateResult) => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      resolve(r);
+    };
+    direct?.then(finish, () => {
+      directOpen = false;
+      // Refused within seconds: the build never got going (most often a page left open across
+      // an update of the site). Say so now instead of waiting five minutes for nothing.
+      if (Date.now() - startedAt < 8_000) finish({ ok: false, error: "We couldn't start the build. Please reload this page and try again." });
+    });
+    const timer = setInterval(async () => {
+      if (done) return;
+      const age = Date.now() - startedAt;
+      // An open request answers by itself; asking separately matters once it may have gone
+      // quiet (a phone that slept never tells the page its request died).
+      if (directOpen && age < 45_000) return;
+      if (age > (directOpen ? 2 * BUILD_WINDOW_MS : BUILD_WINDOW_MS)) {
+        finish({ ok: false, error: "We lost the connection while your website was being built. Your description is still here: press Build to try again." });
+        return;
+      }
+      try {
+        const res = await fetch(`/api/build/${buildId}`, { cache: "no-store" });
+        const body = (await res.json()) as { state: "pending" } | { state: "ready"; result: GenerateResult };
+        if (body.state === "ready") finish(body.result);
+      } catch { /* offline for a moment: ask again */ }
+    }, 5000);
+  });
+}
 
 const EDIT_STATUSES = [
   "Reading your request…",
@@ -83,7 +156,7 @@ export function BuilderApp({
   seedIndustry?: string;
   /** Picked from the template library: fixes the industry, look, layout and arrangement.
    *  While active, the Layout row and Shuffle are hidden (Looks stay). */
-  template?: { id: string; name: string; industry: string; industryLabel: string; look: string; layout: string; seed: string; hero?: string; palette?: string };
+  template?: TemplatePick;
   /** Owner editing their PUBLISHED site from the dashboard: starts from the live site, no
    *  checkout, changes go live only when they press Publish. */
   edit?: { siteId: string; site: GeneratedSite; liveUrl: string };
@@ -182,6 +255,18 @@ export function BuilderApp({
   // counter AND the undo/redo history — the whole editing session survives a reload).
   useEffect(() => {
     if (edit) return; // editing a published site: never mix in a local draft
+    // A build was in flight when this page was (re)loaded: wait for it instead of showing an
+    // empty form. Arriving with a different idea in the address means they moved on.
+    const pending = readPending();
+    if (pending && Date.now() - pending.startedAt < BUILD_WINDOW_MS && (!seedIdea || seedIdea === pending.idea)) {
+      let live = true;
+      setIdea(pending.idea);
+      setColour(pending.colour ?? "");
+      setPhase("building");
+      void awaitBuild(pending.id, pending.startedAt).then((res) => { if (live) settleBuild(res, pending.template ?? template); });
+      return () => { live = false; };
+    }
+    clearPending();
     try {
       const saved = localStorage.getItem(BUILD_KEY);
       if (saved) {
@@ -240,18 +325,27 @@ export function BuilderApp({
     // A template card seeds an explicit industry; otherwise the server infers it from
     // the idea. Either way the blueprint drives content + the Director's structure.
     const industryId = template ? template.industry : seedIndustry ? matchIndustry(seedIndustry).id : undefined;
-    const res = await retryWhileBusy(() => runGenerate({ idea, industryId, colour: colour.trim() || undefined }));
+    const buildId = newBuildId();
+    const startedAt = Date.now();
+    savePending({ id: buildId, startedAt, idea, colour: colour.trim() || undefined, template });
+    const direct = retryWhileBusy(() => runGenerate({ idea, industryId, colour: colour.trim() || undefined }, buildId));
+    settleBuild(await awaitBuild(buildId, startedAt, direct), template);
+  }
+
+  /** A build has an outcome (from its own request, or picked up after a reload): show it. */
+  function settleBuild(res: GenerateResult, tpl: TemplatePick | undefined) {
+    clearPending();
     if (res.ok) {
       bumpGenCount();
       // A template also brings its colour theme (the customer can change it under Colours).
-      const tplPalette = getPalette(template?.palette);
+      const tplPalette = getPalette(tpl?.palette);
       setSite(tplPalette ? { ...res.site, palette: tplPalette } : res.site);
-      setTemplateHero(template?.hero ?? null);
+      setTemplateHero(tpl?.hero ?? null);
       // A template fixes the look, layout and arrangement; otherwise the Director picks.
-      setPersonality(template ? (template.look as PersonalityKey) : null);
+      setPersonality(tpl ? (tpl.look as PersonalityKey) : null);
       setShuffleN(0);
-      setArchetype(template ? template.layout : null);
-      setTemplateSeed(template?.seed ?? null);
+      setArchetype(tpl ? tpl.layout : null);
+      setTemplateSeed(tpl?.seed ?? null);
       setEditsUsed(0);
       setLog([]);
       resetHistory(); // a fresh build is a new undo baseline

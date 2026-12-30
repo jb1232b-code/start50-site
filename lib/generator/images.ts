@@ -459,7 +459,8 @@ export async function hydrateImages(
     const PER_IMAGE_MS = premium ? 45_000 : 30_000;
     const started = Date.now();
     const toGenerate = open.filter((p) => unfilled(p.img.url)).slice(0, opts.maxGenerate ?? Infinity);
-    await mapLimit(toGenerate, premium ? 5 : 8, async (p) => {
+    // 12 at a time: a typical site's 24 new photos take two rounds, not three.
+    await mapLimit(toGenerate, premium ? 5 : 12, async (p) => {
       if (Date.now() - started > BUDGET_MS) return;
       if (opts.deadlineAt && Date.now() + PER_IMAGE_MS > opts.deadlineAt) return;
       const ai = await higgsfieldImage(p.img.query, p.ratio, premium, PER_IMAGE_MS);
