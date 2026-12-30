@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BuildingOverlay } from "@/components/generator/building-overlay";
+
+/** How long the demo shows the build screen: long enough to read its status lines. */
+const BUILD_MS = 3400;
 
 export interface HeroDemoItem {
   /** Short label, e.g. "Home bakery". */
@@ -46,7 +50,7 @@ export function HeroDemo({ items }: { items: HeroDemoItem[] }) {
         ? setTimeout(() => setChars((c) => c + 1), 28)
         : setTimeout(() => setPhase("building"), 500);
     } else if (phase === "building") {
-      t = setTimeout(() => setPhase("ready"), 1500);
+      t = setTimeout(() => setPhase("ready"), BUILD_MS);
     } else {
       t = setTimeout(() => { setChars(0); setPhase("typing"); setI((n) => n + 1); }, 4200);
     }
@@ -79,12 +83,11 @@ export function HeroDemo({ items }: { items: HeroDemoItem[] }) {
               className={`absolute inset-0 size-full object-cover object-top transition-all ${n === i % items.length && phase === "ready" ? "scale-100 opacity-100 duration-700" : "scale-[1.03] opacity-0 duration-200"}`}
             />
           ))}
-          {phase !== "ready" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-              <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/15">
-                <div className={`h-full rounded-full bg-gold transition-all ease-out ${phase === "building" ? "w-full duration-[1400ms]" : "w-0 duration-0"}`} />
-              </div>
-              <p className="text-xs font-semibold tracking-wide text-white/60">{phase === "building" ? "Designing your website…" : "Waiting for your idea"}</p>
+          {/* The real build screen, the same one the builder shows, with its status lines sped up. */}
+          {phase === "building" && <BuildingOverlay compact stepMs={BUILD_MS / 7} />}
+          {phase === "typing" && (
+            <div className="absolute inset-0 flex items-center justify-center bg-[#0b0820]">
+              <p className="text-xs font-semibold tracking-wide text-white/50">Your website appears here</p>
             </div>
           )}
         </div>
@@ -99,6 +102,7 @@ export function HeroDemo({ items }: { items: HeroDemoItem[] }) {
           </span>
         ))}
       </div>
+      <p className="mt-2.5 text-center text-[11px] text-white/45">Shown sped up. A real build takes one to two minutes.</p>
     </div>
   );
 }

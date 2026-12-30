@@ -19,21 +19,28 @@ const RING =
 const RING_MASK =
   "radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 6px))";
 
-export function BuildingOverlay({ label = "Building your website" }: { label?: string }) {
+/**
+ * `compact` is the same screen at a small size, filling its parent: the home page demo uses
+ * it so that what people see there is exactly what they will see when they build. `stepMs`
+ * is how long each status line stays (the demo runs them quickly).
+ */
+export function BuildingOverlay({ label = "Building your website", compact = false, stepMs = 9000 }: { label?: string; compact?: boolean; stepMs?: number }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     // Pace the steps across the real build time (~70s at medium depth) so the screen
     // doesn't race to "Almost ready…" in 17s and then look frozen for the next minute.
     const t = setInterval(
       () => setStep((s) => (s + 1 < BUILD_STEPS.length ? s + 1 : s)),
-      9000,
+      stepMs,
     );
     return () => clearInterval(t);
-  }, []);
+  }, [stepMs]);
 
   return (
-    <div className="flex min-h-[420px] flex-col items-center justify-center gap-7 rounded-2xl bg-[#0b0820] p-12 text-center">
-      <div className="relative h-36 w-36">
+    <div className={compact
+      ? "absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#0b0820] p-4 text-center"
+      : "flex min-h-[420px] flex-col items-center justify-center gap-7 rounded-2xl bg-[#0b0820] p-12 text-center"}>
+      <div className={compact ? "relative h-20 w-20" : "relative h-36 w-36"}>
         {/* soft glow */}
         <div
           className="absolute -inset-4 rounded-full opacity-60 blur-2xl animate-pulse"
@@ -59,20 +66,22 @@ export function BuildingOverlay({ label = "Building your website" }: { label?: s
       </div>
 
       <div>
-        <p className="text-lg font-semibold text-white">{label}</p>
+        <p className={compact ? "text-sm font-semibold text-white" : "text-lg font-semibold text-white"}>{label}</p>
         <p
           key={step}
-          className="mt-1 text-sm text-neutral-300"
+          className={compact ? "mt-0.5 text-xs text-neutral-300" : "mt-1 text-sm text-neutral-300"}
           style={{ animation: "s50fade 0.5s ease" }}
         >
           {BUILD_STEPS[step]}
         </p>
-        <p className="mt-3 text-xs text-neutral-400">
-          We write your pages, then create a photo for every section — this usually takes one to two minutes. Hang tight.</p>
+        {!compact && (
+          <p className="mt-3 text-xs text-neutral-400">
+            We write your pages, then create a photo for every section — this usually takes one to two minutes. Hang tight.</p>
+        )}
       </div>
 
       {/* indeterminate progress sweep */}
-      <div className="relative h-1 w-56 overflow-hidden rounded-full bg-white/10">
+      <div className={`relative h-1 overflow-hidden rounded-full bg-white/10 ${compact ? "w-32" : "w-56"}`}>
         <div
           className="absolute inset-y-0 w-1/3 rounded-full"
           style={{ background: RING, animation: "s50sweep 1.6s ease-in-out infinite" }}
