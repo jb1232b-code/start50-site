@@ -68,6 +68,8 @@ export type Order = {
   /** Set on a portal feature purchase (not a website order): what was bought, for which site. */
   feature?: {
     key: string; siteId: string; /** Catalogue price in USD. */ amount: number; sessionId?: string; paidAt?: string;
+    /** For a domain purchase: the domain row this order pays for. */
+    domainId?: string; domainName?: string;
     /** What Stripe actually charged (minor units, in the currency the customer paid in). */
     charged?: { amount: number | null; currency: string | null };
   };

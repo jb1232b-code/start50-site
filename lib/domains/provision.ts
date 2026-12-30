@@ -32,6 +32,11 @@ export interface ProvisionDeps {
   hosting: HostingProvider;
   /** Give the customer's payment back for this domain. Returns a short reference. */
   refundPayment(domain: DomainRow): Promise<string>;
+  /**
+   * The registrar is in its test system. A practice registration is not a real domain, so it
+   * is never attached to the live host: the steps stop after the DNS records are set.
+   */
+  sandbox?: boolean;
 }
 
 type Outcome = { next?: { step: JobRow["step"]; delay?: number }; note?: string };
@@ -75,6 +80,11 @@ async function register(d: DomainRow, job: JobRow, deps: ProvisionDeps): Promise
 
 async function records(d: DomainRow, _job: JobRow, deps: ProvisionDeps): Promise<Outcome> {
   await registrarOf(d, deps).setWebRecords(d.name, await deps.hosting.target(d.name));
+  if (deps.sandbox) {
+    await updateDomain(d.id, { status: "active", host_state: { connected: false, secure: false, detail: "Practice registration: no real domain was bought.", checkedAt: new Date().toISOString() } });
+    await audit("system", "domain.practice_complete", `domain:${d.name}`, {});
+    return {};
+  }
   return { next: { step: "attach" } };
 }
 

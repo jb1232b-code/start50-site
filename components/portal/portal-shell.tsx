@@ -9,6 +9,8 @@ import {
   Lock, CheckCircle2, Clock, AlertTriangle, Mail, Trash2,
 } from "lucide-react";
 import { openInbox, removeMessage } from "@/lib/portal/message-actions";
+import { DomainsPanel } from "@/components/portal/domains-panel";
+import type { DomainView } from "@/lib/domains/store";
 import type { SiteMessage } from "@/lib/db/messages";
 import { startFeatureCheckout } from "@/lib/portal/feature-actions";
 import {
@@ -58,6 +60,10 @@ type Props = {
   sites: SiteSummary[];
   /** What each live site has paid for (decided on the server). */
   access: SiteAccess[];
+  /** The customer's domains, and whether domain buying is switched on. */
+  domains: DomainView[];
+  domainsOn: boolean;
+  domainsSandbox: boolean;
   /** Contact-form messages per live site. */
   inbox: Record<string, { total: number; unread: number }>;
   /** Features unlocked by a payment confirmed on this page load. */
@@ -66,10 +72,10 @@ type Props = {
   initialTab?: string;
 };
 
-export function PortalShell({ email, orders, sites, access, inbox, unlocked, returnedFromCheckout, initialTab }: Props) {
+export function PortalShell({ email, orders, sites, access, inbox, domains, domainsOn, domainsSandbox, unlocked, returnedFromCheckout, initialTab }: Props) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>(
-    returnedFromCheckout ? "features" : TABS.some((t) => t.key === initialTab) ? (initialTab as TabKey) : "overview",
+    TABS.some((t) => t.key === initialTab) ? (initialTab as TabKey) : returnedFromCheckout ? "features" : "overview",
   );
   const liveSites = sites.filter((s) => access.some((a) => a.siteId === s.id));
   const [siteId, setSiteId] = useState<string | null>(liveSites[0]?.id ?? null);
@@ -346,6 +352,15 @@ export function PortalShell({ email, orders, sites, access, inbox, unlocked, ret
             </Panel>
           )}
 
+          {tab === "domains" && domainsOn && (
+            <Panel title="My Domains">
+              <DomainsPanel
+                sites={liveSites.map((s) => ({ id: s.id, name: s.business_name ?? "Website" }))}
+                domains={domains} email={email} sandbox={domainsSandbox}
+              />
+            </Panel>
+          )}
+
           {tab === "messages" && (
             <Panel title="Messages">
               <p className="text-sm text-neutral-600">
@@ -465,7 +480,7 @@ export function PortalShell({ email, orders, sites, access, inbox, unlocked, ret
             </Panel>
           )}
 
-          {SOON[tab] && (
+          {SOON[tab] && !(tab === "domains" && domainsOn) && (
             <Panel title={TABS.find((t) => t.key === tab)!.label}>
               <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
                 <p className="text-sm font-semibold text-navy">{tab === "support" ? "Help is one click away" : "Coming soon"}</p>

@@ -141,3 +141,12 @@ export async function pingStripe(): Promise<"test" | "live"> {
   const balance = await getStripe().balance.retrieve();
   return balance.livemode ? "live" : "test";
 }
+
+/**
+ * Give a payment back in full. `key` makes a repeat call harmless: Stripe returns the same
+ * refund instead of refunding twice. Returns the refund's reference.
+ */
+export async function refundPayment(paymentIntentId: string, key: string): Promise<string> {
+  const refund = await getStripe().refunds.create({ payment_intent: paymentIntentId }, { idempotencyKey: key });
+  return refund.id;
+}

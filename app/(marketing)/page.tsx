@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { IdeaInput } from "@/components/marketing/idea-input";
 import { TwoWays } from "@/components/marketing/two-ways";
+import { Showcase } from "@/components/marketing/showcase";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
@@ -107,6 +108,11 @@ export default function HomePage() {
       {/* ---------- 1b · TWO WAYS TO START ---------- */}
       <Section tone="light" className="py-14 md:py-16">
         <TwoWays />
+      </Section>
+
+      {/* ---------- 1c · OUR WORK ---------- */}
+      <Section tone="soft" className="py-14 md:py-16">
+        <Showcase />
       </Section>
 
       {/* ---------- 2 · VALUE PROPS ---------- */}

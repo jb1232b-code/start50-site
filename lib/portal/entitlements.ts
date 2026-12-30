@@ -115,6 +115,15 @@ export async function fulfilFeatureOrder(orderId: string): Promise<FulfilResult>
   // The state filter makes this the single winner if two confirmations race.
   const { data: won } = await admin.from("orders").update({ state: "paid", data: paid })
     .eq("id", orderId).eq("state", "payment_pending").select("id");
+  if (won?.length && order.feature!.key === "domain" && order.feature!.domainId) {
+    // Paid: start getting the domain registered and connected. The first steps run right
+    // away so the customer is not kept waiting; anything slower is finished by the timer.
+    const { enqueueJob, updateDomain } = await import("@/lib/domains/store");
+    const { runDomainJobs } = await import("@/lib/domains/runtime");
+    await updateDomain(order.feature!.domainId, { order_id: orderId });
+    await enqueueJob(order.feature!.domainId, "register");
+    await runDomainJobs({ domainId: order.feature!.domainId, maxJobs: 4 }).catch(() => {});
+  }
   if (won?.length && order.feature!.key === "hosting") {
     // Bring the cached paid-through date (and the public pages) up to date straight away.
     const { data: site } = await admin.from("sites")

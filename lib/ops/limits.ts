@@ -10,7 +10,7 @@ import { listNames, putJson, removePaths, stampName } from "@/lib/db/private-sto
  * own counter can be cleared; this cannot. Each AI call costs real money (a build about US$1),
  * so an open endpoint without a ceiling is a bill waiting to happen.
  */
-export const DAILY_LIMITS = { build: 6, edit: 25, premium: 2, support: 40 } as const;
+export const DAILY_LIMITS = { build: 6, edit: 25, premium: 2, support: 40, domainsearch: 60 } as const;
 export type UsageKind = keyof typeof DAILY_LIMITS;
 
 const WORDS: Record<UsageKind, string> = {
@@ -18,6 +18,7 @@ const WORDS: Record<UsageKind, string> = {
   edit: "free AI edits",
   premium: "free premium photo upgrades",
   support: "help questions",
+  domainsearch: "domain searches",
 };
 
 export type UsageTicket =
@@ -56,7 +57,7 @@ export async function takeUsage(kind: UsageKind): Promise<UsageTicket> {
     const folder = `usage/${day}/${kind}/${await visitorKey()}`;
     const used = (await listNames(folder, DAILY_LIMITS[kind] + 1)).length;
     if (used >= DAILY_LIMITS[kind]) {
-      const more = kind === "build" || kind === "support" ? "" : " To keep going now, buy your website and edit it from your dashboard.";
+      const more = kind === "build" || kind === "support" || kind === "domainsearch" ? "" : " To keep going now, buy your website and edit it from your dashboard.";
       return { ok: false, error: `You've used today's ${DAILY_LIMITS[kind]} ${WORDS[kind]}. They reset tomorrow.${more}` };
     }
     const path = `${folder}/${stampName()}.json`;

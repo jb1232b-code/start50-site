@@ -122,3 +122,36 @@ export async function jobsFor(domainId: string): Promise<JobRow[]> {
 export async function audit(actor: string, action: string, subject: string, detail: Record<string, unknown> = {}): Promise<void> {
   try { await db().from("audit_events").insert({ actor, action, subject, detail }); } catch { /* logged by the caller's own errors */ }
 }
+
+/** What the dashboard shows for one domain. No registrar details, costs or owner address. */
+export interface DomainView {
+  id: string;
+  name: string;
+  siteId: string | null;
+  status: DomainStatus;
+  expiresAt: string | null;
+  renewalUsd: number | null;
+  /** The owner still has to confirm their email (registry rule). */
+  needsConfirmation: boolean;
+  /** A practice registration made while the registrar is in its test system. */
+  practice: boolean;
+  detail: string | null;
+}
+
+export async function listDomainsForUser(userId: string): Promise<DomainView[]> {
+  const { data } = await db().from("domains").select("*").eq("user_id", userId).neq("status", "pending").order("created_at", { ascending: false }).limit(50);
+  return ((data ?? []) as DomainRow[]).map((d) => ({
+    id: d.id, name: d.name, siteId: d.site_id, status: d.status, expiresAt: d.expires_at,
+    renewalUsd: d.renewal_price_cents != null ? d.renewal_price_cents / 100 : null,
+    needsConfirmation: d.verification.verified === false,
+    practice: /practice registration/i.test(d.host_state.detail ?? ""),
+    detail: d.host_state.detail ?? null,
+  }));
+}
+
+/** The live domain (if any) that serves this site, and the site a host name belongs to. */
+export async function siteIdForHost(host: string): Promise<string | null> {
+  const { data } = await db().from("domains").select("site_id,status").eq("name", host).maybeSingle();
+  const d = data as { site_id: string | null; status: DomainStatus } | null;
+  return d && d.site_id && ["active", "action_needed", "configuring"].includes(d.status) ? d.site_id : null;
+}

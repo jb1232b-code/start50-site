@@ -7,6 +7,9 @@ import { PortalShell } from "@/components/portal/portal-shell";
 import { SupportChat } from "@/components/support/support-chat";
 import { site } from "@/lib/site";
 import { messageTimes } from "@/lib/db/messages";
+import { listDomainsForUser } from "@/lib/domains/store";
+import { registrarConfigured } from "@/lib/domains/provider";
+import { registrarSandbox } from "@/lib/domains/runtime";
 import type { SiteAccountState } from "@/lib/db/records";
 
 export const metadata: Metadata = {
@@ -44,6 +47,9 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       sites={sites}
       access={access}
       inbox={inbox}
+      domains={await listDomainsForUser(user.id).catch(() => [])}
+      domainsOn={registrarConfigured()}
+      domainsSandbox={registrarSandbox()}
       unlocked={unlocked}
       returnedFromCheckout={Boolean(sp?.paid)}
       initialTab={sp?.tab}
