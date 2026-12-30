@@ -149,6 +149,9 @@ export const footerNav: NavColumn[] = [
       { title: "Privacy", href: "/legal/privacy" },
       { title: "Refund policy", href: "/legal/refunds" },
       { title: "Acceptable use", href: "/legal/acceptable-use" },
+      { title: "Cookie policy", href: "/legal/cookies" },
+      { title: "Domain terms", href: "/legal/domain-terms" },
+      { title: "FAQs", href: "/faq" },
     ],
   },
 ];

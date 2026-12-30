@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserRecords } from "@/lib/db/records";
 import { getSiteAccess, settleOpenCheckouts } from "@/lib/portal/entitlements";
 import { PortalShell } from "@/components/portal/portal-shell";
+import { SupportChat } from "@/components/support/support-chat";
+import { site } from "@/lib/site";
 import { messageTimes } from "@/lib/db/messages";
 import type { SiteAccountState } from "@/lib/db/records";
 
@@ -33,6 +35,8 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
   })));
 
   return (
+    <>
+    <SupportChat supportEmail={site.contactEmail} />
     <PortalShell
       email={user.email ?? ""}
       // A checkout that was started but never paid is not an order the customer made.
@@ -44,5 +48,6 @@ export default async function PortalPage({ searchParams }: { searchParams: Promi
       returnedFromCheckout={Boolean(sp?.paid)}
       initialTab={sp?.tab}
     />
+    </>
   );
 }

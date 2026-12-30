@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IdeaInput } from "@/components/marketing/idea-input";
+import { TwoWays } from "@/components/marketing/two-ways";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
@@ -102,6 +103,11 @@ export default function HomePage() {
         </div>
         <div className="rule-brand" />
       </section>
+
+      {/* ---------- 1b · TWO WAYS TO START ---------- */}
+      <Section tone="light" className="py-14 md:py-16">
+        <TwoWays />
+      </Section>
 
       {/* ---------- 2 · VALUE PROPS ---------- */}
       <Section tone="light" className="py-14 md:py-16">

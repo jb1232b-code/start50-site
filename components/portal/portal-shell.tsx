@@ -46,7 +46,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Globe }[] = [
 
 const SOON: Partial<Record<TabKey, string>> = {
   domains: "Search for a domain, pay, and have it registered and connected for you. The first-year and renewal price will be shown before you pay. Coming soon.",
-  support: "Open a ticket and track replies. For now, email support@start50.co.",
+  support: "Press the Help button at the bottom right for instant answers about your website, hosting and account. For a person, email support@start50.co.",
 };
 
 // Fixed locale and time zone so the server and the browser print the same text.
@@ -468,7 +468,7 @@ export function PortalShell({ email, orders, sites, access, inbox, unlocked, ret
           {SOON[tab] && (
             <Panel title={TABS.find((t) => t.key === tab)!.label}>
               <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
-                <p className="text-sm font-semibold text-navy">Coming soon</p>
+                <p className="text-sm font-semibold text-navy">{tab === "support" ? "Help is one click away" : "Coming soon"}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">{SOON[tab]}</p>
               </div>
             </Panel>

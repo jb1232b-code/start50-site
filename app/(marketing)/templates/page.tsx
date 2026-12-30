@@ -52,6 +52,11 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
           <p className="mx-auto mt-3 max-w-xl text-white/75">
             Pick a template, tell us about your business, and your site is written, illustrated and live in minutes — from $50.
           </p>
+          <p className="mx-auto mt-4 max-w-xl text-sm text-white/80">
+            Don&apos;t see one you like? You don&apos;t need a template.{" "}
+            <Link href="/build" className="font-semibold text-gold underline-offset-2 hover:underline">Describe your business in a sentence</Link>{" "}
+            and we design it for you. Either way, you can change colours, wording and pages by chat afterwards.
+          </p>
         </div>
         <div className="rule-brand" />
       </section>
@@ -113,6 +118,14 @@ export default async function TemplatesPage({ searchParams }: { searchParams: Pr
             ))}
           </div>
         )}
+
+        <div className="mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-white p-6 text-center sm:flex-row sm:text-left">
+          <div>
+            <p className="font-semibold text-navy">Not quite what you had in mind?</p>
+            <p className="mt-1 text-sm text-neutral-600">Skip the templates and describe your business. We design a site just for you, and you can still change anything by chat.</p>
+          </div>
+          <Link href="/build" className="shrink-0 rounded-full bg-gold px-5 py-2.5 text-sm font-bold text-navy hover:brightness-105">Describe my business →</Link>
+        </div>
 
         {pages > 1 && (
           <nav className="mt-8 flex items-center justify-center gap-2 text-sm">

@@ -1,5 +1,6 @@
 "use client";
 
+import { IdeaHelper } from "@/components/marketing/idea-helper";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -438,6 +439,9 @@ export function BuilderApp({
                 rows={3}
                 className="w-full resize-y rounded-xl border-0 bg-white/95 p-4 text-base text-navy outline-none ring-1 ring-white/20 placeholder:text-neutral-400 focus:ring-2 focus:ring-gold"
               />
+              <div className="mt-3">
+                <IdeaHelper onPick={setIdea} />
+              </div>
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                 <input
                   value={colour}
@@ -460,7 +464,13 @@ export function BuilderApp({
                 {error}
               </p>
             )}
-            <p className="mt-5 text-xs text-white/50">
+            {!template && (
+              <p className="mt-5 text-sm text-white/70">
+                Rather start from a finished design?{" "}
+                <Link href="/templates" className="font-semibold text-gold underline-offset-2 hover:underline">Browse 1,200+ templates</Link>
+              </p>
+            )}
+            <p className="mt-3 text-xs text-white/50">
               No account needed to start · Free preview · Pay only when you&apos;re happy
             </p>
           </div>
