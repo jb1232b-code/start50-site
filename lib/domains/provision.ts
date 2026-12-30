@@ -74,7 +74,7 @@ async function register(d: DomainRow, job: JobRow, deps: ProvisionDeps): Promise
 }
 
 async function records(d: DomainRow, _job: JobRow, deps: ProvisionDeps): Promise<Outcome> {
-  await registrarOf(d, deps).setWebRecords(d.name, deps.hosting.target);
+  await registrarOf(d, deps).setWebRecords(d.name, await deps.hosting.target(d.name));
   return { next: { step: "attach" } };
 }
 

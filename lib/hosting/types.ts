@@ -11,10 +11,18 @@ export interface HostedDomainStatus {
   detail?: string;
 }
 
+/** Where a domain's DNS must point to reach the host. */
+export interface HostTarget {
+  /** Address for the bare domain (example.com). */
+  apexA: string;
+  /** Name that www.example.com points to. */
+  wwwCname: string;
+}
+
 export interface HostingProvider {
   readonly id: string;
-  /** Where a customer domain's DNS must point to reach this host. */
-  readonly target: { apexA: string; wwwCname: string };
+  /** The DNS values this host wants for a domain (they can differ per domain). */
+  target(name: string): Promise<HostTarget>;
   /** Start serving this name (and its www form). Safe to repeat. */
   addDomain(name: string): Promise<void>;
   domainStatus(name: string): Promise<HostedDomainStatus>;

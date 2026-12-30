@@ -4,7 +4,7 @@ import type { HostingProvider } from "./types";
 const added = new Map<string, number>();
 export const mockHosting: HostingProvider & { reset(): void } = {
   id: "mock",
-  target: { apexA: "76.76.21.21", wwwCname: "cname.vercel-dns.com" },
+  async target() { return { apexA: "76.76.21.21", wwwCname: "cname.vercel-dns.com" }; },
   async addDomain(name) { if (!added.has(name)) added.set(name, 0); },
   async domainStatus(name) {
     if (!added.has(name)) return { connected: false, secure: false, detail: "not added" };
