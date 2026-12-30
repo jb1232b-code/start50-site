@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  PenLine,
-  SlidersHorizontal,
-  CreditCard,
-  Rocket,
-  Clock,
-  ShieldCheck,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowRight, Clock, ShieldCheck, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
 import { faqs } from "@/lib/content/faqs";
+import { StackSteps } from "@/components/marketing/home-sections";
+import { TEMPLATES, templateThumb } from "@/lib/catalog/templates";
 
 export const metadata: Metadata = {
   title: "How it works",
@@ -22,32 +15,11 @@ export const metadata: Metadata = {
     "Describe your business, see your finished website within five minutes, change it by chat, and pay $50 only when you like it. Here is each step.",
 };
 
-const steps = [
-  {
-    icon: PenLine,
-    n: "01",
-    t: "Describe your idea",
-    d: "Tell us what your business does in a sentence, or pick one of 1,200+ templates. No account needed. Not sure what to write? Tap an example and change it.",
-  },
-  {
-    icon: SlidersHorizontal,
-    n: "02",
-    t: "See your website",
-    d: "Your website is designed, written and illustrated while you wait, within five minutes. Change the look, the colours or the words by chat until you like it. Nothing is charged yet.",
-  },
-  {
-    icon: CreditCard,
-    n: "03",
-    t: "Pay $50, once",
-    d: "Pay securely by card as a guest. Right after payment you create your free account: that is where you manage your website.",
-  },
-  {
-    icon: Rocket,
-    n: "04",
-    t: "Go live",
-    d: "Your website goes live at a Start50 address as soon as payment clears. From your dashboard you edit it, read messages from your contact form and renew hosting. Your own domain is coming soon.",
-  },
-];
+/** A real template preview for the "See your website" step. */
+const SHOT = (() => {
+  const pick = TEMPLATES.find((t) => t.industry === "home-bakery") ?? TEMPLATES[0];
+  return pick ? templateThumb(pick.id) : "";
+})();
 
 export default function HowItWorksPage() {
   return (
@@ -64,30 +36,15 @@ export default function HowItWorksPage() {
             How <span className="text-gradient-brand">Start50</span> works
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
-            No builders to learn, no agency to chase. Four simple steps from your idea to a live,
+            No builders to learn, no agency to chase. Five simple steps from your idea to a live,
             professional website.
           </p>
         </div>
         <div className="rule-brand" />
       </section>
 
-      {/* Steps */}
-      <Section tone="light">
-        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
-          {steps.map((s) => (
-            <div key={s.n} className="flex gap-5 rounded-2xl border border-border bg-white p-6">
-              <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
-                <s.icon className="size-6" />
-              </span>
-              <div>
-                <span className="font-display text-sm font-extrabold text-violet">{s.n}</span>
-                <h3 className="text-lg text-navy">{s.t}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
+      {/* Steps: cards that stack as the page scrolls */}
+      <StackSteps shot={SHOT} heading={false} />
 
       {/* The 30-minute clock */}
       <Section tone="soft">
@@ -134,6 +91,8 @@ export default function HowItWorksPage() {
                 "A professional website, up to 5 pages",
                 "Mobile-first, fast, SEO-ready build",
                 "A Start50 web address to go live",
+                "A secure connection (HTTPS), set up for you",
+                "Online for customers anywhere in the world",
                 "Your first year of hosting",
                 "A contact form, with messages in your dashboard",
                 "10 free edits by chat every day",
@@ -153,7 +112,8 @@ export default function HowItWorksPage() {
                 "Premium photo upgrade: US$19",
                 "Additional page: US$5",
                 "Coming soon: your own domain and business email",
-                "Coming soon: stores, SEO, branding and business setup",
+                "By request: blog posts and SEO",
+                "Coming soon: stores, branding and business setup",
               ].map((i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-1 size-1.5 shrink-0 rounded-full bg-muted-foreground/40" /> {i}

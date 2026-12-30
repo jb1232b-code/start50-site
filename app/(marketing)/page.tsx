@@ -4,30 +4,16 @@ import { IdeaInput } from "@/components/marketing/idea-input";
 import { TwoWays } from "@/components/marketing/two-ways";
 import { Showcase } from "@/components/marketing/showcase";
 
-/** Real template previews for the closing wall: many kinds of business, many looks. */
-const WALL: string[] = (() => {
-  const kinds = ["restaurant", "photographer", "yoga-studio", "cafe", "florist", "personal-trainer", "salon", "bakery", "tuition-centre", "cleaning-service", "home-bakery", "personal-brand"];
-  const out: string[] = [];
-  for (let round = 0; round < 2; round++) {
-    kinds.forEach((industry, n) => {
-      const all = TEMPLATES.filter((t) => t.industry === industry);
-      const pick = all[(n * 5 + round * 7) % Math.max(all.length, 1)];
-      if (pick) out.push(templateThumb(pick.id));
-    });
-  }
-  return [...new Set(out)];
-})();
 import { HeroDemo, type HeroDemoItem } from "@/components/marketing/hero-demo";
 import { ClosingWall } from "@/components/marketing/closing-wall";
-import { OfferStage, JourneyCards, CompareFan, PricingGlass } from "@/components/marketing/home-sections";
+import { OfferStage, StackSteps, BuiltIn, JourneyCards, CompareFan, PricingGlass } from "@/components/marketing/home-sections";
 import { Reveal } from "@/components/marketing/motion";
 import { TEMPLATES, templateThumb } from "@/lib/catalog/templates";
+import { wallPicks } from "@/lib/content/wall";
 
-/** Two real templates that float behind the price card; each opens its template. */
-const OFFER_SITES = ["florist", "cafe"].flatMap((industry) => {
-  const pick = TEMPLATES.filter((t) => t.industry === industry)[3] ?? TEMPLATES.find((t) => t.industry === industry);
-  return pick ? [{ src: templateThumb(pick.id), href: `/t/${pick.id}`, label: pick.industryLabel }] : [];
-});
+/** Real template previews for the drifting walls. Each wall gets different websites. */
+const WALL = wallPicks(0);
+const OFFER_WALL = wallPicks(11);
 
 /** The animated hero demo: one sentence in, a real Start50 website out. */
 const HERO_DEMOS: HeroDemoItem[] = ([
@@ -83,17 +69,19 @@ export default function HomePage() {
       </section>
 
       {/* ---------- 1b · TWO WAYS TO START ---------- */}
-      <Section tone="light" className="py-14 md:py-16">
-        <Reveal><TwoWays /></Reveal>
-      </Section>
+      <TwoWays />
 
-      {/* ---------- 1c · OUR WORK ---------- */}
-      <Section tone="soft" className="py-14 md:py-16">
+      {/* ---------- 1c · HOW IT WORKS, stacking as you scroll ---------- */}
+      <StackSteps shot={HERO_DEMOS[0]?.image ?? WALL[0]?.src ?? ""} />
+
+      {/* ---------- 1d · OUR WORK ---------- */}
+      <Section tone="light" className="py-14 md:py-20">
         <Reveal><Showcase /></Reveal>
       </Section>
 
       {/* ---------- 3–9 · the offer, what is next, how it compares, pricing ---------- */}
-      <OfferStage sites={OFFER_SITES} />
+      <OfferStage wall={OFFER_WALL} />
+      <BuiltIn />
       <JourneyCards />
       <CompareFan />
       <PricingGlass />

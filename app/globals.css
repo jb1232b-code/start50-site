@@ -137,6 +137,13 @@
 @keyframes s50panel { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
 @keyframes s50pop { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.94); } }
 @keyframes s50progress { from { width: 0; } to { width: 100%; } }
+@keyframes s50wall { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes s50caret { 50% { opacity: 0; } }
+@keyframes s50ring { from { transform: scale(0.6); opacity: 0.7; } to { transform: scale(2.4); opacity: 0; } }
+.s50wall-row { animation: s50wall 70s linear infinite; }
+.s50wall[data-rest="1"] .s50wall-row { animation-play-state: paused; }
+.s50-caret { animation: s50caret 1.1s steps(1) infinite; }
+.s50-ring { animation: s50ring 2.4s ease-out infinite; animation-delay: var(--delay, 0s); }
 .s50-panel { animation: s50panel 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .s50-pop { animation: s50pop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .s50-progress { animation: s50progress 3.8s linear both; }
@@ -171,7 +178,7 @@
 .s50-reveal.is-in { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .s50-float, .s50-drift, .s50-aurora::before, .s50-travel, .s50-panel, .s50-pop, .s50-progress { animation: none !important; }
+  .s50-float, .s50-drift, .s50-aurora::before, .s50-travel, .s50-panel, .s50-pop, .s50-progress, .s50wall-row, .s50-caret, .s50-ring { animation: none !important; }
   .s50-reveal { opacity: 1; transform: none; transition: none; }
   .s50-spot:hover { transform: none; }
 }

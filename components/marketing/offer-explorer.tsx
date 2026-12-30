@@ -11,9 +11,7 @@ import { Tilt } from "@/components/marketing/tilt";
    The four tiles are buttons. Pointing at one, tabbing to it or tapping it opens that part of
    the offer inside the price card, with a link to go further. Left alone, the card walks
    through the four by itself so the section never sits still for the sake of it: every
-   movement shows something. The two websites behind the card are links to real templates. */
-
-export type OfferSite = { src: string; href: string; label: string };
+   movement shows something. The websites behind the section are the wall in site-wall.tsx. */
 
 type Tile = {
   key: string; icon: LucideIcon; label: string; sub: string;
@@ -89,9 +87,10 @@ function Visual({ tile }: { tile: string }) {
   );
 }
 
-export function OfferExplorer({ sites }: { sites: OfferSite[] }) {
+export function OfferExplorer() {
   const [active, setActive] = useState<number | null>(null);
-  const [pinned, setPinned] = useState(false);
+  const [pin, setPin] = useState<number | null>(null);
+  const pinned = pin !== null;
   const [hovering, setHovering] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [still, setStill] = useState(true); // people who ask for less motion: no auto-play
@@ -115,14 +114,14 @@ export function OfferExplorer({ sites }: { sites: OfferSite[] }) {
 
   const open = (n: number) => { setActive(n); };
   const press = (n: number) => {
-    if (pinned && active === n) { setPinned(false); setActive(null); return; }
-    setPinned(true); setActive(n);
+    if (pin === n) { setPin(null); setActive(null); return; }
+    setPin(n); setActive(n);
   };
 
   const tile = active === null ? null : TILES[active];
 
   return (
-    <div ref={stage} onPointerEnter={(e) => { if (e.pointerType !== "touch") setHovering(true); }} onPointerLeave={() => { setHovering(false); if (!pinned) setActive(null); }}>
+    <div ref={stage} onPointerEnter={(e) => { if (e.pointerType !== "touch") setHovering(true); }} onPointerLeave={() => { setHovering(false); setActive(pin); }}>
       <ParallaxStage className="relative mx-auto w-full max-w-lg sm:flex sm:h-[540px] sm:items-center sm:justify-center">
         {/* turning light behind everything, and a softer light that follows the cursor */}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
@@ -130,20 +129,6 @@ export function OfferExplorer({ sites }: { sites: OfferSite[] }) {
         </div>
         <div className="pointer-events-none absolute hidden size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10 blur-3xl transition-[left,top] duration-500 ease-out sm:block" aria-hidden
           style={{ left: "calc(50% + var(--px) * 46%)", top: "calc(50% + var(--py) * 46%)" }} />
-
-        {/* two real templates behind the card: each opens its template */}
-        {sites.slice(0, 2).map((s, n) => (
-          <Layer key={s.href} depth={n ? -18 : -26} className={`absolute hidden sm:block ${n ? "right-0 top-24" : "left-0 bottom-28"}`}>
-            <Link href={s.href} aria-label={`Open the ${s.label} template`}
-              className="s50-float group/site relative block w-44 overflow-hidden rounded-xl opacity-75 shadow-2xl ring-1 ring-white/15 transition-[opacity,box-shadow] duration-300 hover:opacity-100 hover:ring-2 hover:ring-gold/80 hover:[animation-play-state:paused] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              style={{ ["--r" as string]: n ? "9deg" : "-10deg", ["--dur" as string]: n ? "10s" : "11s", ["--delay" as string]: n ? "-3s" : "-6s" }}>
-              <img src={s.src} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 group-hover/site:scale-105" />
-              <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-between gap-2 bg-[#0d0b24]/90 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-transform duration-300 group-hover/site:translate-y-0 group-focus-visible/site:translate-y-0">
-                {s.label} template <ArrowRight className="size-3 text-gold" />
-              </span>
-            </Link>
-          </Layer>
-        ))}
 
         {/* the price card: the price stays, the lower half shows whichever tile is open */}
         <Layer depth={10} className="relative z-10 mx-auto w-fit">

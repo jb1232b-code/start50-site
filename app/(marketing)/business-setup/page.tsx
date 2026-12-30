@@ -1,204 +1,312 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Sparkles,
-  Globe,
-  Palette,
-  Building2,
-  Rocket,
-  Check,
-  Wallet,
-  Clock,
-  Layers,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, FileCheck2, Fingerprint, Globe, Layers, Lock, Mail, Plus, Search, ShoppingBag, CalendarCheck, Smartphone, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Section, SectionHeading } from "@/components/marketing/section";
-import { CtaBand } from "@/components/marketing/cta-band";
+import { Reveal, SpotlightGroup } from "@/components/marketing/motion";
+import { Tilt } from "@/components/marketing/tilt";
+import { BuildUpTower } from "@/components/marketing/build-up-tower";
+import { StackCards } from "@/components/marketing/stack-cards";
+import { ClosingWall } from "@/components/marketing/closing-wall";
+import { STAGES, type StageStatus } from "@/lib/content/business-journey";
+import { TEMPLATES, templateThumb } from "@/lib/catalog/templates";
+import { wallPicks } from "@/lib/content/wall";
 
 export const metadata: Metadata = {
-  title: "Business Setup — Start a whole business, the modern way | Start50",
+  title: "Business Setup: start at $50, build the whole business | Start50",
   description:
-    "Start with a professional website for $50 today. Brand, company registration, tools and growth services are coming soon to Start50.",
+    "Start with a professional website for $50 today. Then build up: company registration in Singapore and the United States, marketing, apps, security testing and a guided setup. Each step is marked available or coming soon.",
   alternates: { canonical: "/business-setup" },
 };
 
-const stages = [
-  {
-    icon: Globe,
-    status: "Available now",
-    title: "A professional website in 30 minutes",
-    body: "Describe your idea and AI builds a real, multi-page site — written, designed and live for $50. It's the fastest way to look like a real business from day one.",
-    points: ["Multi-page, mobile-first & SEO-ready", "Live at a Start50 address (your own domain is coming soon)", "Edit anytime by chat"],
-    cta: { label: "Start for $50", href: "/build" },
-  },
-  {
-    icon: Palette,
-    status: "Coming soon",
-    title: "A brand that looks the part",
-    body: "Your website already comes with its own colours, words and photos. A separate logo and brand identity service is on the way.",
-    points: ["Logo & visual identity", "Social-ready assets", "Product & marketing imagery"],
-    cta: { label: "See what is planned", href: "/marketplace/design" },
-  },
-  {
-    icon: Building2,
-    status: "Coming soon",
-    title: "Set up the actual company",
-    body: "Company registration, business accounts, accounting and compliance — guided end-to-end and aggregated with trusted partners at wholesale rates. No lawyer on retainer, no hidden fees.",
-    points: ["Guided company registration", "Accounting & compliance help", "Partner-fulfilled, wholesale-priced"],
-    cta: { label: "Build your setup plan", href: "/business-setup/plan" },
-  },
-  {
-    icon: Rocket,
-    status: "Coming soon",
-    title: "Tools to grow and run it",
-    body: "Online store, bookings, payments, SEO, content, chatbots and IT support — add what you need as you scale, all from one marketplace, all at founder-friendly prices.",
-    points: ["Store, bookings & payments", "SEO, content & social", "IT, automation & support"],
-    cta: { label: "See what is planned", href: "/marketplace" },
-  },
+const eyebrow = "text-[12px] font-bold uppercase tracking-[0.2em]";
+const WALL = wallPicks(5);
+const SHOT = (() => {
+  const pick = TEMPLATES.find((t) => t.industry === "cafe") ?? TEMPLATES[0];
+  return pick ? templateThumb(pick.id) : "";
+})();
+
+const TONE: Record<StageStatus, "live" | "request" | "soon"> = { live: "live", request: "request", mixed: "request", soon: "soon" };
+
+/** A small picture for each step of the journey. */
+function StageVisual({ stage }: { stage: string }) {
+  const chip = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold";
+  if (stage === "website") {
+    return (
+      <div className="relative w-full max-w-sm">
+        <div className="overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-black/10">
+          <div className="flex items-center gap-1.5 border-b border-black/5 px-3 py-2" aria-hidden>
+            <span className="size-2 rounded-full bg-neutral-200" /><span className="size-2 rounded-full bg-neutral-200" /><span className="size-2 rounded-full bg-neutral-200" />
+            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] text-neutral-500"><Lock className="size-2.5" /> start50.co/s/your-business</span>
+          </div>
+          <img src={SHOT} alt="" loading="lazy" className="aspect-[16/9] w-full object-cover object-top" />
+        </div>
+        <span className="absolute -bottom-3 -right-2 rounded-full bg-gold px-4 py-1.5 font-display text-lg font-extrabold text-navy shadow-lg">$50</span>
+      </div>
+    );
+  }
+  if (stage === "company") {
+    return (
+      <div className="w-full max-w-sm">
+        <div className="rounded-2xl bg-white p-4 shadow-xl ring-1 ring-black/5">
+          {([[Fingerprint, "Identity check (KYC)", "Online, in minutes"], [FileCheck2, "Company details", "Name, directors, address"], [BadgeCheck, "Registered", "Your company exists"]] as const).map(([Icon, t, d], n) => (
+            <div key={t} className={`flex items-center gap-3 py-2 ${n ? "border-t border-black/5" : ""}`}>
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet/10 text-violet"><Icon className="size-[18px]" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-semibold text-navy">{t}</span><span className="block text-[11.5px] text-muted-foreground">{d}</span></span>
+              <span className="text-[11px] font-bold text-muted-foreground/50">{n + 1}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className={`${chip} bg-navy text-white`}>Singapore</span>
+          <span className={`${chip} bg-navy text-white`}>United States</span>
+          <span className={`${chip} border border-dashed border-navy/25 text-muted-foreground`}><Plus className="size-3" /> More to come</span>
+        </div>
+      </div>
+    );
+  }
+  if (stage === "features") {
+    const tiles: [typeof Layers, string, boolean][] = [[Layers, "Extra pages", true], [Wallet, "More edits", true], [Globe, "Your domain", false], [Mail, "Business email", false], [ShoppingBag, "Online store", false], [CalendarCheck, "Bookings", false]];
+    return (
+      <div className="grid w-full max-w-sm grid-cols-3 gap-2.5">
+        {tiles.map(([Icon, label, now]) => (
+          <div key={label} className={`rounded-2xl p-3 text-center ${now ? "bg-white shadow-lg ring-1 ring-violet/30" : "border border-dashed border-navy/20 bg-white/50"}`}>
+            <Icon className={`mx-auto size-5 ${now ? "text-violet" : "text-muted-foreground/60"}`} />
+            <p className={`mt-2 text-[12px] font-semibold leading-tight ${now ? "text-navy" : "text-muted-foreground"}`}>{label}</p>
+            <p className={`mt-1 text-[9.5px] font-bold uppercase tracking-wider ${now ? "text-violet" : "text-muted-foreground/60"}`}>{now ? "Now" : "Soon"}</p>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (stage === "marketing") {
+    return (
+      <div className="w-full max-w-sm">
+        <div className="rounded-2xl bg-white p-4 shadow-xl ring-1 ring-black/5">
+          <p className="flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-2 text-[12.5px] text-neutral-500"><Search className="size-3.5" /> best cafe near me</p>
+          <div className="mt-3 rounded-xl bg-violet/[0.06] p-3 ring-1 ring-violet/20">
+            <p className="text-[11px] text-emerald-700">your-business.com</p>
+            <p className="text-[14px] font-semibold text-[#3b2bd6]">Your business, easier to find</p>
+            <div className="mt-1.5 h-1.5 w-11/12 rounded-full bg-neutral-200" /><div className="mt-1 h-1.5 w-2/3 rounded-full bg-neutral-200" />
+          </div>
+          <div className="mt-2 space-y-1.5 px-3 opacity-50"><div className="h-1.5 w-1/2 rounded-full bg-neutral-200" /><div className="h-1.5 w-4/5 rounded-full bg-neutral-200" /></div>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {["SEO", "GEO", "AEO", "Blog posts"].map((c) => <span key={c} className={`${chip} bg-white text-navy shadow ring-1 ring-black/5`}>{c}</span>)}
+        </div>
+      </div>
+    );
+  }
+  if (stage === "apps") {
+    return (
+      <div className="flex w-full max-w-sm items-end justify-center gap-3">
+        {["iPhone", "Android"].map((os, n) => (
+          <div key={os} className={`w-[92px] rounded-[18px] bg-neutral-900 p-1.5 shadow-2xl ${n ? "mb-3" : ""}`}>
+            <div className="rounded-[13px] bg-white p-2">
+              <div className="mx-auto h-1 w-8 rounded-full bg-neutral-200" />
+              <div className="mt-2 h-12 rounded-lg bg-brand-gradient-soft" />
+              <div className="mt-1.5 h-1.5 w-3/4 rounded-full bg-neutral-200" /><div className="mt-1 h-1.5 w-1/2 rounded-full bg-neutral-200" />
+              <div className="mt-2 h-4 rounded-full bg-gold" />
+            </div>
+            <p className="pb-0.5 pt-1.5 text-center text-[10px] font-semibold text-white/70">{os}</p>
+          </div>
+        ))}
+        <div className="flex-1 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-black/5">
+          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">Customers</p>
+          {["Aisha R.", "Daniel T.", "Mei L."].map((c) => (
+            <div key={c} className="mt-2 flex items-center gap-2 border-t border-black/5 pt-2 text-[11.5px] text-navy">
+              <span className="size-5 rounded-full bg-violet/15" /> <span className="flex-1 truncate font-medium">{c}</span> <span className="size-1.5 rounded-full bg-emerald-500" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (stage === "security") {
+    return (
+      <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl ring-1 ring-black/5">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-navy text-gold"><Lock className="size-5" /></span>
+          <span><span className="block text-[14px] font-semibold text-navy">Security report</span><span className="block text-[11.5px] text-muted-foreground">Independent, from a specialist provider</span></span>
+        </div>
+        {["Penetration test", "Findings explained", "Help towards certification"].map((t) => (
+          <p key={t} className="mt-2.5 flex items-center gap-2 border-t border-black/5 pt-2.5 text-[13px] text-navy"><span className="inline-flex size-5 items-center justify-center rounded-full bg-violet/10 text-violet"><Check className="size-3" /></span> {t}</p>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="w-full max-w-sm">
+      <p className="text-[10.5px] font-bold uppercase tracking-wider text-white/45">Your plan, in order</p>
+      <div className="mt-3 space-y-2">
+        {STAGES.slice(0, 6).map((s, n) => (
+          <div key={s.key} className="flex items-center gap-3 rounded-xl bg-white/[0.07] px-3 py-2 ring-1 ring-white/10">
+            <span className="font-display text-[11px] font-extrabold text-gold">0{n + 1}</span>
+            <s.icon className="size-4 text-white/60" />
+            <span className="flex-1 truncate text-[13px] font-medium text-white/85">{s.short}</span>
+            {n === 0 && <Check className="size-4 text-gold" />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const COUNTRIES: { code: string; name: string; line: string }[] = [
+  { code: "SG", name: "Singapore", line: "Company registration, done online." },
+  { code: "US", name: "United States", line: "Company registration, done online." },
 ];
 
-const whyPoints = [
-  { icon: Wallet, title: "Wholesale, aggregated pricing", body: "We bring together the services a business needs and negotiate at scale, so you pay far less than going vendor by vendor." },
-  { icon: Sparkles, title: "AI instead of overhead", body: "Modern AI does the building, writing and configuring — so there's no agency team to pay for and no weeks of waiting." },
-  { icon: Layers, title: "One platform, not ten", body: "Website, brand, company and tools live in one place with one login — instead of a dozen vendors you have to stitch together." },
-  { icon: ShieldCheck, title: "Honest scope, no lock-in", body: "You always see what's included and what renewals cost before you pay. One-time pricing wherever we can." },
+const WHY: { big: string; title: string; body: string }[] = [
+  { big: "$50", title: "Be visible first.", body: "A website is the fastest way to look like a real business. Yours can be live tonight, before you register anything." },
+  { big: "0", title: "No bundles. No retainers.", body: "Every step has its own price, shown before you pay. Take one step at a time and skip what you do not need." },
+  { big: "1", title: "One place for all of it.", body: "Your website, and each service you add after it, are managed from one dashboard with one login." },
 ];
 
 export default function BusinessSetupPage() {
   return (
     <>
-      {/* HERO */}
-      <section className="relative overflow-hidden bg-navy text-white">
-        <div className="pointer-events-none absolute inset-0 bg-navy-radial" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-50" aria-hidden />
-        <div className="pointer-events-none absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-brand-gradient-soft opacity-30 blur-3xl" aria-hidden />
-        <div className="container relative py-20 md:py-28">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[12.5px] font-semibold text-white/80">
-              <span className="size-1.5 rounded-full bg-gold" /> The business platform behind the $50 website
-            </span>
-            <h1 className="mt-5 text-balance text-4xl leading-[1.08] text-white md:text-6xl">
-              Starting a business shouldn't be a <span className="text-gradient-brand">backyard conversation.</span>
+      {/* ---------- HERO: the business, built floor by floor ---------- */}
+      <section className="relative isolate overflow-hidden bg-[#07061a] text-white">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-dotgrid opacity-40" aria-hidden />
+        <div className="s50-drift pointer-events-none absolute -left-40 top-0 -z-10 size-[560px] rounded-full bg-[#7824E8] opacity-25 blur-[130px]" aria-hidden />
+        <div className="s50-drift pointer-events-none absolute -right-40 bottom-0 -z-10 size-[480px] rounded-full bg-[#E50091] opacity-20 blur-[130px]" style={{ ["--delay" as string]: "-9s" }} aria-hidden />
+        <div className="container grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1fr_1.05fr]">
+          <div>
+            <p className={`${eyebrow} text-gold`}>Business setup</p>
+            <h1 className="mt-4 text-balance text-5xl leading-[1.02] text-white md:text-7xl">
+              Start at $50. <span className="text-gradient-brand">Build the whole business.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-white/75">
-              Whether you're an SMB, a student, a parent or someone with a side-hustle and a plan,
-              Start50 gives you what big companies have always had — just faster, and at a fraction of
-              the cost. AI does the work; wholesale pricing keeps it affordable; one platform keeps it simple.
+            <p className="mt-6 max-w-lg text-lg text-white/70">
+              A website today. Then your company, your marketing, your app and your security, added one step at a time.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link href="/build">Start your website — $50 <ArrowRight className="size-5" /></Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
-                <Link href="/business-setup/plan">Build your setup plan</Link>
-              </Button>
+              <Button asChild size="lg"><Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link></Button>
+              <Button asChild variant="outline-light" size="lg"><a href="#journey">See the whole journey</a></Button>
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/70">
-              <span className="inline-flex items-center gap-2"><Wallet className="size-4 text-gold" /> Wholesale prices</span>
-              <span className="inline-flex items-center gap-2"><Clock className="size-4 text-gold" /> AI speed</span>
-              <span className="inline-flex items-center gap-2"><Layers className="size-4 text-gold" /> One platform</span>
+            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/65">
+              <span className="inline-flex items-center gap-2"><span className="size-1.5 animate-pulse rounded-full bg-gold" /> Website: available now</span>
+              <span className="inline-flex items-center gap-2"><Globe className="size-4 text-gold" /> Companies: Singapore and United States first</span>
             </div>
           </div>
+          <BuildUpTower />
         </div>
         <div className="rule-brand" />
       </section>
 
-      {/* Website-first reassurance */}
-      <Section tone="light" className="py-10">
-        <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-softwhite px-6 py-5 text-center text-[15px] text-navy">
-          <span className="font-semibold">Already selling on Instagram, or already running a business with payments sorted?</span>{" "}
-          <span className="text-muted-foreground">
-            You don&apos;t need to register anything to start — a professional website is the fastest win,
-            and it links straight to the shop and payment tools you already use.
-          </span>
+      {/* ---------- THE JOURNEY: seven steps that stack as the page scrolls ---------- */}
+      <section id="journey" className="scroll-mt-16 bg-softwhite pb-8 pt-20 md:pb-12 md:pt-28">
+        <div className="container">
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <p className={`${eyebrow} text-violet`}>The whole journey</p>
+            <h2 className="mt-4 text-balance text-5xl leading-[1.04] text-navy md:text-6xl">From a $50 website to a running company.</h2>
+            <p className="mt-5 text-lg text-muted-foreground">Seven steps. Take them in order, or only the ones you need. Each is marked, so you always know what you can have today.</p>
+          </Reveal>
+          <StackCards
+            compact className="mt-14"
+            cards={STAGES.map((s, n) => ({
+              n: `0${n + 1}`, id: s.key, title: s.title, line: s.line, points: s.points, href: s.href, cta: s.cta,
+              tag: s.statusLabel, tagTone: TONE[s.status], dark: n === STAGES.length - 1,
+              visual: <StageVisual stage={s.key} />,
+            }))}
+          />
         </div>
-      </Section>
+      </section>
 
-      {/* STAGES */}
-      <Section tone="light">
-        <SectionHeading
-          eyebrow="The journey"
-          title="From an idea to a running business"
-          lead="The website is live today. The other stages are coming soon, and each one is marked so you always know which is which."
-        />
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
-          {stages.map((s) => (
-            <div key={s.title} className="flex flex-col rounded-3xl border border-border bg-white p-7">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex size-12 items-center justify-center rounded-xl bg-brand-gradient-soft text-white">
-                  <s.icon className="size-6" />
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    s.status === "Available now" ? "bg-violet/10 text-violet" : "bg-softwhite text-muted-foreground"
-                  }`}
-                >
-                  {s.status}
-                </span>
-              </div>
-              <h3 className="mt-5 text-xl text-navy">{s.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{s.body}</p>
-              <ul className="mt-4 space-y-2">
-                {s.points.map((p) => (
-                  <li key={p} className="flex items-start gap-2 text-sm text-navy">
-                    <Check className="mt-0.5 size-4 shrink-0 text-violet" /> {p}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto pt-6">
-                <Button asChild variant="outline">
-                  <Link href={s.cta.href}>{s.cta.label} <ArrowRight className="size-4" /></Link>
-                </Button>
-              </div>
+      {/* ---------- COMPANY REGISTRATION: where, and how ---------- */}
+      <section className="relative isolate overflow-hidden bg-[#07061a] py-20 text-white md:py-28">
+        <div className="s50-drift pointer-events-none absolute left-1/2 top-0 -z-10 size-[640px] -translate-x-1/2 rounded-full bg-[#7824E8] opacity-20 blur-[140px]" aria-hidden />
+        <div className="container">
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <p className={`${eyebrow} text-gold`}>Company registration · Coming soon</p>
+            <h2 className="mt-4 text-balance text-5xl leading-[1.04] text-white md:text-6xl">A real company, <span className="text-gradient-brand">registered online.</span></h2>
+            <p className="mt-5 text-lg text-white/60">Prove who you are once (KYC). The rest is prepared and filed for you.</p>
+          </Reveal>
+
+          {/* the path: identity check, details, filed, registered */}
+          <Reveal delay={100} className="relative mx-auto mt-12 max-w-4xl">
+            <div className="pointer-events-none absolute inset-x-8 top-6 hidden h-px overflow-hidden bg-white/15 md:block" aria-hidden>
+              <span className="s50-travel absolute top-0 h-px w-[14%] bg-gradient-to-r from-transparent via-gold to-transparent" style={{ animation: "s50travel 4.5s linear infinite" }} />
             </div>
-          ))}
-        </div>
-      </Section>
+            <ol className="grid grid-cols-2 gap-6 md:grid-cols-4">
+              {([[Fingerprint, "Identity check", "KYC, done online"], [FileCheck2, "Company details", "Name, directors, address"], [Layers, "Filed for you", "With the registry"], [BadgeCheck, "Registered", "Your company exists"]] as const).map(([Icon, t, d], n) => (
+                <li key={t} className="relative text-center">
+                  <span className="relative mx-auto inline-flex size-12 items-center justify-center rounded-2xl bg-[#15122f] text-gold ring-1 ring-white/15"><Icon className="size-[22px]" /></span>
+                  <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-white/40">Step {n + 1}</p>
+                  <p className="text-base font-semibold text-white">{t}</p>
+                  <p className="text-sm text-white/55">{d}</p>
+                </li>
+              ))}
+            </ol>
+          </Reveal>
 
-      {/* WHY THE MODERN WAY */}
-      <Section tone="soft">
-        <SectionHeading
-          eyebrow="Why it's different"
-          title="Not a hosting company. Not a website builder. A business platform."
-          lead="Start50 isn't the old model of renting you servers or handing you a blank editor. We're a modern AI company that aggregates the services a business needs and delivers them, done-for-you, at wholesale prices."
-        />
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {whyPoints.map((w) => (
-            <div key={w.title} className="rounded-2xl border border-border bg-white p-6">
-              <span className="inline-flex size-11 items-center justify-center rounded-xl bg-navy text-gold">
-                <w.icon className="size-5" />
-              </span>
-              <h3 className="mt-4 text-lg text-navy">{w.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{w.body}</p>
-            </div>
-          ))}
+          <SpotlightGroup className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-3">
+            {COUNTRIES.map((c, n) => (
+              <Reveal key={c.code} delay={n * 110} className="h-full">
+                <Tilt max={5} className="h-full rounded-[1.25rem]">
+                  <div className="s50-aurora h-full rounded-[1.25rem]">
+                    <div className="flex h-full flex-col rounded-[calc(1.25rem-1.5px)] bg-[#0e0c26] p-7">
+                      <p className="font-display text-6xl font-extrabold leading-none text-white">{c.code}</p>
+                      <h3 className="mt-4 text-xl text-white">{c.name}</h3>
+                      <p className="mt-1 flex-1 text-sm text-white/60">{c.line}</p>
+                      <p className="mt-5 text-[11px] font-bold uppercase tracking-wider text-gold">First to open · Coming soon</p>
+                    </div>
+                  </div>
+                </Tilt>
+              </Reveal>
+            ))}
+            <Reveal delay={220} className="h-full">
+              <div className="flex h-full flex-col rounded-[1.25rem] border border-dashed border-white/20 p-7">
+                <p className="inline-flex size-[60px] items-center justify-center rounded-2xl bg-white/5 text-white/60"><Plus className="size-7" /></p>
+                <h3 className="mt-4 text-xl text-white/85">More countries</h3>
+                <p className="mt-1 flex-1 text-sm text-white/55">Added after the first two are open.</p>
+                <Link href="/business-setup/plan" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-gold hover:underline">Build your setup plan <ArrowRight className="size-4" /></Link>
+              </div>
+            </Reveal>
+          </SpotlightGroup>
+          <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-white/40">Company registration is not open yet. Requirements and government fees differ by country and are shown before you pay.</p>
         </div>
-      </Section>
+      </section>
 
-      {/* FOR SMBs MOVING OVER */}
-      <Section tone="light">
-        <div className="mx-auto max-w-3xl rounded-3xl border border-border bg-gradient-to-br from-white to-softwhite p-8 text-center md:p-12">
-          <p className="text-[12px] font-bold uppercase tracking-wider text-violet">For growing businesses</p>
-          <h2 className="mt-2 text-3xl text-navy md:text-4xl">Thinking of moving your business online — or off an agency?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-            If you're paying multiple vendors for your website, marketing, tools and IT, Start50 can
-            consolidate it into one modern, AI-powered platform — usually for a fraction of what you
-            pay today. Tell us your setup and we'll map a migration.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg">
-              <Link href="/contact">Talk to us <ArrowRight className="size-5" /></Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/pricing">See pricing</Link>
-            </Button>
-          </div>
+      {/* ---------- WHY START AT $50 ---------- */}
+      <section className="relative overflow-hidden bg-white py-20 md:py-28">
+        <div className="container">
+          <Reveal className="mx-auto max-w-3xl text-center">
+            <p className={`${eyebrow} text-violet`}>Why start at $50</p>
+            <h2 className="mt-4 text-balance text-5xl leading-[1.04] text-navy md:text-6xl">Small first step. Nothing wasted.</h2>
+          </Reveal>
+          <SpotlightGroup className="mx-auto mt-14 grid max-w-5xl gap-5 md:grid-cols-3">
+            {WHY.map((w, n) => (
+              <Reveal key={w.title} delay={n * 100} className="h-full">
+                <div className="s50-float h-full" style={{ ["--lift" as string]: "-8px", ["--sway" as string]: "0deg", ["--dur" as string]: `${7 + n}s`, ["--delay" as string]: `${-n * 1.6}s` }}>
+                  <div className="s50-spot h-full">
+                    <div className="s50-spot-in flex h-full flex-col p-7">
+                      <p className="font-display text-6xl font-extrabold leading-none text-gradient-brand">{w.big}</p>
+                      <h3 className="mt-5 text-xl text-navy">{w.title}</h3>
+                      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{w.body}</p>
+                    </div>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </SpotlightGroup>
+          <Reveal delay={150} className="mx-auto mt-12 max-w-3xl rounded-3xl bg-softwhite px-7 py-6 text-center">
+            <p className="text-[15px] text-navy">
+              <span className="font-semibold">Already selling on Instagram, or already running a business?</span>{" "}
+              <span className="text-muted-foreground">You do not need to register anything to start. Your website links straight to the shop and payment tools you already use.</span>
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Running something larger, with several products or teams?{" "}
+              <Link href="/contact#sales" className="font-semibold text-violet hover:underline">Talk to sales</Link>
+            </p>
+          </Reveal>
         </div>
-      </Section>
+      </section>
 
-      <CtaBand />
+      <ClosingWall
+        thumbs={WALL}
+        eyebrow="The first step is live today"
+        title={<>Start with $50. <span className="text-gradient-brand">Build from there.</span></>}
+      />
     </>
   );
 }

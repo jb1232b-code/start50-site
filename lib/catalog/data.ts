@@ -55,7 +55,7 @@ export const products: Product[] = [
       { id: "business", name: "Launch Business", price: 149, cadence: "one-time", summary: "More pages and polish.", deliveryEstimate: "Built to order", enquiry: true, features: ["Up to ~6 pages", "Professional copywriting", "Contact / enquiry form", "Basic SEO setup", "Custom domain connection"] },
       { id: "growth", name: "Launch Growth", price: 349, cadence: "one-time", summary: "A richer site built to convert.", deliveryEstimate: "Built to order", enquiry: true, features: ["Up to ~10 pages", "Premium design pass", "Advanced on-page SEO", "Blog / resources section", "Priority build"] },
     ],
-    included: ["Design, build and publish", "Your content and branding applied", "Mobile + SEO-ready markup", "A Start50 web address and your first year of hosting"],
+    included: ["Design, build and publish", "Your content and branding applied", "Mobile + SEO-ready markup", "A secure connection (HTTPS), online for customers anywhere", "A Start50 web address and your first year of hosting"],
     excluded: ["Hosting after the first year (US$39 a year)", "Your own domain name (coming soon, a separate purchase)", "Paid advertising"],
     addOns: [
       { name: "Hosting from year two", price: 39, cadence: "yearly", note: "Never charged automatically. You renew from your dashboard." },
