@@ -10,7 +10,8 @@ export interface Check { name: string; ok: boolean; ms: number; detail: string }
 async function timed(name: string, run: () => Promise<string>): Promise<Check> {
   const start = Date.now();
   try {
-    return { name, ok: true, ms: Date.now() - start, detail: await run() };
+    const detail = await run();
+    return { name, ok: true, ms: Date.now() - start, detail };
   } catch (e) {
     return { name, ok: false, ms: Date.now() - start, detail: (e instanceof Error ? e.message : String(e)).slice(0, 200) };
   }
