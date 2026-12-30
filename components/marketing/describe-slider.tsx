@@ -26,7 +26,7 @@ export function DescribeSlider({ slides }: { slides: DescribeSlide[] }) {
     >
       {slides.map((s, n) => (
         <div key={s.image} className={`absolute inset-0 transition-opacity duration-700 ${n === i ? "opacity-100" : "opacity-0"}`} aria-hidden={n !== i}>
-          <img src={s.image} alt="" loading={n === 0 ? "eager" : "lazy"} className={`size-full object-cover transition-transform duration-[5000ms] ease-out ${n === i ? "scale-105" : "scale-100"}`} />
+          <img src={s.image} alt="" loading={n === 0 ? "eager" : "lazy"} className={`size-full object-cover transition-transform [transition-duration:5000ms] ease-out ${n === i ? "scale-105" : "scale-100"}`} />
           <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/35 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-7">
             <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">Step {n + 1} of {slides.length}</p>

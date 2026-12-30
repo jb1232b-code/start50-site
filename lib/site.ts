@@ -60,8 +60,8 @@ export const productMenu: NavColumn[] = [
   {
     heading: "Grow & create",
     items: [
-      { title: "Start50 Growth", href: "/marketplace/growth", description: "SEO, GEO & AEO", icon: TrendingUp, badge: "Soon" },
-      { title: "Start50 Content", href: "/marketplace/content", description: "Blogs & marketing content", icon: PenLine, badge: "Soon" },
+      { title: "Start50 Growth", href: "/marketplace/growth", description: "SEO, GEO & AEO", icon: TrendingUp, badge: "Available" },
+      { title: "Start50 Content", href: "/marketplace/content", description: "Blog posts from $10", icon: PenLine, badge: "Available" },
       { title: "Start50 Design", href: "/marketplace/design", description: "Branding & creative", icon: Palette, badge: "Soon" },
     ],
   },
@@ -120,7 +120,8 @@ export const footerNav: NavColumn[] = [
     items: [
       { title: "Build my website", href: "/build" },
       { title: "Templates", href: "/templates" },
-      { title: "Website details", href: "/marketplace/launch" },
+      { title: "Blog posts", href: "/marketplace/content/blog-content" },
+      { title: "SEO, GEO & AEO", href: "/marketplace/growth/seo-geo-aeo" },
       { title: "Coming soon", href: "/marketplace" },
     ],
   },

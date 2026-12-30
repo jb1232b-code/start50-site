@@ -98,14 +98,14 @@ export const FEATURES: Feature[] = [
     blurb: "Serve your site in more than one language.",
   },
   {
-    key: "seo-enhance", name: "SEO enhancement", group: "Sell and grow", availability: "soon",
-    price: addonPrice("seo-enhance", 19), billing: "one_time",
-    blurb: "Deeper on-page search setup and descriptions.",
+    key: "seo-enhance", name: "SEO, GEO and AEO", group: "Sell and grow", availability: "soon",
+    price: null, billing: "one_time",
+    blurb: "Available today by request from the Products menu on start50.co. Buying it here is coming soon.",
   },
   {
-    key: "blog-pack", name: "Blog content pack", group: "Sell and grow", availability: "soon",
-    price: addonPrice("blog-pack", 29), billing: "one_time",
-    blurb: "A set of written, on-brand blog posts.",
+    key: "blog-pack", name: "Blog posts", group: "Sell and grow", availability: "soon",
+    price: 10, from: true, billing: "one_time",
+    blurb: "Available today by request from the Products menu on start50.co. Buying it here is coming soon.",
   },
   {
     key: "booking", name: "Appointment booking", group: "Sell and grow", availability: "soon",

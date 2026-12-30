@@ -95,7 +95,7 @@ export default function PricingPage() {
         <SectionHeading
           eyebrow="Add-ons"
           title="Add what you need, from your dashboard"
-          lead="Each of these is bought inside your dashboard after your website is live. Nothing recurring is charged without you seeing it first."
+          lead="Website add-ons are bought inside your dashboard. Blog posts and SEO are ordered by request. Nothing recurring is charged without you seeing it first."
         />
         <div className="mx-auto mt-10 grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {addOns.map((a) => (

@@ -1,5 +1,6 @@
 import { ArrowUpRight, Quote } from "lucide-react";
 import { SHOWCASE } from "@/lib/content/showcase";
+import { Tilt } from "@/components/marketing/tilt";
 
 /** Homepage: real websites built by the Start50 team. Quotes appear only once approved by the person quoted. */
 export function Showcase() {
@@ -10,7 +11,8 @@ export function Showcase() {
       <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground">Live businesses, on custom sites we designed and built.</p>
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {SHOWCASE.map((s) => (
-          <article key={s.name} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white">
+          <Tilt key={s.name} max={3} className="rounded-2xl">
+          <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm transition-shadow duration-300 hover:shadow-2xl hover:shadow-navy/10">
             <a href={s.url} target="_blank" rel="noopener" className="group block overflow-hidden border-b border-border bg-neutral-100" aria-label={`Open ${s.name} website`}>
               <img src={s.image} alt={`Home page of the ${s.name} website`} loading="lazy" width={1200} height={750} className="aspect-[16/10] w-full object-cover object-top transition duration-500 group-hover:scale-[1.02]" />
             </a>
@@ -34,6 +36,7 @@ export function Showcase() {
               )}
             </div>
           </article>
+          </Tilt>
         ))}
       </div>
     </div>

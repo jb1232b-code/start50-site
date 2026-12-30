@@ -16,7 +16,23 @@ import { Button } from "@/components/ui/button";
 import { IdeaInput } from "@/components/marketing/idea-input";
 import { TwoWays } from "@/components/marketing/two-ways";
 import { Showcase } from "@/components/marketing/showcase";
+
+/** Real template previews for the closing wall: many kinds of business, many looks. */
+const WALL: string[] = (() => {
+  const kinds = ["restaurant", "photographer", "yoga-studio", "cafe", "florist", "personal-trainer", "salon", "bakery", "tuition-centre", "cleaning-service", "home-bakery", "personal-brand"];
+  const out: string[] = [];
+  for (let round = 0; round < 2; round++) {
+    kinds.forEach((industry, n) => {
+      const all = TEMPLATES.filter((t) => t.industry === industry);
+      const pick = all[(n * 5 + round * 7) % Math.max(all.length, 1)];
+      if (pick) out.push(templateThumb(pick.id));
+    });
+  }
+  return [...new Set(out)];
+})();
 import { HeroDemo, type HeroDemoItem } from "@/components/marketing/hero-demo";
+import { ClosingWall } from "@/components/marketing/closing-wall";
+import { Tilt } from "@/components/marketing/tilt";
 import { TEMPLATES, templateThumb } from "@/lib/catalog/templates";
 
 /** The animated hero demo: one sentence in, a real Start50 website out. */
@@ -31,7 +47,6 @@ const HERO_DEMOS: HeroDemoItem[] = ([
   return pick ? [{ kind, text, image: templateThumb(pick.id) }] : [];
 });
 import { Section, SectionHeading } from "@/components/marketing/section";
-import { CtaBand } from "@/components/marketing/cta-band";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
 import { packages } from "@/lib/content/pricing";
 import { faqs } from "@/lib/content/faqs";
@@ -49,7 +64,7 @@ const journey = [
   { icon: Globe, t: "Launch your website", status: "Live" },
   { icon: Palette, t: "Build your brand", status: "Coming soon" },
   { icon: Building2, t: "Set up the business", status: "Coming soon" },
-  { icon: Rocket, t: "Grow and run it", status: "Coming soon" },
+  { icon: Rocket, t: "Get found: SEO and blogs", status: "Live" },
 ];
 
 const comparison = [
@@ -137,7 +152,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative">
+          <Tilt className="rounded-3xl">
             <div className="rounded-3xl border border-border bg-white p-2 shadow-xl shadow-navy/5">
               <div className="rounded-2xl bg-brand-gradient p-8 text-white">
                 <p className="text-sm font-semibold text-white/80">Start50 Launch</p>
@@ -155,7 +170,7 @@ export default function HomePage() {
             <span className="absolute -bottom-3 -right-3 rounded-full bg-gold px-4 py-1.5 text-sm font-bold text-navy shadow-lg">
               ⚡ Live in ~30 min
             </span>
-          </div>
+          </Tilt>
         </div>
       </Section>
 
@@ -164,7 +179,7 @@ export default function HomePage() {
         <SectionHeading
           eyebrow="More than a website"
           title="Start with your website. More is coming."
-          lead="Websites are live today. Brand, business setup and growth services are on the way."
+          lead="Websites, blog posts and SEO are available today. Brand and business setup are on the way."
         />
         <div className="mt-10 grid gap-4 md:grid-cols-5">
           {journey.map((j, i) => (
@@ -296,8 +311,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* ---------- 12 · FINAL CTA ---------- */}
-      <CtaBand />
+      {/* ---------- 12 · CLOSING ---------- */}
+      <ClosingWall thumbs={WALL} />
     </>
   );
 }

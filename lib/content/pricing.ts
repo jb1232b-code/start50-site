@@ -76,6 +76,8 @@ export const addOns: { name: string; note: string; price?: string; soon?: boolea
   { name: "50 extra AI edits", price: "US$10", note: "For when the 10 free edits a day are used. They never expire." },
   { name: "Premium photo upgrade", price: "US$19", note: "New, higher-quality photos across your site." },
   { name: "Additional page", price: "US$5", note: "Add a sixth page to your site." },
+  { name: "Blog posts", price: "From US$10 a blog", note: "One at a time, or 50 at once. Ordered by request." },
+  { name: "SEO, GEO & AEO", price: "Price on request", note: "Basic, Business and Enterprise plans. Ordered by request." },
   { name: "Your own domain", soon: true, note: "Search, pay and it is connected for you. Yearly price shown before you pay." },
   { name: "Business email", soon: true, note: "A professional inbox on your own domain." },
 ];

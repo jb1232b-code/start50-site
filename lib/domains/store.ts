@@ -155,3 +155,33 @@ export async function siteIdForHost(host: string): Promise<string | null> {
   const d = data as { site_id: string | null; status: DomainStatus } | null;
   return d && d.site_id && ["active", "action_needed", "configuring"].includes(d.status) ? d.site_id : null;
 }
+
+/* ---- Serving a website on its owner's domain ---- */
+
+/** A host as a visitor's browser sends it, reduced to the stored form: lowercase, no port, no "www.". */
+export function normalizeHost(raw: string): string | null {
+  const host = decodeURIComponent(raw).trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "").replace(/^www\./, "");
+  return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ? host : null;
+}
+
+/** The public slug of the website a domain serves, or null when the domain is not one of ours. */
+export async function slugForHost(rawHost: string): Promise<string | null> {
+  const host = normalizeHost(rawHost);
+  if (!host) return null;
+  const siteId = await siteIdForHost(host);
+  if (!siteId) return null;
+  const { data } = await db().from("sites").select("slug:data->>publicSlug").eq("id", siteId).maybeSingle();
+  return (data as { slug: string | null } | null)?.slug ?? null;
+}
+
+/**
+ * The domains a website is really being served on (connected at the host, not merely bought
+ * or practised). The first one is the site's main address for search engines.
+ */
+export async function liveDomainsForSlug(slug: string): Promise<string[]> {
+  const { data: site } = await db().from("sites").select("id").eq("data->>publicSlug", slug).limit(1).maybeSingle();
+  if (!site) return [];
+  const { data } = await db().from("domains").select("name,status,host_state,created_at")
+    .eq("site_id", (site as { id: string }).id).in("status", ["active", "action_needed"]).order("created_at");
+  return ((data ?? []) as Pick<DomainRow, "name" | "host_state">[]).filter((d) => d.host_state?.connected === true).map((d) => d.name);
+}

@@ -21,6 +21,10 @@ export const packageSchema = z.object({
   highlight: z.boolean().optional(),
   /** Shown, but not yet on sale. */
   soon: z.boolean().optional(),
+  /** Priced per customer: shown as "Price on request", never as a number. */
+  quote: z.boolean().optional(),
+  /** What the price buys, e.g. "per blog" or "50 blogs". */
+  unit: z.string().optional(),
 });
 export type Package = z.infer<typeof packageSchema>;
 
@@ -76,6 +80,13 @@ export const productSchema = z.object({
   refund: z.string().optional(),
   availability: z.enum(["available", "coming_soon", "unavailable"]),
   popular: z.boolean().optional(),
+  /** Every package is priced per customer. */
+  quote: z.boolean().optional(),
+  /**
+   * How it is bought. "builder": in the website builder, paid online. "request": the customer
+   * sends a request, Start50 confirms the scope and sends a payment link. Default "builder".
+   */
+  orderBy: z.enum(["builder", "request"]).optional(),
   internal: internalCommercialSchema,
 });
 export type Product = z.infer<typeof productSchema>;

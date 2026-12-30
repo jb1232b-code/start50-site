@@ -1,32 +1,14 @@
 import Link from "next/link";
 import { CookieSettings } from "@/components/marketing/cookie-settings";
 import { Logo } from "@/components/brand/logo";
-import { Button } from "@/components/ui/button";
 import { footerNav, site } from "@/lib/site";
-import { ArrowRight, Mail, MessageCircle } from "lucide-react";
+import { Mail, MessageCircle } from "lucide-react";
 
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-navy text-white">
       <div className="pointer-events-none absolute inset-0 bg-navy-radial opacity-70" aria-hidden />
       <div className="pointer-events-none absolute inset-0 bg-dotgrid opacity-40" aria-hidden />
-
-      {/* CTA band */}
-      <div className="container relative border-b border-white/10 py-14">
-        <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <h2 className="max-w-xl text-3xl text-white md:text-4xl">
-              Your business website. <span className="text-gradient-brand">$50. 30 minutes.</span>
-            </h2>
-            <p className="mt-2 text-white/70">{site.tagline}</p>
-          </div>
-          <Button asChild size="lg">
-            <Link href="/build">
-              Start for $50 <ArrowRight className="size-5" />
-            </Link>
-          </Button>
-        </div>
-      </div>
 
       {/* Link columns */}
       <div className="container relative grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(4,1fr)]">

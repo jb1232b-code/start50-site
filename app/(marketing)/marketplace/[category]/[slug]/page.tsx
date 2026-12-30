@@ -51,6 +51,9 @@ export default async function ProductPage({
   // The website is built in the builder. Nothing else can be ordered yet.
   const startHref = "/build";
   const interestHref = `/contact?about=${encodeURIComponent(product.name)}`;
+  // Services delivered by the team are ordered by request: scope confirmed first, then a payment link.
+  const byRequest = !soon && product.orderBy === "request";
+  const orderHref = (pkg?: string) => `/contact?order=${encodeURIComponent(pkg ? `${product.name}: ${pkg}` : product.name)}`;
 
   return (
     <>
@@ -89,14 +92,15 @@ export default async function ProductPage({
               </div>
             </div>
             <div className="shrink-0 rounded-2xl border border-white/15 bg-white/5 p-6 text-center">
-              <p className="text-sm text-white/70">{soon ? "Coming soon · planned from" : "From"}</p>
+              <p className="text-sm text-white/70">{soon ? "Coming soon · planned from" : product.quote ? "Three plans" : "From"}</p>
               <p className="font-display text-4xl font-extrabold text-white">
-                {formatUSD(product.startingPrice)}
-                <span className="text-base font-medium text-white/70">{cadenceSuffix(product.startingCadence)}</span>
+                {product.quote ? <span className="text-2xl">Price on request</span> : formatUSD(product.startingPrice)}
+                {!product.quote && <span className="text-base font-medium text-white/70">{cadenceSuffix(product.startingCadence)}</span>}
               </p>
               <Button asChild className="mt-4 w-full" size="lg" variant={soon ? "outline-light" : "default"}>
-                <Link href={soon ? interestHref : startHref}>{soon ? "Tell me when it's ready" : "Get started"} <ArrowRight className="size-5" /></Link>
+                <Link href={soon ? interestHref : byRequest ? orderHref() : startHref}>{soon ? "Tell me when it's ready" : byRequest ? "Order now" : "Get started"} <ArrowRight className="size-5" /></Link>
               </Button>
+              {byRequest && <p className="mt-3 max-w-[15rem] text-xs text-white/60">You send a request, we confirm the details and send a secure payment link.</p>}
               {soon && <p className="mt-3 max-w-[15rem] text-xs text-white/60">Not on sale yet. Today you can build your $50 website.</p>}
             </div>
           </div>
@@ -117,7 +121,7 @@ export default async function ProductPage({
             >
               {pkg.highlight && !soon && !pkg.soon && (
                 <span className="absolute -top-3 left-6 rounded-full bg-violet px-3 py-0.5 text-[11px] font-bold text-white">
-                  Available now
+                  {byRequest ? "Recommended" : "Available now"}
                 </span>
               )}
               {(soon || pkg.soon) && (
@@ -127,8 +131,8 @@ export default async function ProductPage({
               )}
               <h3 className="text-lg text-navy">{pkg.name}</h3>
               <p className="mt-2 font-display text-3xl font-extrabold text-navy">
-                {formatUSD(pkg.price)}
-                <span className="ml-1 text-sm font-medium text-muted-foreground">{pkg.cadence}</span>
+                {pkg.quote ? <span className="text-xl">Price on request</span> : formatUSD(pkg.price)}
+                {!pkg.quote && <span className="ml-1 text-sm font-medium text-muted-foreground">{pkg.unit ?? pkg.cadence}</span>}
               </p>
               <p className="mt-2 text-sm text-muted-foreground">{pkg.summary}</p>
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-violet">
@@ -143,6 +147,10 @@ export default async function ProductPage({
               </ul>
               {soon || pkg.soon ? (
                 <p className="mt-5 rounded-full border border-dashed border-neutral-300 py-2.5 text-center text-sm font-semibold text-neutral-500">Coming soon</p>
+              ) : byRequest ? (
+                <Button asChild className="mt-5 w-full" variant={pkg.highlight ? "default" : "outline"}>
+                  <Link href={orderHref(pkg.name)}>{pkg.quote ? "Ask for a price" : "Order"}</Link>
+                </Button>
               ) : (
                 <Button asChild className="mt-5 w-full">
                   <Link href={startHref}>Build my website</Link>

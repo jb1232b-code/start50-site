@@ -1,10 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isOwnHost } from "./own-hosts.mjs";
 
 /** Refreshes the Supabase session cookie, guards /portal, and blocks the
  *  dev-only /preview generation routes in production (they call the LLM on load,
  *  so they must never be publicly reachable). Allowed locally via ALLOW_PREVIEW_ROUTES=1. */
 export async function middleware(request: NextRequest) {
+  // A customer's own domain serves only that customer's website. Start50's sign-in, dashboard
+  // and admin do not exist there, so nothing here runs for it: the address mapping in
+  // next.config.mjs then shows the website's own "not found" page for these paths.
+  if (!isOwnHost(request.headers.get("host"))) return NextResponse.next();
+
   if (request.nextUrl.pathname.startsWith("/preview")) {
     if (process.env.NODE_ENV === "production" && process.env.ALLOW_PREVIEW_ROUTES !== "1") {
       return new NextResponse(null, { status: 404 });

@@ -3,6 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { liveDomainsForSlug } from "@/lib/domains/store";
 import { createClient } from "@/lib/supabase/server";
 import { summarize } from "@/lib/checkout/summary";
 import type { CartItem, Customer, Order, TimelineEntry } from "@/lib/checkout/types";
@@ -214,7 +215,7 @@ export async function saveOwnedSite(siteId: string, userId: string, site: Genera
     .eq("id", siteId).eq("user_id", userId);
   if (error) throw new Error(error.message);
   // Old and new page lists: a removed page must stop being served too.
-  if (prev.publicSlug) refreshPublishedSite(prev.publicSlug, [...new Set([...(prev.pages ?? []), ...site.pages].map((p) => p.path))]);
+  if (prev.publicSlug) await refreshPublishedSite(prev.publicSlug, [...new Set([...(prev.pages ?? []), ...site.pages].map((p) => p.path))]);
 }
 
 /** Account state stored in a site row beside its content. */
@@ -268,7 +269,7 @@ export async function cacheHostingPaidThrough(siteId: string, paidThrough: strin
   const data = row.data as GeneratedSite & SiteAccountState;
   if (data.hosting?.paidThrough === paidThrough) return;
   await admin.from("sites").update({ data: { ...data, hosting: { paidThrough } } }).eq("id", siteId);
-  if (data.publicSlug) refreshPublishedSite(data.publicSlug, data.pages?.map((p) => p.path) ?? []);
+  if (data.publicSlug) await refreshPublishedSite(data.publicSlug, data.pages?.map((p) => p.path) ?? []);
 }
 
 /** Mark the owner's inbox as read up to now. */
@@ -285,10 +286,14 @@ export async function markInboxRead(siteId: string, userId: string): Promise<voi
  * called while a page is rendering it does nothing and the cache refreshes by itself within
  * ten minutes.
  */
-export function refreshPublishedSite(slug: string, pagePaths: string[]): void {
+export async function refreshPublishedSite(slug: string, pagePaths: string[]): Promise<void> {
   try {
-    revalidatePath(`/s/${slug}`);
-    for (const p of pagePaths) if (p !== "/") revalidatePath(`/s/${slug}${p}`);
+    // The same pages are also served on the owner's own domain, when they have one.
+    const domains = await liveDomainsForSlug(slug).catch(() => [] as string[]);
+    for (const base of [`/s/${slug}`, ...domains.map((d) => `/d/${d}`)]) {
+      revalidatePath(base);
+      for (const p of pagePaths) if (p !== "/") revalidatePath(`${base}${p}`);
+    }
   } catch { /* rendering: time-based refresh covers it */ }
 }
 
@@ -356,7 +361,7 @@ export async function updateSiteBySlug(slug: string, site: GeneratedSite): Promi
     .update({ data: { ...site, publicSlug: slug }, business_name: site.businessName })
     .eq("data->>publicSlug", slug);
   if (error) throw new Error(error.message);
-  refreshPublishedSite(slug, site.pages.map((p) => p.path));
+  await refreshPublishedSite(slug, site.pages.map((p) => p.path));
 }
 
 export async function getOrder(id: string): Promise<Order | null> {

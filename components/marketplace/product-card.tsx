@@ -5,6 +5,7 @@ import { formatUSD } from "@/lib/utils";
 import type { PublicProduct } from "@/lib/catalog/types";
 
 function priceLabel(p: PublicProduct) {
+  if (p.quote) return "";
   const suffix = p.startingCadence === "monthly" ? "/mo" : p.startingCadence === "yearly" ? "/yr" : "";
   return `${formatUSD(p.startingPrice)}${suffix}`;
 }
@@ -33,7 +34,9 @@ export function ProductCard({ product }: { product: PublicProduct }) {
       <h3 className="mt-4 text-lg text-navy">{product.name}</h3>
       <p className="mt-1 flex-1 text-sm text-muted-foreground">{product.tagline}</p>
       <div className="mt-4 flex items-center justify-between">
-        {soon ? (
+        {product.quote ? (
+          <span className="text-sm font-semibold text-navy">Price on request</span>
+        ) : soon ? (
           <span className="text-sm text-muted-foreground">Planned from {priceLabel(product)}</span>
         ) : (
           <span className="text-sm font-semibold text-navy">

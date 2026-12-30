@@ -27,7 +27,7 @@ const topics: { value: FormValues["topic"]; label: string }[] = [
 const field =
   "w-full rounded-xl border border-input bg-white px-4 py-3 text-[15px] text-navy outline-none transition-colors placeholder:text-muted-foreground focus:border-violet focus:ring-2 focus:ring-violet/20";
 
-export function ContactForm() {
+export function ContactForm({ order, about }: { order?: string; about?: string }) {
   const [sent, setSent] = useState(false);
   const {
     register,
@@ -35,7 +35,12 @@ export function ContactForm() {
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { topic: "sales" },
+    defaultValues: {
+      topic: "sales",
+      message: order
+        ? `I would like to order: ${order}\n\nMy website or business: \nAnything we should know: `
+        : about ? `Please tell me when this is available: ${about}\n\n` : "",
+    },
   });
 
   const onSubmit = (values: FormValues) => {
@@ -45,7 +50,7 @@ export function ContactForm() {
     const refLine = attribution.utm_source
       ? `\n\n— (ref: ${attribution.utm_source}/${attribution.utm_campaign ?? ""})`
       : "";
-    const subject = `Start50 enquiry: ${values.topic} — ${values.name}`;
+    const subject = order ? `Start50 order request: ${order} — ${values.name}` : `Start50 enquiry: ${values.topic} — ${values.name}`;
     const body = `${values.message}\n\nFrom: ${values.name} <${values.email}>${refLine}`;
     trackEvent("generate_lead", { topic: values.topic });
     window.location.href = `mailto:${site.contactEmail}?subject=${encodeURIComponent(

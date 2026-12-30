@@ -63,6 +63,10 @@ export const SUPPORT_LIBRARY: SupportEntry[] = [
   { topic: "Domains", q: "I already own a domain. Can I use it?", a: "Connecting a domain you already own is coming soon. Your domain will stay with your current provider and your email will keep working." },
   { topic: "Domains", q: "Do you offer .sg domains or business email?", a: "Not yet. Both are planned and will appear in your dashboard when they are ready." },
 
+  // ── Blogs and SEO ──
+  { topic: "Growth", q: "Do you write blog posts?", a: "Yes. A manual blog post is US$10 per blog. Automated blogs with bulk upload are US$50 and include 50 blogs. Automated blogs with preview and approve are US$100 and include 50 blogs, and you approve each one first. Order from the Blog Content page under Products; we confirm the details and send a secure payment link." },
+  { topic: "Growth", q: "Do you offer SEO, GEO or AEO?", a: "Yes, in three plans: Basic, Business and Enterprise. Basic gets your pages indexed on Google and Bing, sets up Search Console, Bing Webmaster Tools and your Google Business Profile, and makes your business details readable by AI assistants. Business and Enterprise add more. Prices are given on request from the SEO, GEO and AEO page under Products. Nobody can guarantee rankings and we do not promise them." },
+
   // ── Other ──
   { topic: "Other", q: "Do you build online shops, booking systems or company registration?", a: "Not yet. These are shown as Coming soon in the dashboard. Today Start50 builds business websites with a contact form and a products or menu section for display." },
   { topic: "Other", q: "Who owns my website content?", a: "You do. The words and pictures on your site are yours to use for your business." },

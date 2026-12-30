@@ -30,7 +30,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "Is Start50 only for websites?",
-    a: "Today, yes: the website is what you can buy, along with a few add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal). Your own domain, business email, online stores, SEO, branding and business setup are coming soon and are marked that way across the site.",
+    a: "No. Today you can buy the website, add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal), blog posts from US$10, and SEO, GEO and AEO plans. Your own domain, business email, online stores, branding and business setup are coming soon and are marked that way across the site.",
   },
   {
     q: "Are my payments secure?",

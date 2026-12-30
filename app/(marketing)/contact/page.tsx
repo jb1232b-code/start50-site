@@ -13,7 +13,14 @@ export const metadata: Metadata = {
 
 const whatsappHref = `https://wa.me/${site.whatsapp.replace(/[^0-9]/g, "")}`;
 
-export default function ContactPage() {
+/** Text from the address bar, reduced to something safe to show in the form. */
+const clean = (v: string | string[] | undefined) =>
+  (Array.isArray(v) ? v[0] : v)?.replace(/[^\p{L}\p{N} ,.:&()/'-]/gu, "").trim().slice(0, 120) || undefined;
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ order?: string | string[]; about?: string | string[] }> }) {
+  const sp = await searchParams;
+  const order = clean(sp.order);
+  const about = clean(sp.about);
   return (
     <>
       {/* Hero */}
@@ -35,12 +42,14 @@ export default function ContactPage() {
         <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           {/* Form */}
           <div className="rounded-3xl border border-border bg-white p-6 md:p-8">
-            <h2 className="text-xl text-navy">Send us a message</h2>
+            <h2 className="text-xl text-navy">{order ? "Send your order request" : "Send us a message"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              We usually reply within one business day.
+              {order
+                ? "We confirm the details and the price, then send you a secure payment link. Nothing is charged until you agree."
+                : "We usually reply within one business day."}
             </p>
             <div className="mt-6">
-              <ContactForm />
+              <ContactForm order={order} about={about} />
             </div>
           </div>
 
