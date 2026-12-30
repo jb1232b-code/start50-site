@@ -64,7 +64,7 @@ export const solutions: Solution[] = [
     eyebrow: "For enterprises & teams",
     name: "Enterprises",
     headline: "Simple sites and campaign pages in minutes, at a fixed price.",
-    lead: "Landing pages and small sites pile up in internal queues and tie up expensive teams. Start50 builds them in minutes for a fixed $50 each. Team features such as shared accounts and invoicing are coming soon; talk to us if you need them.",
+    lead: "Landing pages and small sites pile up in internal queues and tie up expensive teams. Start50 builds them in minutes for a fixed $50 each. Start50 is self-service; dedicated support is a separate offering for larger businesses, so talk to us if you need it.",
     painPoints: [
       "Campaign pages and microsites stuck in long internal queues",
       "Expensive teams tied up on repeatable, low-complexity builds",

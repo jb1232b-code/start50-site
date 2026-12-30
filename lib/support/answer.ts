@@ -20,7 +20,7 @@ import { site } from "@/lib/site";
 export interface ChatTurn { role: "user" | "assistant"; content: string }
 
 const UNSURE = "[[UNSURE]]";
-const FALLBACK = `I'm not able to answer that right now. Please email ${site.contactEmail} and a person will help you.`;
+const FALLBACK = `I'm not able to answer that right now. For an account or payment problem, email ${site.contactEmail} with your order number.`;
 
 const LIBRARY_TEXT = SUPPORT_LIBRARY.map((e, i) => `${i + 1}. [${e.topic}] Q: ${e.q}\nA: ${e.a}`).join("\n\n");
 

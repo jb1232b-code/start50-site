@@ -197,35 +197,34 @@ export const products: Product[] = [
     description:
       "We get your website indexed, listed and readable, so people find you on Google and Bing, on maps, and when they ask an AI assistant. Honest work, no guaranteed-ranking promises.",
     icon: "trendingUp",
-    startingPrice: 0,
+    startingPrice: 29.99,
     startingCadence: "one-time",
     popular: true,
-    quote: true,
     orderBy: "request",
     availability: "available",
     deliveryEstimate: "Agreed when you order",
     packages: [
-      { id: "seo-basic", name: "Basic", price: 0, quote: true, cadence: "one-time", summary: "Get indexed and listed.", deliveryEstimate: "Agreed when you order", features: [
+      { id: "seo-basic", name: "Basic", price: 29.99, cadence: "one-time", summary: "Get indexed and listed.", deliveryEstimate: "Agreed when you order", features: [
         "Your pages submitted to Google and Bing for indexing",
         "Sitemap, Google Search Console and Bing Webmaster Tools set up",
         "A clear title and description for every page",
         "Google Business Profile set up or tidied, linked to your site",
         "Business details marked up so AI assistants can read them",
       ] },
-      { id: "seo-business", name: "Business", price: 0, quote: true, cadence: "one-time", summary: "Be the answer in your area.", deliveryEstimate: "Agreed when you order", highlight: true, features: [
+      { id: "seo-business", name: "Business", price: 99.99, cadence: "one-time", summary: "Be the answer in your area.", deliveryEstimate: "Agreed when you order", highlight: true, features: [
         "Everything in Basic",
         "A keyword plan for your services and your area",
         "Question-and-answer content written for AI answers (GEO / AEO)",
         "Bing Places and Apple Maps listings",
         "Page speed and mobile checks, with fixes",
-        "A monthly report in plain words",
+        "A report in plain words: what was done and what to do next",
       ] },
       { id: "seo-enterprise", name: "Enterprise", price: 0, quote: true, cadence: "one-time", summary: "Several locations, languages or sites.", deliveryEstimate: "Agreed when you order", features: [
         "Everything in Business",
         "More than one location, language or website",
         "Competitor tracking",
         "An ongoing content plan, with blog posts",
-        "A named contact and a quarterly review",
+        "Dedicated support, agreed separately",
       ] },
     ],
     included: ["Indexing and listings set up for you", "On-page titles, descriptions and markup", "A written summary of what was done"],
@@ -233,7 +232,8 @@ export const products: Product[] = [
     faqs: [
       { q: "What are GEO and AEO?", a: "Generative and answer engine optimisation: making your business easy for AI assistants and answer boxes to understand and mention. In practice it means clear facts, structured details and direct answers to the questions customers ask." },
       { q: "Can you guarantee page 1?", a: "No, and anyone who does is not being honest. We do the proven work that gives you the best chance over time." },
-      { q: "How do I order?", a: "Send a request from this page. We confirm what is included and the price for your site, then send a secure payment link. Nothing is charged until you agree." },
+      { q: "How do I order?", a: "Send a request from this page. Basic is US$29.99 and Business is US$99.99, paid once. Enterprise is priced on request. We send a secure payment link, and nothing is charged until you agree." },
+      { q: "Is ongoing support included?", a: "No. Start50 is self-service: you pay for what you need, when you need it. Dedicated support is a separate offering, generally for larger businesses." },
     ],
     refund: REFUND_STD,
     internal: { fulfilmentCost: 45, supportCost: 5, paymentFeePct: 3, minContributionMargin: 40 },

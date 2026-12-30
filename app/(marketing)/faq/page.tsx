@@ -34,10 +34,10 @@ export default function FaqPage() {
       </Section>
 
       <CtaBand
-        title={<>Still have a question? <span className="text-gradient-brand">We&apos;re here.</span></>}
-        subtitle="Reach out any time — we usually reply within one business day."
-        secondaryHref="/contact"
-        secondaryLabel="Contact us"
+        title={<>Still have a question? <span className="text-gradient-brand">Ask the help assistant.</span></>}
+        subtitle="It is the Help button at the bottom right of every page, and it answers at once."
+        secondaryHref="/help"
+        secondaryLabel="Help centre"
       />
     </>
   );

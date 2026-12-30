@@ -64,7 +64,7 @@ export const packages: Package[] = [
       "Premium design pass",
       "Advanced on-page SEO",
       "Blog / resources section",
-      "30 days of post-launch support",
+      "Priority build",
     ],
     soon: true,
     cta: "Coming soon",
@@ -77,7 +77,7 @@ export const addOns: { name: string; note: string; price?: string; soon?: boolea
   { name: "Premium photo upgrade", price: "US$19", note: "New, higher-quality photos across your site." },
   { name: "Additional page", price: "US$5", note: "Add a sixth page to your site." },
   { name: "Blog posts", price: "From US$10 a blog", note: "One at a time, or 50 at once. Ordered by request." },
-  { name: "SEO, GEO & AEO", price: "Price on request", note: "Basic, Business and Enterprise plans. Ordered by request." },
+  { name: "SEO, GEO & AEO", price: "From US$29.99", note: "Basic US$29.99, Business US$99.99, Enterprise on request." },
   { name: "Your own domain", soon: true, note: "Search, pay and it is connected for you. Yearly price shown before you pay." },
   { name: "Business email", soon: true, note: "A professional inbox on your own domain." },
 ];

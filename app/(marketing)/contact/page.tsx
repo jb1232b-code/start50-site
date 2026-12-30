@@ -8,7 +8,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Get in touch with Start50. Start a project, ask about an order, or explore a partnership — we're happy to help.",
+    "Contact Start50 to order a service, ask about dedicated support, or report an account or payment problem.",
 };
 
 const whatsappHref = `https://wa.me/${site.whatsapp.replace(/[^0-9]/g, "")}`;
@@ -32,7 +32,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             Let&apos;s <span className="text-gradient-brand">talk</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-white/75">
-            Whether you&apos;re ready to launch or just have a question, we&apos;d love to hear from you.
+            Order a service, ask about dedicated support, or report an account or payment problem. For everything else, the help assistant answers at once.
           </p>
         </div>
         <div className="rule-brand" />
@@ -46,7 +46,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-sm text-muted-foreground">
               {order
                 ? "We confirm the details and the price, then send you a secure payment link. Nothing is charged until you agree."
-                : "We usually reply within one business day."}
+                : "For how-to questions, the Help button at the bottom right answers at once."}
             </p>
             <div className="mt-6">
               <ContactForm order={order} about={about} />
@@ -88,9 +88,11 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 <Clock className="size-5" />
               </span>
               <div>
-                <h3 className="font-semibold text-navy">Response time</h3>
+                <h3 className="font-semibold text-navy">How support works</h3>
                 <p className="text-sm text-muted-foreground">
-                  Typically within one business day, Monday to Friday.
+                  Start50 is self-service, with an AI help assistant. There is no dedicated customer
+                  service and no guaranteed response time. Dedicated support is a separate offering
+                  for larger businesses.
                 </p>
               </div>
             </div>

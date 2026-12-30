@@ -8,7 +8,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Help centre",
   description:
-    "Get help with Start50 — getting started, billing, domains, editing your site and support.",
+    "Self-service help for Start50: getting started, billing, hosting, editing your site, and the AI help assistant.",
 };
 
 const topics = [
@@ -17,7 +17,7 @@ const topics = [
   { icon: Globe, title: "Hosting & domains", body: "Your Start50 address, hosting renewal, and your own domain (coming soon).", href: "/pricing" },
   { icon: Pencil, title: "Editing your site", body: "How to change words, photos, colours and pages by chat.", href: "/faq" },
   { icon: ShieldCheck, title: "Privacy & security", body: "How we handle your data and keep payments secure.", href: "/legal/privacy" },
-  { icon: LifeBuoy, title: "Contact support", body: "Can't find an answer? Reach a human directly.", href: "/contact" },
+  { icon: LifeBuoy, title: "Account or payment problem", body: "Something you cannot fix from your dashboard? Email us with your order number.", href: "/contact" },
 ];
 
 export default function HelpPage() {
@@ -31,7 +31,7 @@ export default function HelpPage() {
             How can we <span className="text-gradient-brand">help?</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-white/75">
-            Browse common topics, or reach out and we&apos;ll point you in the right direction.
+            Start50 is self-service. Browse the topics below, or ask the help assistant at the bottom right: it answers at once.
           </p>
         </div>
         <div className="rule-brand" />
@@ -58,13 +58,15 @@ export default function HelpPage() {
         </div>
 
         <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-border bg-softwhite p-6 text-center">
-          <h2 className="text-lg text-navy">Still need a hand?</h2>
+          <h2 className="text-lg text-navy">How support works</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Email{" "}
+            Start50 keeps prices low by being self-service: you manage everything from your dashboard, with an
+            AI help assistant on every page. There is no dedicated customer service and no guaranteed response
+            time. For an account or payment problem, email{" "}
             <a href={`mailto:${site.contactEmail}`} className="font-semibold text-violet hover:underline">
               {site.contactEmail}
-            </a>{" "}
-            or message us on WhatsApp {site.whatsapp}.
+            </a>
+            . Dedicated support is a separate offering for larger businesses.
           </p>
         </div>
       </Section>

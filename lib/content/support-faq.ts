@@ -65,14 +65,16 @@ export const SUPPORT_LIBRARY: SupportEntry[] = [
 
   // ── Blogs and SEO ──
   { topic: "Growth", q: "Do you write blog posts?", a: "Yes. A manual blog post is US$10 per blog. Automated blogs with bulk upload are US$50 and include 50 blogs. Automated blogs with preview and approve are US$100 and include 50 blogs, and you approve each one first. Order from the Blog Content page under Products; we confirm the details and send a secure payment link." },
-  { topic: "Growth", q: "Do you offer SEO, GEO or AEO?", a: "Yes, in three plans: Basic, Business and Enterprise. Basic gets your pages indexed on Google and Bing, sets up Search Console, Bing Webmaster Tools and your Google Business Profile, and makes your business details readable by AI assistants. Business and Enterprise add more. Prices are given on request from the SEO, GEO and AEO page under Products. Nobody can guarantee rankings and we do not promise them." },
+  { topic: "Growth", q: "Do you offer SEO, GEO or AEO?", a: "Yes, in three plans: Basic, Business and Enterprise. Basic gets your pages indexed on Google and Bing, sets up Search Console, Bing Webmaster Tools and your Google Business Profile, and makes your business details readable by AI assistants. Business and Enterprise add more. Basic is US$29.99 and Business is US$99.99, each paid once; Enterprise is priced on request. Order from the SEO, GEO and AEO page under Products. Nobody can guarantee rankings and we do not promise them." },
 
   // ── Other ──
   { topic: "Other", q: "Do you build online shops, booking systems or company registration?", a: "Not yet. These are shown as Coming soon in the dashboard. Today Start50 builds business websites with a contact form and a products or menu section for display." },
   { topic: "Other", q: "Who owns my website content?", a: "You do. The words and pictures on your site are yours to use for your business." },
   { topic: "Other", q: "Is my data safe?", a: "Your site and account are stored with established hosting and database providers, connections are encrypted, and card payments are handled by Stripe. Details are in the Privacy policy." },
   { topic: "Other", q: "How do cookies work on this site?", a: "Only essential cookies are used unless you switch on measurement cookies. You can change your choice at any time with the Cookie settings link at the bottom of any page." },
-  { topic: "Other", q: "How do I contact a person?", a: `Email ${email}. Include your order number if you have one.` },
+  { topic: "Support", q: "What support is included?", a: "Start50 is self-service, so that it stays affordable and you pay only for what you need. You manage everything yourself from your dashboard, and this help assistant answers questions at any time. There is no dedicated customer service team and no guaranteed response time." },
+  { topic: "Support", q: "Can I get dedicated support or a service agreement?", a: `Dedicated support is a separate offering, generally for larger businesses with several products or sites. Email ${email} to ask about it.` },
+  { topic: "Other", q: "How do I contact a person?", a: `Start50 has no customer service desk: most things are done from your dashboard, and this assistant can explain how. For an account or payment problem you cannot solve there, email ${email} with your order number. There is no guaranteed response time.` },
 ];
 
 /** Questions offered as one-tap starters in the help window. */

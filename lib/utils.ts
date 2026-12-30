@@ -11,7 +11,8 @@ export function formatUSD(amount: number, opts?: { cents?: boolean }) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    minimumFractionDigits: opts?.cents ? 2 : 0,
-    maximumFractionDigits: opts?.cents ? 2 : 0,
+    // Whole-dollar prices stay short ($50); a price with cents always shows them ($29.99).
+    minimumFractionDigits: opts?.cents || !Number.isInteger(amount) ? 2 : 0,
+    maximumFractionDigits: opts?.cents || !Number.isInteger(amount) ? 2 : 0,
   }).format(amount);
 }

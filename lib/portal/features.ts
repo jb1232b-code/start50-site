@@ -99,7 +99,7 @@ export const FEATURES: Feature[] = [
   },
   {
     key: "seo-enhance", name: "SEO, GEO and AEO", group: "Sell and grow", availability: "soon",
-    price: null, billing: "one_time",
+    price: 29.99, from: true, billing: "one_time",
     blurb: "Available today by request from the Products menu on start50.co. Buying it here is coming soon.",
   },
   {

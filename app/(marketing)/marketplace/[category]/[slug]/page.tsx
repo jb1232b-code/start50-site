@@ -92,7 +92,7 @@ export default async function ProductPage({
               </div>
             </div>
             <div className="shrink-0 rounded-2xl border border-white/15 bg-white/5 p-6 text-center">
-              <p className="text-sm text-white/70">{soon ? "Coming soon · planned from" : product.quote ? "Three plans" : "From"}</p>
+              <p className="text-sm text-white/70">{soon ? "Coming soon · planned from" : product.quote ? "Priced for you" : "From"}</p>
               <p className="font-display text-4xl font-extrabold text-white">
                 {product.quote ? <span className="text-2xl">Price on request</span> : formatUSD(product.startingPrice)}
                 {!product.quote && <span className="text-base font-medium text-white/70">{cadenceSuffix(product.startingCadence)}</span>}

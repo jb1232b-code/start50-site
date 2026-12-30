@@ -30,8 +30,9 @@ export default function PricingPage() {
             Your website. <span className="text-gradient-brand">$50</span>, once.
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/75">
-            Your first year of hosting is included. From year two, hosting is US$39 a year,
-            and it is never charged automatically.
+            Pay only for what you need, when you need it. Your first year of hosting is included;
+            from year two it is US$39 a year, never charged automatically. Self-service, with an AI
+            help assistant.
           </p>
         </div>
         <div className="rule-brand" />

@@ -83,8 +83,7 @@ export const PACKAGES: WebsitePackage[] = [
 export const ADDONS: WebsiteAddon[] = [
   { id: "extra-page", name: "Additional page", price: 5, status: "auto", blurb: "Add another page — we build it into your site straight away." },
   { id: "product-catalogue", name: "Product catalogue", price: 29, status: "auto", blurb: "A browsable products/menu section (display only — not a checkout)." },
-  { id: "pro-logo", name: "Professional logo", price: 15, status: "assisted", blurb: "A custom AI-crafted logo mark for your brand." },
-  { id: "human-assist", name: "Human-assisted customisation", price: 49, from: true, status: "assisted", blurb: "Want it just-so? We tailor it with you." },
+  { id: "pro-logo", name: "Professional logo", price: 15, status: "soon", blurb: "A custom AI-crafted logo mark for your brand." },
   { id: "whatsapp", name: "WhatsApp button", price: 5, status: "soon", blurb: "One-tap chat-to-WhatsApp on every page." },
   { id: "advanced-form", name: "Advanced contact form", price: 9, status: "soon", blurb: "More fields, routing and spam protection." },
   { id: "ai-credits", name: "Extra AI editing credits", price: 10, status: "soon", blurb: "Keep refining past your free allowance." },

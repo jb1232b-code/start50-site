@@ -29,6 +29,10 @@ export const faqs: Faq[] = [
     a: "You see your finished website before you pay, so you only pay for a site you like. After payment, the refund policy applies; it is linked at the bottom of every page.",
   },
   {
+    q: "What support do I get?",
+    a: "Start50 is built for people who prefer to pay only for what they need. It is self-service: you run everything from your dashboard, and an AI help assistant answers questions at any time. There is no dedicated customer service and no guaranteed response time. Dedicated support is a separate offering, generally for larger businesses.",
+  },
+  {
     q: "Is Start50 only for websites?",
     a: "No. Today you can buy the website, add-ons in your dashboard (extra edits, a photo upgrade, an extra page and hosting renewal), blog posts from US$10, and SEO, GEO and AEO plans. Your own domain, business email, online stores, branding and business setup are coming soon and are marked that way across the site.",
   },
