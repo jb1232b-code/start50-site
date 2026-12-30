@@ -26,7 +26,7 @@ export const site = {
   tagline: "From Idea to Income, Faster.",
   pitch: "Your Business Website. $50. 30 Minutes.",
   url: "https://start50.co",
-  contactEmail: "jb1232b@gmail.com",
+  contactEmail: "support@start50.co",
   whatsapp: "+65 8163 5074",
   locale: "en",
   currency: "USD",
