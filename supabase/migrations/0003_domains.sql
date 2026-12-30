@@ -73,13 +73,16 @@ alter table public.site_versions     enable row level security;
 
 -- A signed-in customer may read their own domains and their own site history. Everything
 -- else, and every write, goes through the server with the service role.
-drop policy if exists domains_select_own on public.domains;
-create policy domains_select_own on public.domains for select using (auth.uid() = user_id);
-
-drop policy if exists site_versions_select_own on public.site_versions;
-create policy site_versions_select_own on public.site_versions for select
-  using (exists (select 1 from public.sites s where s.id = site_id and s.user_id = auth.uid()));
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'domains' and policyname = 'domains_select_own') then
+    create policy domains_select_own on public.domains for select using (auth.uid() = user_id);
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'site_versions' and policyname = 'site_versions_select_own') then
+    create policy site_versions_select_own on public.site_versions for select
+      using (exists (select 1 from public.sites s where s.id = site_id and s.user_id = auth.uid()));
+  end if;
+end $$;
 
 grant all on public.domains, public.provisioning_jobs, public.audit_events, public.site_versions to service_role;
-grant usage, select on all sequences in schema public to service_role;
 grant select on public.domains, public.site_versions to authenticated;
