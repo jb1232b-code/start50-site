@@ -2,6 +2,7 @@ import "server-only";
 import { sendAlert } from "@/lib/ops/alert";
 import type { HostingProvider } from "@/lib/hosting/types";
 import { DomainProviderError, type DomainProvider } from "./types";
+import { pickForPurchase } from "./choose";
 import {
   audit, claimDueJobs, enqueueJob, finishJob, getDomain, retryJob, stopJob, updateDomain,
   type DomainRow, type JobRow,
@@ -26,7 +27,8 @@ const VERIFY_EVERY_SECONDS = 60;
 const VERIFY_GIVE_UP_AFTER = 180; // attempts: about three hours
 
 export interface ProvisionDeps {
-  registrar: DomainProvider;
+  /** Every registrar that may be bought from, for the cheapest price and for fallback. */
+  registrars: DomainProvider[];
   hosting: HostingProvider;
   /** Give the customer's payment back for this domain. Returns a short reference. */
   refundPayment(domain: DomainRow): Promise<string>;
@@ -34,26 +36,45 @@ export interface ProvisionDeps {
 
 type Outcome = { next?: { step: JobRow["step"]; delay?: number }; note?: string };
 
+/** The registrar that holds (or is chosen for) this domain. */
+function registrarOf(d: DomainRow, deps: ProvisionDeps): DomainProvider {
+  const found = deps.registrars.find((r) => r.id === d.provider) ?? deps.registrars[0];
+  if (!found) throw new DomainProviderError("No registrar is connected.", "temporary");
+  return found;
+}
+
 async function register(d: DomainRow, job: JobRow, deps: ProvisionDeps): Promise<Outcome> {
   if (d.provider_ref.orderId) return { next: { step: "records" } }; // already registered on an earlier attempt
   if (!d.registrant) throw new DomainProviderError("No owner details were given.", "rejected");
   await updateDomain(d.id, { status: "registering" });
-  // Check once more that the name is free and costs what was quoted, in the same moment we buy it.
-  const [q] = await deps.registrar.quote([d.name]);
-  if (!q?.available || q.premium || q.registerCost == null) throw new DomainProviderError("The name was taken before it could be registered.", "unavailable");
-  const quoted = d.provider_ref.quotedCost ?? q.registerCost;
-  if (q.registerCost > quoted + 0.005) throw new DomainProviderError(`The registrar's price rose from ${quoted} to ${q.registerCost}.`, "price_changed");
-  const reg = await deps.registrar.register(d.name, d.registrant, { key: job.idempotency_key, expectedCost: q.registerCost });
+  // Ask every registrar again, in the same moment we buy: the name must still be free, and at
+  // a cost no higher than the one the customer's price was based on. If the registrar that was
+  // quoted is down or dearer, another one at or below that cost is used instead.
+  const settled = await Promise.allSettled(deps.registrars.map((r) => r.quote([d.name])));
+  const fresh = settled.flatMap((r, i) => (r.status === "fulfilled" ? [{ provider: deps.registrars[i].id, quotes: r.value }] : []));
+  if (!fresh.length) throw new DomainProviderError("No registrar answered.", "temporary");
+  const anyFree = fresh.some((f) => f.quotes[0]?.available && !f.quotes[0].premium);
+  const quoted = d.provider_ref.quotedCost ?? Math.min(...fresh.map((f) => f.quotes[0]?.registerCost ?? Infinity));
+  const choice = pickForPurchase(d.name, quoted, d.provider, fresh);
+  if (!choice) {
+    if (!anyFree && fresh.length < deps.registrars.length) throw new DomainProviderError("Not every registrar answered; trying again.", "temporary");
+    throw anyFree
+      ? new DomainProviderError(`No registrar offers the name at or below the quoted cost of ${quoted}.`, "price_changed")
+      : new DomainProviderError("The name was taken before it could be registered.", "unavailable");
+  }
+  const registrar = deps.registrars.find((r) => r.id === choice.provider)!;
+  if (registrar.id !== d.provider) await updateDomain(d.id, { provider: registrar.id });
+  const reg = await registrar.register(d.name, d.registrant, { key: job.idempotency_key, expectedCost: choice.cost });
   await updateDomain(d.id, {
-    status: "configuring", registered_at: new Date().toISOString(), expires_at: reg.expiresAt,
+    status: "configuring", provider: registrar.id, registered_at: new Date().toISOString(), expires_at: reg.expiresAt,
     provider_ref: { ...d.provider_ref, orderId: reg.providerOrderId, cost: reg.providerCost },
   });
-  await audit("system", "domain.registered", `domain:${d.name}`, { provider: deps.registrar.id, order: reg.providerOrderId, expires: reg.expiresAt });
+  await audit("system", "domain.registered", `domain:${d.name}`, { provider: registrar.id, order: reg.providerOrderId, expires: reg.expiresAt });
   return { next: { step: "records" } };
 }
 
 async function records(d: DomainRow, _job: JobRow, deps: ProvisionDeps): Promise<Outcome> {
-  await deps.registrar.setWebRecords(d.name, deps.hosting.target);
+  await registrarOf(d, deps).setWebRecords(d.name, deps.hosting.target);
   return { next: { step: "attach" } };
 }
 
@@ -64,7 +85,7 @@ async function attach(d: DomainRow, _job: JobRow, deps: ProvisionDeps): Promise<
 
 async function verify(d: DomainRow, job: JobRow, deps: ProvisionDeps): Promise<Outcome> {
   const host = await deps.hosting.domainStatus(d.name);
-  const state = await deps.registrar.state(d.name).catch(() => null);
+  const state = await registrarOf(d, deps).state(d.name).catch(() => null);
   const verification = state
     ? { verified: state.registrantVerified, verificationId: state.verificationId, checkedAt: new Date().toISOString() }
     : d.verification;
@@ -84,7 +105,7 @@ async function refund(d: DomainRow, job: JobRow, deps: ProvisionDeps): Promise<O
   let registrarRefund: number | undefined;
   if (d.provider_ref.orderId && d.provider_ref.refunded == null) {
     // The name was bought but could not be finished: hand it back to the registrar where its rules allow.
-    registrarRefund = (await deps.registrar.refund(d.provider_ref.orderId, `${job.idempotency_key}:registrar`)).refunded;
+    registrarRefund = (await registrarOf(d, deps).refund(d.provider_ref.orderId, `${job.idempotency_key}:registrar`)).refunded;
     await updateDomain(d.id, { provider_ref: { ...d.provider_ref, refunded: registrarRefund } });
   }
   const ref = await deps.refundPayment(d);
