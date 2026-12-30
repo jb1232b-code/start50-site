@@ -45,11 +45,7 @@ export function IdeaInput() {
         <IdeaHelper compact onPick={setIdea} />
       </div>
       <p className="mt-3 pl-2 text-[12.5px] text-white/70">
-        Prefer to start from a design?{" "}
-        <Link href="/templates" className="font-semibold text-gold underline-offset-2 hover:underline">Choose from 1,200+ templates</Link>, then change anything by chat.
-      </p>
-      <p className="mt-1.5 pl-2 text-[12.5px] text-white/60">
-        No account needed to start · Guest checkout · Clear scope before you pay
+        Or <Link href="/templates" className="font-semibold text-gold underline-offset-2 hover:underline">pick from 1,200+ templates</Link> · No account needed to start
       </p>
     </div>
   );

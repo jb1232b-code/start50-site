@@ -7,9 +7,7 @@ export function Showcase() {
     <div>
       <p className="text-center text-[12px] font-bold uppercase tracking-wider text-violet">Our work</p>
       <h2 className="mx-auto mt-2 max-w-2xl text-balance text-center text-3xl text-navy md:text-4xl">Websites built by the Start50 team</h2>
-      <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-muted-foreground">
-        Live businesses running on sites we designed and built. These are custom projects; the same team and tools are behind every Start50 website.
-      </p>
+      <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground">Live businesses, on custom sites we designed and built.</p>
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {SHOWCASE.map((s) => (
           <article key={s.name} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white">

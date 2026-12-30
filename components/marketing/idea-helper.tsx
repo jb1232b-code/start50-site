@@ -24,7 +24,7 @@ export function IdeaHelper({ onPick, compact = false, tone = "dark" }: { onPick:
   return (
     <div className="text-left">
       <p className={`flex items-center gap-1.5 text-xs font-semibold ${muted}`}>
-        <Lightbulb className="size-3.5" /> Not sure what to write? Tap an example, then change it to fit you.
+        <Lightbulb className="size-3.5" /> {compact ? "Not sure what to write? Tap one:" : "Not sure what to write? Tap an example, then change it to fit you."}
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {examples.map((e) => (
