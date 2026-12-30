@@ -11,6 +11,29 @@ export type Solution = {
   painPoints: string[];
   outcomes: { title: string; body: string }[];
   recommended: { title: string; href: string }[];
+  /** One short, bold line that sums the page up. */
+  statement: string;
+  /** How this kind of customer uses Start50, in three steps. Must match the real process. */
+  steps: { title: string; body: string }[];
+  /** Kinds of business whose real templates are shown as examples (ids from the template catalogue). */
+  industries: string[];
+  /** Where to go next on the site. */
+  explore: { title: string; body: string; href: string }[];
+  /** The closing line of the page. */
+  closing: string;
+};
+
+const EXPLORE = {
+  templates: { title: "Templates", body: "1,200+ designs for 100+ kinds of business.", href: "/templates" },
+  pricing: { title: "Pricing", body: "$50 once. Hosting US$39 a year from year two.", href: "/pricing" },
+  how: { title: "How it works", body: "From one sentence to a live site, step by step.", href: "/how-it-works" },
+  blogs: { title: "Blog posts", body: "From US$10 a blog, or 50 at once.", href: "/marketplace/content/blog-content" },
+  seo: { title: "SEO, GEO & AEO", body: "Get found on Google, Bing and in AI answers. From US$29.99.", href: "/marketplace/growth/seo-geo-aeo" },
+  setup: { title: "Business setup plan", body: "A simple checklist for starting your business.", href: "/business-setup/plan" },
+  faq: { title: "Questions, answered", body: "What you get, what it costs, how support works.", href: "/faq" },
+  partners: { title: "Partner programme", body: "Coming soon. Register your interest.", href: "/partners" },
+  contact: { title: "Dedicated support", body: "A separate offering for larger businesses. Ask us.", href: "/contact" },
+  soon: { title: "What is coming", body: "Domains, email, stores and more.", href: "/marketplace" },
 };
 
 export const solutions: Solution[] = [
@@ -35,6 +58,15 @@ export const solutions: Solution[] = [
       { title: "Build my website", href: "/build" },
       { title: "Browse templates", href: "/templates" },
     ],
+    statement: "Stop planning the website. Have one tonight.",
+    steps: [
+      { title: "Say what your business is", body: "One sentence. Or pick a template that is close and change it." },
+      { title: "See your website", body: "Designed, written and illustrated in a minute or two. Change anything by chat. Nothing is charged yet." },
+      { title: "Go live for $50", body: "Pay once, create your account, and your site is online. Share the link the same evening." },
+    ],
+    industries: ["personal-brand", "home-bakery", "online-tutoring", "photographer", "handmade-crafts", "personal-trainer"],
+    explore: [EXPLORE.templates, EXPLORE.how, EXPLORE.pricing, EXPLORE.setup, EXPLORE.seo, EXPLORE.faq],
+    closing: "Your idea deserves a real address.",
   },
   {
     slug: "sme",
@@ -42,7 +74,7 @@ export const solutions: Solution[] = [
     eyebrow: "For small businesses",
     name: "Small businesses",
     headline: "A professional website for your business, without the agency bill.",
-    lead: "An outdated or missing website costs you customers. Start50 builds a clean, credible site for $50 that you can change yourself by chat. Marketing, store and IT services are coming soon to the same place.",
+    lead: "An outdated or missing website costs you customers. Start50 builds a clean, credible site for $50 that you can change yourself by chat. Add SEO and blog posts when you want more customers to find you.",
     painPoints: [
       "An outdated or missing website costs you customers",
       "Juggling separate vendors for site, marketing and IT is costly and slow",
@@ -57,6 +89,15 @@ export const solutions: Solution[] = [
       { title: "Build my website", href: "/build" },
       { title: "See pricing", href: "/pricing" },
     ],
+    statement: "Look as good online as you are in person.",
+    steps: [
+      { title: "Describe your business", body: "What you do, where you are, what you sell. Or start from a template made for your trade." },
+      { title: "Check it and change it", body: "Your services, opening hours, photos and contact form, ready to review. Change anything by typing." },
+      { title: "Go live and get enquiries", body: "Pay $50 once. Customer messages arrive in your dashboard. Add SEO or blog posts when you want more traffic." },
+    ],
+    industries: ["restaurant", "salon", "cleaning-service", "dental-clinic", "tuition-centre", "plumber"],
+    explore: [EXPLORE.templates, EXPLORE.pricing, EXPLORE.seo, EXPLORE.blogs, EXPLORE.how, EXPLORE.faq],
+    closing: "The website your business should already have.",
   },
   {
     slug: "enterprise",
@@ -79,6 +120,15 @@ export const solutions: Solution[] = [
       { title: "Build a website", href: "/build" },
       { title: "Talk to us", href: "/contact" },
     ],
+    statement: "Small sites should not need a project plan.",
+    steps: [
+      { title: "Brief it in a sentence", body: "A campaign, an event, a product line, a location. Describe it or start from a template." },
+      { title: "Review it the same hour", body: "A complete site to look at in a minute or two. Adjust the words and look by chat before anyone pays." },
+      { title: "Publish at a fixed cost", body: "$50 per site, hosting US$39 a year from year two. No retainers and nothing charged automatically." },
+    ],
+    industries: ["consulting", "saas-startup", "it-services", "event-planner", "recruitment", "real-estate"],
+    explore: [EXPLORE.contact, EXPLORE.pricing, EXPLORE.seo, EXPLORE.templates, EXPLORE.how, EXPLORE.faq],
+    closing: "Ship the small site today.",
   },
   {
     slug: "agencies",
@@ -101,6 +151,15 @@ export const solutions: Solution[] = [
       { title: "Partner programme", href: "/partners" },
       { title: "Talk to us", href: "/contact" },
     ],
+    statement: "Say yes to the small jobs again.",
+    steps: [
+      { title: "Take the brief", body: "Put your client's business into one or two sentences, or choose a template for their trade." },
+      { title: "Build it in the meeting", body: "A finished site in a minute or two. Refine it by chat while the client watches." },
+      { title: "Hand it over", body: "$50 per site. Your client can keep editing it themselves by chat, so small changes stop coming back to you." },
+    ],
+    industries: ["marketing-agency", "web-design", "graphic-design", "restaurant", "law-firm", "gym"],
+    explore: [EXPLORE.partners, EXPLORE.templates, EXPLORE.pricing, EXPLORE.blogs, EXPLORE.seo, EXPLORE.how],
+    closing: "More clients served. Same team.",
   },
 ];
 

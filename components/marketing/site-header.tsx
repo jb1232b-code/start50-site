@@ -49,7 +49,7 @@ export function SiteHeader() {
   return (
     <>
     <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-white/85 backdrop-blur-md">
-      <div className="container flex h-16 items-center gap-6">
+      <div className="container flex h-16 items-center gap-3 xl:gap-6">
         <Logo />
 
         {/* Desktop nav */}
@@ -64,7 +64,7 @@ export function SiteHeader() {
               >
                 <button
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy",
+                    "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy xl:px-3.5",
                     open === entry.label && "text-navy"
                   )}
                   aria-expanded={open === entry.label}
@@ -80,7 +80,7 @@ export function SiteHeader() {
               <Link
                 key={entry.label}
                 href={entry.href}
-                className="rounded-full px-3.5 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy"
+                className="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy xl:px-3.5"
               >
                 {entry.label}
               </Link>
@@ -91,7 +91,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           <Link
             href="/login"
-            className="hidden rounded-full px-3 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy sm:inline-flex"
+            className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-navy/80 transition-colors hover:text-navy sm:inline-flex"
           >
             Log in
           </Link>

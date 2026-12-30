@@ -12,7 +12,12 @@ import { Button } from "@/components/ui/button";
  *
  * Motion is slow on purpose. People who ask their device for less motion get a still wall.
  */
-export function ClosingWall({ thumbs }: { thumbs: string[] }) {
+export function ClosingWall({
+  thumbs,
+  eyebrow = "1,200+ designs. One is yours.",
+  title = <>Your business, <span className="text-gradient-brand">online tonight.</span></>,
+  sub = "One sentence. A minute or two. $50, once.",
+}: { thumbs: string[]; eyebrow?: string; title?: React.ReactNode; sub?: string }) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);
 
@@ -76,11 +81,9 @@ export function ClosingWall({ thumbs }: { thumbs: string[] }) {
         style={{ background: "radial-gradient(ellipse 58% 62% at 50% 50%, rgba(7,6,26,0.96) 0%, rgba(7,6,26,0.82) 45%, rgba(7,6,26,0) 78%), linear-gradient(to bottom, #07061a 0%, rgba(7,6,26,0) 22%, rgba(7,6,26,0) 78%, #07061a 100%)" }} />
 
       <div className="container pointer-events-none relative flex min-h-[640px] flex-col items-center justify-center py-24 text-center md:min-h-[720px]">
-        <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-white/55">1,200+ designs. One is yours.</p>
-        <h2 className="mt-5 max-w-3xl text-balance text-5xl leading-[1.02] text-white md:text-7xl">
-          Your business, <span className="text-gradient-brand">online tonight.</span>
-        </h2>
-        <p className="mt-5 max-w-md text-lg text-white/65">One sentence. A minute or two. $50, once.</p>
+        <p className="text-[12px] font-bold uppercase tracking-[0.22em] text-white/55">{eyebrow}</p>
+        <h2 className="mt-5 max-w-3xl text-balance text-5xl leading-[1.02] text-white md:text-7xl">{title}</h2>
+        <p className="mt-5 max-w-md text-lg text-white/65">{sub}</p>
         <div className="pointer-events-auto mt-9 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg">
             <Link href="/build">Start for $50 <ArrowRight className="size-5" /></Link>
