@@ -200,7 +200,7 @@ BUILD A REAL, CONTENT-RICH 4-5 PAGE WEBSITE (not a thin landing page):
 - "nav" lists these pages; each href is the PAGE PATH (e.g. "/about"), never a "#anchor".
 - Make every page FEEL FULL — a visitor should scroll through plenty of substance, not reach the footer in one screen.
 - The Home page ("/") has a "hero" then 5-7 MORE sections — choose from: features, a services teaser, an about teaser, a gallery, a second features/benefits block, an faq, and a closing cta. End Home with a cta.
-- EVERY non-home page starts with a "pageHeader" (its own title, subtitle, and image), then 3-5 focused sections — never just one. e.g. an About page: pageHeader → about (story) → features (values/why us) → gallery (team/space) → cta. A Services/Menu page: pageHeader → services (full list) → features (how it works / what's included) → faq → cta.
+- EVERY non-home page starts with a "pageHeader" (its own title, subtitle, and image), then 3-5 focused sections — never just one. e.g. an About page: pageHeader → about (story) → features (values/why us) → gallery (the space, the work, the products) → cta. A Services/Menu page: pageHeader → services (full list) → features (how it works / what's included) → faq → cta.
 - Write GENEROUS, specific, real copy everywhere: about "body" should be a few full paragraphs; feature and service "description"/"details" should be rich and concrete; faq answers should actually answer. Fill fields close to their useful length — do not write one-line stubs. No lorem ipsum, no filler, no repetition between pages.
 - Aim for 8-12 distinct image queries across the whole site so it looks photographed, not sparse.
 
@@ -224,6 +224,7 @@ Services rules:
 Content & design rules:
 - Write concise, specific, professional copy for EVERY page. No lorem ipsum, no filler.
 - NEVER invent fake testimonials, reviews, ratings, star counts, or statistics. Do not use a testimonials section.
+- NEVER invent people for the business. No "Meet the team" / "Our team" / "Our founder" sections, pages or galleries, no named or described staff, owners, founders or customers, and no image "query" or "alt" that asks for or describes a portrait of the team, staff, owner, founder or a customer. The pictures are generated, so presenting a person in them as a real member of this business would be false. People may appear only as anonymous activity natural to the trade (hands at work, a figure seen from behind or at a distance), and the "alt" text must not call them the business's staff or customers. Galleries show the space, the work, the products, the tools and the details.
 - Choose a primary colour AND a complementary accent that look beautiful BLENDED TOGETHER in a gradient (they will be layered over photos and used in gradient buttons/overlays). Ensure strong contrast with text and background.
 - ctaHref and all nav href values are PAGE PATHS starting with "/", never "#anchors".
 - image "query" is a concrete phrase we use to source a real stock photo; make each one specific and varied.

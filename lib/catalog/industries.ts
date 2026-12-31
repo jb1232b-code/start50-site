@@ -72,7 +72,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "about", "cta"], optionalSections: ["gallery", "faq", "features"],
     terminology: { offering: "services", cta: "Request a quote" }, recommendedCTAs: ["Request a quote", "See our menus", "Enquire"],
     businessInfoNeeded: ["service area", "event types", "lead time"], recommendedModules: ["contact-form", "gallery", "whatsapp"],
-    suitablePersonalities: ["editorial", "luxe", "corporate"], imageSubjects: ["buffet spread", "event table setting", "catering team", "canapés"], relevantAddOns: ["advanced-form", "booking"] }),
+    suitablePersonalities: ["editorial", "luxe", "corporate"], imageSubjects: ["buffet spread", "event table setting", "chafing dishes on a buffet line", "canapés"], relevantAddOns: ["advanced-form", "booking"] }),
 
   // ── Health ──
   bp({ id: "dental-clinic", category: "health", aliases: ["dentist", "dental", "dental clinic", "orthodontist"],
@@ -88,7 +88,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "features", "cta"], optionalSections: ["about", "faq"],
     terminology: { offering: "services", cta: "Book an appointment" }, recommendedCTAs: ["Book an appointment", "Our services", "Patient info"],
     businessInfoNeeded: ["opening hours", "address", "phone", "services offered"], recommendedModules: ["contact-form", "booking", "map"],
-    suitablePersonalities: ["corporate", "minimal"], imageSubjects: ["clinic reception", "doctor consulting", "medical team", "calm waiting area"], relevantAddOns: ["booking", "advanced-form"] }),
+    suitablePersonalities: ["corporate", "minimal"], imageSubjects: ["clinic reception", "doctor consulting", "examination room equipment", "calm waiting area"], relevantAddOns: ["booking", "advanced-form"] }),
   bp({ id: "physiotherapy", category: "health", aliases: ["physiotherapy", "physio", "sports therapy", "rehab"],
     description: "A physiotherapy or rehab practice.",
     recommendedPages: ["/", "/services", "/about", ...CONTACT_ALWAYS],
@@ -130,9 +130,9 @@ export const INDUSTRIES: IndustryBlueprint[] = [
   // ── Professional services ──
   bp({ id: "law-firm", category: "professional-services", aliases: ["law firm", "lawyer", "solicitor", "attorney", "legal"],
     description: "A law firm or legal practice.",
-    recommendedPages: ["/", "/services", "/about", "/team", ...CONTACT_ALWAYS],
+    recommendedPages: ["/", "/services", "/about", ...CONTACT_ALWAYS],
     requiredSections: ["hero", "services", "about", "cta"], optionalSections: ["features", "faq"],
-    terminology: { offering: "practice areas", cta: "Request a consultation" }, recommendedCTAs: ["Request a consultation", "Our practice areas", "Meet the team"],
+    terminology: { offering: "practice areas", cta: "Request a consultation" }, recommendedCTAs: ["Request a consultation", "Our practice areas", "Talk to us"],
     businessInfoNeeded: ["practice areas", "address", "phone", "jurisdictions"], recommendedModules: ["contact-form", "map"],
     suitablePersonalities: ["corporate", "editorial", "minimal"], imageSubjects: ["modern law office", "professional meeting", "city skyline", "handshake"], relevantAddOns: ["advanced-form"] }),
   bp({ id: "consulting", category: "professional-services", aliases: ["consulting", "consultant", "advisory", "strategy firm"],
@@ -141,7 +141,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "features", "cta"], optionalSections: ["about", "faq"],
     terminology: { offering: "services", cta: "Get in touch" }, recommendedCTAs: ["Get in touch", "How we help", "Our approach"],
     businessInfoNeeded: ["services", "sectors served"], recommendedModules: ["contact-form", "newsletter"],
-    suitablePersonalities: ["corporate", "minimal", "studio"], imageSubjects: ["strategy workshop", "business meeting", "office team", "data on screen"], relevantAddOns: ["advanced-form"] }),
+    suitablePersonalities: ["corporate", "minimal", "studio"], imageSubjects: ["strategy workshop", "business meeting", "whiteboard with strategy notes", "data on screen"], relevantAddOns: ["advanced-form"] }),
   bp({ id: "accounting", category: "professional-services", aliases: ["accountant", "accounting", "bookkeeping", "tax"],
     description: "An accounting or bookkeeping practice.",
     recommendedPages: ["/", "/services", "/about", ...CONTACT_ALWAYS],
@@ -178,7 +178,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "gallery", "cta"], optionalSections: ["about", "features", "faq"],
     terminology: { offering: "services", cta: "Get a quote" }, recommendedCTAs: ["Get a quote", "Our work", "Services"],
     businessInfoNeeded: ["service area", "project types", "licence"], recommendedModules: ["contact-form", "gallery", "whatsapp"],
-    suitablePersonalities: ["corporate", "studio", "vivid"], imageSubjects: ["construction site", "finished build", "team on site", "renovation progress"], relevantAddOns: ["advanced-form"] }),
+    suitablePersonalities: ["corporate", "studio", "vivid"], imageSubjects: ["construction site", "finished build", "tools and plans on site", "renovation progress"], relevantAddOns: ["advanced-form"] }),
 
   // ── Automotive ──
   bp({ id: "auto-dealer", category: "automotive", aliases: ["car dealer", "car dealership", "auto sales", "used cars"],
@@ -219,7 +219,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "features", "services", "cta"], optionalSections: ["faq", "about"],
     terminology: { offering: "features", cta: "Start free" }, recommendedCTAs: ["Start free trial", "Book a demo", "See features"],
     businessInfoNeeded: ["product features", "pricing tiers"], recommendedModules: ["contact-form", "newsletter", "chatbot"],
-    suitablePersonalities: ["studio", "vivid", "minimal", "corporate"], imageSubjects: ["product dashboard", "abstract tech gradient", "team collaborating", "app on device"], relevantAddOns: ["advanced-form"] }),
+    suitablePersonalities: ["studio", "vivid", "minimal", "corporate"], imageSubjects: ["product dashboard", "abstract tech gradient", "laptop showing a product interface", "app on device"], relevantAddOns: ["advanced-form"] }),
   bp({ id: "it-services", category: "technology", aliases: ["it services", "it support", "managed services", "msp"],
     description: "An IT services / support provider.",
     recommendedPages: ["/", "/services", "/about", ...CONTACT_ALWAYS],
@@ -583,7 +583,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "features", "cta"], optionalSections: ["about", "faq"],
     terminology: { offering: "services", cta: "Get in touch" }, recommendedCTAs: ["Get in touch", "For employers", "For candidates"],
     businessInfoNeeded: ["sectors served", "roles", "locations"], recommendedModules: ["contact-form", "newsletter"],
-    suitablePersonalities: ["corporate", "minimal", "studio"], imageSubjects: ["recruiter interviewing a candidate", "team discussing a hiring plan", "meeting room", "notebook and laptop"], relevantAddOns: ["advanced-form"] }),
+    suitablePersonalities: ["corporate", "minimal", "studio"], imageSubjects: ["recruiter interviewing a candidate", "interview room with two chairs", "meeting room", "notebook and laptop"], relevantAddOns: ["advanced-form"] }),
   bp({ id: "insurance", category: "professional-services", aliases: ["insurance", "insurance broker", "brokerage", "policies", "cover"],
     description: "An insurance brokerage.",
     recommendedPages: ["/", "/services", "/about", ...CONTACT_ALWAYS],
@@ -641,7 +641,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "features", "cta"], optionalSections: ["gallery", "about", "faq"],
     terminology: { offering: "services", cta: "Start a project" }, recommendedCTAs: ["Start a project", "Our work", "Get in touch"],
     businessInfoNeeded: ["services", "sectors served"], recommendedModules: ["contact-form", "gallery", "newsletter"],
-    suitablePersonalities: ["vivid", "studio", "editorial", "playful"], imageSubjects: ["creative studio team", "reviewing a campaign storyboard", "colour swatches and sketches", "open-plan studio"], relevantAddOns: ["advanced-form"] }),
+    suitablePersonalities: ["vivid", "studio", "editorial", "playful"], imageSubjects: ["moodboard wall in a creative studio", "reviewing a campaign storyboard", "colour swatches and sketches", "open-plan studio"], relevantAddOns: ["advanced-form"] }),
   bp({ id: "printing", category: "creative", aliases: ["printing", "signage", "packaging", "print shop", "large format printing"],
     description: "A printing, signage and packaging business.",
     recommendedPages: ["/", "/services", "/gallery", ...CONTACT_ALWAYS],
@@ -685,7 +685,7 @@ export const INDUSTRIES: IndustryBlueprint[] = [
     requiredSections: ["hero", "services", "gallery", "cta"], optionalSections: ["about", "features", "faq"],
     terminology: { offering: "spaces", cta: "Book a tour" }, recommendedCTAs: ["Book a tour", "View spaces", "Enquire"],
     businessInfoNeeded: ["location", "membership options", "amenities"], recommendedModules: ["contact-form", "booking", "gallery", "map"],
-    suitablePersonalities: ["studio", "minimal", "editorial", "corporate"], imageSubjects: ["flexible coworking space", "founders at a shared table", "private meeting booth", "shared workspace with plants"], relevantAddOns: ["booking", "advanced-form"] }),
+    suitablePersonalities: ["studio", "minimal", "editorial", "corporate"], imageSubjects: ["flexible coworking space", "shared table with laptops and coffee", "private meeting booth", "shared workspace with plants"], relevantAddOns: ["booking", "advanced-form"] }),
 
   // Logistics
   bp({ id: "logistics", category: "logistics", aliases: ["logistics", "courier", "fulfilment", "delivery", "shipping", "last mile"],
@@ -859,7 +859,7 @@ export const GENERIC_INDUSTRY: IndustryBlueprint = bp({
   terminology: { offering: "services", cta: "Get in touch" }, recommendedCTAs: ["Get in touch", "Our services", "Learn more"],
   businessInfoNeeded: ["what you do", "contact"], recommendedModules: ["contact-form"],
   suitablePersonalities: ["editorial", "corporate", "minimal", "vivid", "studio", "luxe", "cinematic", "playful"],
-  imageSubjects: ["business premises", "team at work", "happy customer", "product or service detail"], relevantAddOns: [],
+  imageSubjects: ["business premises", "work in progress detail", "finished result detail", "product or service detail"], relevantAddOns: [],
 });
 
 export function industryById(id: string): IndustryBlueprint {
