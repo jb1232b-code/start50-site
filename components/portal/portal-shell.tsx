@@ -47,7 +47,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Globe }[] = [
 ];
 
 const SOON: Partial<Record<TabKey, string>> = {
-  domains: "Search for a domain, pay, and have it registered and connected for you. The first-year and renewal price will be shown before you pay. Coming soon.",
+  domains: "Domain search is not available right now. Please try again a little later.",
   support: "Press the Help button at the bottom right for instant answers about your website, hosting and account. For a person, email support@start50.co.",
 };
 
@@ -342,6 +342,8 @@ export function PortalShell({ email, orders, sites, access, inbox, domains, doma
                             key={f.key} feature={f} access={current}
                             busy={buying === `${current.siteId}:${f.key}`} disabled={buying !== null}
                             onBuy={() => buy(f.key, current.siteId)}
+                            // A domain is priced per name, so its tile opens the search instead of a checkout.
+                            open={f.key === "domain" && domainsOn ? { status: "Priced per name, yearly", cta: "Find a domain", go: () => setTab("domains") } : undefined}
                           />
                         ))}
                       </div>
@@ -483,7 +485,7 @@ export function PortalShell({ email, orders, sites, access, inbox, domains, doma
           {SOON[tab] && !(tab === "domains" && domainsOn) && (
             <Panel title={TABS.find((t) => t.key === tab)!.label}>
               <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center">
-                <p className="text-sm font-semibold text-navy">{tab === "support" ? "Help is one click away" : "Coming soon"}</p>
+                <p className="text-sm font-semibold text-navy">{tab === "support" ? "Help is one click away" : tab === "domains" ? "Temporarily unavailable" : "Coming soon"}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">{SOON[tab]}</p>
               </div>
             </Panel>
@@ -503,7 +505,7 @@ function chargedLabel(o: Order): string {
 
 const GROUPS: FeatureGroup[] = ["Your website", "Domain and email", "Sell and grow", "Business setup"];
 
-type TileState = "active" | "locked" | "soon" | "action";
+type TileState = "active" | "locked" | "soon" | "action" | "available";
 
 /** What one tile shows for this site: its state, a status line, and whether it can be bought now. */
 function tileFor(f: Feature, a: SiteAccess): { state: TileState; status: string; cta?: string } {
@@ -539,12 +541,15 @@ const TILE_STYLE: Record<TileState, { box: string; badge: string; label: string;
   locked: { box: "border-neutral-200 bg-neutral-50", badge: "bg-neutral-200 text-neutral-700", label: "Locked", icon: Lock },
   soon: { box: "border-dashed border-neutral-200 bg-neutral-50 opacity-70", badge: "bg-neutral-100 text-neutral-500", label: "Coming soon", icon: Clock },
   action: { box: "border-red-300 bg-red-50", badge: "bg-red-100 text-red-800", label: "Action needed", icon: AlertTriangle },
+  available: { box: "border-neutral-200 bg-white", badge: "bg-violet/10 text-violet", label: "Available", icon: CheckCircle2 },
 };
 
-function FeatureTile({ feature, access, busy, disabled, onBuy }: {
+function FeatureTile({ feature, access, busy, disabled, onBuy, open }: {
   feature: Feature; access: SiteAccess; busy: boolean; disabled: boolean; onBuy: () => void;
+  /** For a feature with its own screen: what the tile says, and where its button goes. */
+  open?: { status: string; cta: string; go: () => void };
 }) {
-  const t = tileFor(feature, access);
+  const t: ReturnType<typeof tileFor> = open ? { state: "available", status: open.status, cta: open.cta } : tileFor(feature, access);
   const style = TILE_STYLE[t.state];
   const Icon = style.icon;
   return (
@@ -562,7 +567,7 @@ function FeatureTile({ feature, access, busy, disabled, onBuy }: {
         </p>
         {t.cta && (
           <button
-            onClick={onBuy} disabled={disabled}
+            onClick={open ? open.go : onBuy} disabled={disabled}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${t.state === "active" ? "border border-neutral-300 bg-white text-navy" : "bg-gold text-navy"}`}
           >
             {busy ? "Opening checkout…" : t.cta}

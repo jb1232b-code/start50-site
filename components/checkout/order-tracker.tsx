@@ -167,7 +167,7 @@ export function OrderTracker({ order, id, isNew, liveUrl }: { order: Order | nul
                 <li>• Keep this page: it is your receipt and always shows your site’s address.</li>
                 <li>
                   • Want changes, your own domain or extras?{" "}
-                  <Link href="/contact" className="font-semibold text-violet hover:underline">Get in touch</Link>.
+                  <Link href="/portal" className="font-semibold text-violet hover:underline">Open your dashboard</Link>.
                 </li>
               </ul>
             ) : (

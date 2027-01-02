@@ -81,7 +81,7 @@ export const addOns: { name: string; note: string; price?: string; soon?: boolea
   { name: "Additional page", price: "US$5", note: "Add a sixth page to your site." },
   { name: "Blog posts", price: "From US$10 a blog", note: "One at a time, or 50 at once. Ordered by request." },
   { name: "SEO, GEO & AEO", price: "From US$29.99", note: "Basic US$29.99, Business US$99.99, Enterprise on request." },
-  { name: "Your own domain", soon: true, note: "Search, pay and it is connected for you. Yearly price shown before you pay." },
+  { name: "Your own domain", price: "Priced per name, yearly", note: "Search, pay and it is registered in your name and connected for you. First-year and renewal price shown before you pay." },
   { name: "Business email", soon: true, note: "A professional inbox on your own domain." },
 ];
 

@@ -65,7 +65,7 @@ function StageVisual({ stage }: { stage: string }) {
     );
   }
   if (stage === "features") {
-    const tiles: [typeof Layers, string, boolean][] = [[Layers, "Extra pages", true], [Wallet, "More edits", true], [Globe, "Your domain", false], [Mail, "Business email", false], [ShoppingBag, "Online store", false], [CalendarCheck, "Bookings", false]];
+    const tiles: [typeof Layers, string, boolean][] = [[Layers, "Extra pages", true], [Wallet, "More edits", true], [Globe, "Your domain", true], [Mail, "Business email", false], [ShoppingBag, "Online store", false], [CalendarCheck, "Bookings", false]];
     return (
       <div className="grid w-full max-w-sm grid-cols-3 gap-2.5">
         {tiles.map(([Icon, label, now]) => (

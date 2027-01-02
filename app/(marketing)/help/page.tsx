@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const topics = [
   { icon: Rocket, title: "Getting started", body: "How to describe your idea, see your website and go live.", href: "/how-it-works" },
   { icon: CreditCard, title: "Billing & payments", body: "Prices, what's one-time vs recurring, and refunds.", href: "/legal/refunds" },
-  { icon: Globe, title: "Hosting & domains", body: "Your Start50 address, hosting renewal, and your own domain (coming soon).", href: "/pricing" },
+  { icon: Globe, title: "Hosting & domains", body: "Your Start50 address, hosting renewal, and your own domain.", href: "/pricing" },
   { icon: Pencil, title: "Editing your site", body: "How to change words, photos, colours and pages by chat.", href: "/faq" },
   { icon: ShieldCheck, title: "Privacy & security", body: "How we handle your data and keep payments secure.", href: "/legal/privacy" },
   { icon: LifeBuoy, title: "Account or payment problem", body: "Something you cannot fix from your dashboard? Email us with your order number.", href: "/contact" },

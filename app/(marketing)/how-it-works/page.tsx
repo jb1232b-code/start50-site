@@ -111,7 +111,8 @@ export default function HowItWorksPage() {
                 "50 extra AI edits: US$10",
                 "Premium photo upgrade: US$19",
                 "Additional page: US$5",
-                "Coming soon: your own domain and business email",
+                "Your own domain: yearly price shown before you pay",
+                "Coming soon: business email",
                 "By request: blog posts and SEO",
                 "Coming soon: stores, branding and business setup",
               ].map((i) => (

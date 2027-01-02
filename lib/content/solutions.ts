@@ -49,7 +49,7 @@ const EXPLORE = {
   faq: { title: "Questions, answered", body: "What you get, what it costs, how support works.", href: "/faq" },
   partners: { title: "Partner programme", body: "Coming soon. Register your interest.", href: "/partners" },
   contact: { title: "Dedicated support", body: "A separate offering for larger businesses. Ask us.", href: "/contact" },
-  soon: { title: "What is coming", body: "Domains, email, stores and more.", href: "/marketplace" },
+  soon: { title: "What is coming", body: "Business email, stores and more.", href: "/marketplace" },
 };
 
 export const solutions: Solution[] = [
@@ -68,7 +68,7 @@ export const solutions: Solution[] = [
     outcomes: [
       { title: "Live in ~30 minutes", body: "Describe your idea and see your finished site within five minutes. No account needed to start." },
       { title: "$50 to begin", body: "A one-time price with your first year of hosting included. You see the site before you pay." },
-      { title: "Room to grow", body: "Your own domain, a store, SEO and more are coming soon to the same dashboard." },
+      { title: "Room to grow", body: "Add your own domain from your dashboard today. A store, business email and more are coming soon to the same place." },
     ],
     recommended: [
       { title: "Build my website", href: "/build" },

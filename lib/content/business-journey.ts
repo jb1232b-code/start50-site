@@ -40,7 +40,7 @@ export const STAGES: Stage[] = [
   {
     key: "features", icon: Puzzle, short: "More for your site", title: "Add what your site needs.", status: "mixed", statusLabel: "Some available now",
     line: "Start small, then add as you grow. Each extra has its own price, so you only pay for what you use.",
-    points: ["Now: extra pages, more edits, premium photos", "Coming soon: your own domain and business email", "Coming soon: online store and bookings"],
+    points: ["Now: extra pages, more edits, premium photos", "Now: your own domain, registered and connected for you", "Coming soon: business email, online store and bookings"],
     href: "/pricing", cta: "See prices",
   },
   {

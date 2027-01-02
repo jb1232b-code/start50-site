@@ -60,8 +60,8 @@ export default function AboutPage() {
             </p>
             <p>
               It starts with the thing everyone needs first — a professional website, built in about 30
-              minutes for $50. That is what you can buy today. Next on the same platform: your own
-              domain and business email, then branding, company setup, a store, SEO and more, each
+              minutes for $50, with your own domain name if you want one. That is what you can buy today.
+              Next on the same platform: business email, then branding, company setup, a store and more, each
               marked &ldquo;coming soon&rdquo; until it is really ready.
             </p>
             <p>

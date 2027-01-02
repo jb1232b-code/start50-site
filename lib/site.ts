@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Workflow,
   Server,
+  Mail,
   Rocket,
   Building2,
   Users,
@@ -70,7 +71,8 @@ export const productMenu: NavColumn[] = [
     items: [
       { title: "Start50 Test", href: "/marketplace/test", description: "Testing, a11y & performance", icon: ShieldCheck, badge: "Soon" },
       { title: "Start50 Automate", href: "/marketplace/automate", description: "Workflows & integrations", icon: Workflow, badge: "Soon" },
-      { title: "Domains & email", href: "/marketplace/domains", description: "Your own name and inbox", icon: Server, badge: "Soon" },
+      { title: "Your own domain", href: "/faq#domains", description: "Registered and connected for you", icon: Server },
+      { title: "Business email", href: "/marketplace/domains", description: "An inbox on your own name", icon: Mail, badge: "Soon" },
     ],
   },
 ];

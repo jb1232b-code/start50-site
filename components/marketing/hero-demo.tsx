@@ -71,11 +71,8 @@ export function HeroDemo({ items }: { items: HeroDemoItem[] }) {
       </div>
 
       {/* 2 + 3. The website it becomes */}
+      {/* Tucked under the card with no window bar, so nothing peeks out between the two. */}
       <div className="relative z-0 -mt-4 overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl shadow-black/40 ring-1 ring-white/15">
-        <div className="flex items-center gap-1.5 px-4 py-2.5">
-          <span className="size-2.5 rounded-full bg-white/25" /><span className="size-2.5 rounded-full bg-white/25" /><span className="size-2.5 rounded-full bg-white/25" />
-          <span className="ml-3 h-5 flex-1 rounded-full bg-white/10" />
-        </div>
         <div className="relative aspect-[16/10] bg-neutral-800">
           {items.map((it, n) => (
             <img

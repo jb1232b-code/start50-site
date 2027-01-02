@@ -1,6 +1,7 @@
 import {
   CONTENT_KEPT_DAYS, EDIT_PACK_SIZE, FREE_EDITS_PER_DAY, HOSTING_GRACE_DAYS, HOSTING_YEARLY_USD, featureByKey,
 } from "@/lib/portal/features";
+import { SUPPORTED_TLDS } from "@/lib/domains/pricing";
 import { site } from "@/lib/site";
 
 /* =========================================================================
@@ -16,13 +17,14 @@ export interface SupportEntry { topic: string; q: string; a: string }
 
 const price = (key: string) => `US$${featureByKey(key)?.price}`;
 const email = site.contactEmail;
+const TLDS = SUPPORTED_TLDS.map((t) => `.${t}`).join(", ");
 
 export const SUPPORT_LIBRARY: SupportEntry[] = [
   // ── What it is and what it costs ──
   { topic: "Basics", q: "What is Start50?", a: "Start50 builds a complete business website for you from a short description of your business. You see the finished site before you pay, change anything by chat, and pay US$50 to put it live." },
   { topic: "Pricing", q: "How much does a website cost?", a: `US$50, paid once. That includes the website, publishing it at a Start50 web address, a secure (HTTPS) connection and your first year of hosting. From the second year, hosting is US$${HOSTING_YEARLY_USD} a year per website.` },
   { topic: "Pricing", q: "Is there a monthly subscription?", a: `No. The website is a one-time US$50. Hosting after the first year is US$${HOSTING_YEARLY_USD} once a year, and you renew it yourself: nothing is charged automatically.` },
-  { topic: "Pricing", q: "Are there any other charges?", a: `Only if you choose an extra: ${EDIT_PACK_SIZE} extra AI edits for ${price("ai-edits")}, a premium photo upgrade for ${price("premium-photos")}, or an additional (sixth) page for ${price("extra-page")}. Local tax may be added at checkout. Prices are in US dollars.` },
+  { topic: "Pricing", q: "Are there any other charges?", a: `Only if you choose an extra: ${EDIT_PACK_SIZE} extra AI edits for ${price("ai-edits")}, a premium photo upgrade for ${price("premium-photos")}, an additional (sixth) page for ${price("extra-page")}, or your own domain name, which is priced per name and paid yearly. Local tax may be added at checkout. Prices are in US dollars.` },
   { topic: "Pricing", q: "Can I see my website before paying?", a: "Yes. The site is built first and shown to you as a full preview. You pay only when you are happy with it." },
   { topic: "Status", q: "Can I buy a website right now?", a: "Start50 is in its final testing stage. Checkout currently runs in test mode, so no real money is charged yet. Live orders open at launch." },
 
@@ -47,7 +49,7 @@ export const SUPPORT_LIBRARY: SupportEntry[] = [
   { topic: "Payment", q: "What is your refund policy?", a: `If what was delivered does not match what was described and we cannot put it right, you are entitled to a refund for the affected work. Because you see the finished website before paying, a delivered website is generally non-refundable. To ask, email ${email} with your order number. The full policy is on the Refund policy page.` },
 
   // ── After purchase ──
-  { topic: "After purchase", q: "Where is my website after I pay?", a: "It is live straight away at a Start50 web address, shown on your order page and in your dashboard under My Websites." },
+  { topic: "After purchase", q: "Where is my website after I pay?", a: "It is live straight away at a Start50 web address, shown on your order page and in your dashboard under My Websites. You can add your own domain name from My Domains at any time." },
   { topic: "After purchase", q: "How do I edit my website after buying it?", a: "Sign in, open your dashboard, choose Edit Website, make your changes by chat or with the colour and social link panels, then press Publish changes. Your live site updates at once and keeps the same address." },
   { topic: "After purchase", q: "Does the contact form on my website work?", a: "Yes. Messages your visitors send arrive in your dashboard under Messages. Reply to them from your own email. We do not yet email you when a new message arrives, so check your dashboard." },
   { topic: "After purchase", q: "Can I add my Instagram, LinkedIn or X?", a: "Yes. In the builder or the editor, open Social links and paste your page address or handle. The icons appear near the bottom of every page." },
@@ -59,9 +61,19 @@ export const SUPPORT_LIBRARY: SupportEntry[] = [
   { topic: "Hosting", q: "Is hosting charged automatically?", a: "No. We never charge your card by ourselves. You renew from your dashboard when you choose to." },
 
   // ── Domains ──
-  { topic: "Domains", q: "Can I have my own domain name, like mybusiness.com?", a: "Buying your own domain from inside your dashboard is coming soon. It will be a separate yearly purchase from hosting, with the first-year and renewal prices shown before you pay, and the domain will be registered in your name." },
-  { topic: "Domains", q: "I already own a domain. Can I use it?", a: "Connecting a domain you already own is coming soon. Your domain will stay with your current provider and your email will keep working." },
-  { topic: "Domains", q: "Do you offer .sg domains or business email?", a: "Not yet. Both are planned and will appear in your dashboard when they are ready." },
+  { topic: "Domains", q: "Can I have my own domain name, like mybusiness.com?", a: `Yes. Sign in, open My Domains in your dashboard, search for a name and pay. The domain is registered in your name and connected to your website for you. Endings available now: ${TLDS}.` },
+  { topic: "Domains", q: "How much does a domain cost?", a: "Each name has its own price, so there is no single figure. When you search, every available name shows two prices: the first year, which you pay today, and the price for each later year. You see both before you pay." },
+  { topic: "Domains", q: "How do I buy a domain?", a: "You need a live Start50 website first. Then open My Domains in your dashboard, type the name you want (or leave the box empty for ideas from your business name), choose one, fill in the owner details and pay by card." },
+  { topic: "Domains", q: "How long until my domain works?", a: "Usually a few minutes after payment, and it can take up to a few hours. My Domains shows the status: Registering, Connecting, then Live." },
+  { topic: "Domains", q: "Who owns the domain?", a: "You do. It is registered in the name you enter at purchase, not in Start50's name, and it is yours to keep or move." },
+  { topic: "Domains", q: "Why do I have to confirm my email for a domain?", a: "Domain rules require the owner to confirm their email address within 15 days, or the domain stops working. You get an email with a link after buying. If you cannot find it, open My Domains and press Send the email again." },
+  { topic: "Domains", q: "Does my domain renew automatically?", a: "No. A domain is paid one year at a time. We remind you before it is due and you renew it from your dashboard. We never charge your card by ourselves." },
+  { topic: "Domains", q: "Can I get a refund for a domain?", a: "Once a domain is registered, the payment cannot be refunded, because the registry charges for it. If we cannot register the name you paid for, you are refunded in full automatically." },
+  { topic: "Domains", q: "Can I move my domain to another provider?", a: `Yes. Registry rules lock a new domain for the first 60 days. After that you can move it whenever you like: email ${email} from your account email and ask for the transfer code.` },
+  { topic: "Domains", q: "Is hosting included with a domain?", a: `No, they are separate. The domain is your address; hosting keeps the website online. Your first year of hosting is included in the US$50 website, then it is US$${HOSTING_YEARLY_USD} a year.` },
+  { topic: "Domains", q: "I already own a domain. Can I use it?", a: "Not yet. Connecting a domain you bought elsewhere, without moving it, is coming soon. Today you can register a new name from My Domains." },
+  { topic: "Domains", q: "Do you offer .sg domains or business email?", a: "Not yet. .sg and .com.sg names and business email are planned and will appear in your dashboard when they are ready." },
+  { topic: "Domains", q: "The name I want is taken. What can I do?", a: "The search shows available alternatives, such as the same name on another ending or with a small addition. Specially priced (premium) names are not sold." },
 
   // ── Blogs and SEO ──
   { topic: "Growth", q: "Do you write blog posts?", a: "Yes. A manual blog post is US$10 per blog. Automated blogs with bulk upload are US$50 and include 50 blogs. Automated blogs with preview and approve are US$100 and include 50 blogs, and you approve each one first. Order from the Blog Content page under Products; we confirm the details and send a secure payment link." },

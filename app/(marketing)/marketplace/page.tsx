@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Services marketplace",
   description:
-    "The Start50 website is available today from $50. Apps, stores, SEO, content, design, domains and more are coming soon.",
+    "The Start50 website is available today from $50, with your own domain from your dashboard. Apps, stores, design, business email and more are coming soon.",
 };
 
 export default function MarketplacePage() {

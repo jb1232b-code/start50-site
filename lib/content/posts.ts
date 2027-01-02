@@ -45,7 +45,7 @@ export const posts: Post[] = [
     readMinutes: 3,
     date: "2026-12-08",
     body: [
-      { type: "p", text: "Every Start50 website launches at a free Start50 web address. Buying your own domain from your dashboard is coming soon. So which should you begin with?" },
+      { type: "p", text: "Every Start50 website launches at a free Start50 web address, and you can add your own domain from your dashboard whenever you like. So which should you begin with?" },
       { type: "h2", text: "A free web address is fine when…" },
       { type: "ul", items: [
         "You're validating an idea and want to be live today",
@@ -58,7 +58,7 @@ export const posts: Post[] = [
         "You're printing it on cards, ads or packaging",
         "You want a branded email address to match",
       ] },
-      { type: "p", text: "When domains open on Start50, the first-year and renewal price will always be shown before you buy. No surprise charges." },
+      { type: "p", text: "When you are ready, open My Domains in your dashboard, search for a name and pay. It is registered in your name and connected to your website for you. The first-year and renewal price are always shown before you buy. No surprise charges." },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const posts: Post[] = [
       { type: "p", text: "That vendor-by-vendor path still exists, and for complex projects it still makes sense. But for most people starting out, there is now a faster and far cheaper route. Here is what the modern path actually looks like." },
       { type: "h2", text: "Start with the front door" },
       { type: "p", text: "Your website is the one thing nearly every business needs on day one. It is where people check that you are real, understand what you offer, and decide whether to act. So that is where to begin — not with a six-month plan." },
-      { type: "p", text: "With Start50, the entry point is a $50 one-time starter site that an AI builds with you in about 30 minutes. You describe the business, it drafts the pages, and you refine by chatting. It goes live at a free Start50 web address; your own domain is coming soon." },
+      { type: "p", text: "With Start50, the entry point is a $50 one-time starter site that an AI builds with you in about 30 minutes. You describe the business, it drafts the pages, and you refine by chatting. It goes live at a free Start50 web address, and you can add your own domain from your dashboard." },
       { type: "h2", text: "Add the rest as you need it" },
       { type: "p", text: "Once you are live, you can layer on the other pieces when the business actually calls for them — not before:" },
       { type: "ul", items: [
@@ -204,7 +204,7 @@ export const posts: Post[] = [
       { type: "ul", items: [
         "A multi-section website that explains what you offer and how to act",
         "A mobile-friendly layout, since most visitors arrive on a phone",
-        "A free Start50 web address to go live on (your own domain is coming soon)",
+        "A free Start50 web address to go live on (your own domain can be added from your dashboard)",
         "Edit-by-chat, so you can make changes without touching code",
         "Transparent pricing, with anything beyond the $50 shown before you buy",
       ] },
